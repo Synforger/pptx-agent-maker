@@ -1,0 +1,10 @@
+# This repository's docs-check exceptions: one substring or glob per line. A reference flagged by
+# docs-check.sh is suppressed when its path matches a line here or in the template's
+# .tooling/local-ci/docs-check-ignore.base.txt. Use for intentional references to paths that do not exist
+# in this repository (examples in prose, planned layouts whose root already exists). Keep this list short:
+# every entry is a hole in the net.
+
+scripts/setup-branch-protection.sh  # preview/ is vendored with its own history; its docs name a script that repository keeps at its own root
+.tooling/versions.yaml  # the same: preview/docs describe that repository's own layout
+.tooling/bump-targets.yaml  # the same
+task install:core  # the same

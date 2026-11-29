@@ -6,24 +6,14 @@ Pull requests should be based on an existing issue; trivial fixes (typos, small 
 
 By contributing you agree that your contribution is licensed under the terms in `LICENSE`.
 
+## Pull requests
+
+- Branch from `develop` and open the pull request against `develop`. Do not name a branch so that its last part is `main` or `develop` (such as `fix/main`): the commit hook refuses to commit on it.
+- The maintainer squash-merges an accepted pull request.
+
 ## How changes are verified
 
-This repository intentionally runs no CI — every quality gate (lint,
-tests, docs freshness, audits) is local-first so the whole suite works
-offline and in forks. For external pull requests the maintainer checks
-out the branch and runs the full gate suite locally before merging, so
-expect review comments quoting concrete gate output instead of a bot
-status check. You can run the same gates yourself with `task --list`.
-
-## Telling a refactor from a change
-
-Two more checks are run by hand before a pull request, because they answer what the tests cannot:
-
-- `task snapshot:check` bakes the made-up project under `tests/corpus/` and compares every page's XML with what is kept in `tests/corpus/snapshot/`. A refactor leaves it identical, to the byte. A change that is meant to move a page is followed by `task snapshot`, and the pages it moved show in the pull request's diff.
-- `task mutate -- tests/mutants/_example.toml` breaks the code the ways a table lists and expects the tests to go red each time. A mutant that stays green is something no test is watching; write the table for what you changed next to that one.
-
-A new page type, part or look goes into the corpus in the same pull request — `tests/layout/test_corpus.py` stays red until it does.
-
-## Keeping private decks out of a push
-
-Test with made-up decks. Text copied out of a real document is stopped machine-wide at push time by the guard every repository on the maintainer's machine goes through, so this repository carries no check of its own.
+- Every quality gate (lint, tests, docs freshness, audits) lives in the repository and runs locally; `task ci` is the full set. On a public repository, GitHub Actions (`.github/workflows/ci.yml`) runs the same `task ci` on every pull request, and you can run that command yourself.
+- When you add a test file, add one row for it to the contract table of its area, in a repository that declares tables in `.tooling/repo/test-areas.txt`.
+- The files listed in `.tooling/template/paths.base.txt` come from the template, [Synforger/personal-template](https://github.com/Synforger/personal-template). Change them there (in its `_core/` folder), not in a repository made from it.
+- What is particular to checking this repository is written in [`docs/internals/verification.md`](docs/internals/verification.md).

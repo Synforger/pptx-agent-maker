@@ -35,6 +35,8 @@ dist/
 # --- dev tools ---
 .venv/
 venv/
+.env
 .envrc
+/secrets/
 .idea/
 .DS_Store
