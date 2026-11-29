@@ -1,0 +1,5 @@
+# Notes for THIRD_PARTY_NOTICES.md that the license tools cannot give, read by `task gen-notices`. One line each:
+#
+#   <package> | <note>      (the note follows the package's license in parentheses)
+
+xlsxwriter | BSD-2-Clause, in the package's LICENSE.txt
