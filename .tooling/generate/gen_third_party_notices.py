@@ -6,9 +6,22 @@ The lock files at the repository root and in `frontend/` choose the tool of each
 - `uv.lock`         pip-licenses inside uv's environment
 - `pnpm-lock.yaml`  `pnpm licenses list` (production dependencies)
 
-Without a lock, Python reads the active environment's installed packages (pip-licenses) and Node reads
-`license-checker-rseidelsohn` where a `package.json` is. A tool a lock names that is missing or fails stops
+Without a lock, Python reads the active environment's installed packages (pip-licenses) where one of those
+two folders declares Python dependencies (`pyproject.toml`, `requirements*.txt`, `setup.py` or `setup.cfg`),
+and Node reads `license-checker-rseidelsohn` where a `package.json` is. A language that nothing declares is
+not listed, and nothing is installed for it. A tool a lock names that is missing or fails stops
 the run, and nothing is written. Running it twice on an unchanged environment gives an identical file.
+
+A repository may add `.tooling/repo/notice-notes.txt` for what those tools cannot list, such as a C library
+bundled inside a wheel: one `<package> | <note>` per line (blank lines and lines starting with `#` are
+skipped). The note follows the package's license in parentheses. A package named there that is not a
+dependency is reported on stderr; a line of another shape stops the run, and nothing is written.
+
+A notices file with sections written by hand marks where the table goes with one pair of lines holding only
+`<!-- generated:start -->` and `<!-- generated:end -->`. Then only the table (its header row to its last row,
+without the title and the paragraph above it) is written between them, and every byte outside them and both
+marker lines stay. A file with neither marker, or no file, is written whole. A marker without its partner, a
+second pair or an end before its start stops the run with the file and line, and nothing is written.
 """
 
 from __future__ import annotations
@@ -23,10 +36,22 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = REPO_ROOT / "THIRD_PARTY_NOTICES.md"
 LOCK_FOLDERS = (REPO_ROOT, REPO_ROOT / "frontend")
+# Besides `uv.lock`: without one of these, the active environment holds no dependency of the repository.
+PYTHON_DECLARATIONS = ("pyproject.toml", "requirements*.txt", "setup.py", "setup.cfg")
+NOTES = REPO_ROOT / ".tooling" / "repo" / "notice-notes.txt"
+MARKS = (b"<!-- generated:start -->", b"<!-- generated:end -->")
 
 
 class CollectionError(Exception):
     """A tool that a lock file names could not list the dependencies."""
+
+
+class NotesError(Exception):
+    """A line of the repository's notes file cannot be used."""
+
+
+class MarksError(Exception):
+    """The markers in the notices file do not form one pair."""
 
 
 def have(name: str) -> bool:
@@ -50,6 +75,11 @@ def run(cmd: list[str], cwd: Path | None = None) -> str:
 def locked_folders(lock_name: str) -> list[Path]:
     """The folders that hold the lock file."""
     return [folder for folder in LOCK_FOLDERS if (folder / lock_name).is_file()]
+
+
+def declares_python() -> bool:
+    """Whether a file declares Python dependencies where lock files are looked for."""
+    return any(any(folder.glob(pattern)) for folder in LOCK_FOLDERS for pattern in PYTHON_DECLARATIONS)
 
 
 def run_locked(cmd: list[str], cwd: Path) -> str:
@@ -101,6 +131,8 @@ def python_deps() -> list[dict[str, str]]:
     if uv_folders:
         command = ["uv", "run", "--with", "pip-licenses", "pip-licenses", "--format", "json", "--with-urls"]
         return [row for folder in uv_folders for row in pip_licenses_rows(run_locked(command, folder))]
+    if not declares_python():
+        return []
     if not have("pip-licenses"):
         if have("pip"):
             print("info: installing pip-licenses into the active env", file=sys.stderr)
@@ -159,15 +191,52 @@ def node_deps() -> list[dict[str, str]]:
 
 
 
-def render(rows: Iterable[dict[str, str]]) -> str:
+def load_notes(path: Path) -> dict[str, str]:
+    """The note of each package in the notes file; none when there is no file."""
+    if not path.is_file():
+        return {}
+    notes: dict[str, str] = {}
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        package, _, note = (part.strip() for part in line.partition("|"))
+        # A second `|` would add a column to the table; a second line would replace the first note unseen.
+        if not package or not note or "|" in note or package in notes:
+            where = f"{path.relative_to(REPO_ROOT)}:{number}"
+            raise NotesError(f"{where}: expected one `<package> | <note>` line per package, got: {line}")
+        notes[package] = note
+    return notes
+
+
+def with_notes(rows: list[dict[str, str]], notes: dict[str, str]) -> list[dict[str, str]]:
+    """The rows with each noted package's license followed by its note in parentheses."""
+    return [
+        {**row, "license": f"{row['license'] or 'UNKNOWN'} ({notes[row['package']]})"}
+        if row["package"] in notes
+        else row
+        for row in rows
+    ]
+
+
+def find_marks(lines: list[bytes]) -> tuple[int, int] | None:
+    """The indexes of the start and end marker lines; none when no line is a marker."""
+    found = [(index, line.strip()) for index, line in enumerate(lines) if line.strip() in MARKS]
+    if not found:
+        return None
+    for position, (index, mark) in enumerate(found):
+        if position >= len(MARKS) or mark != MARKS[position]:
+            break
+    else:
+        if len(found) == len(MARKS):
+            return found[0][0], found[1][0]
+    where = f"{OUTPUT.relative_to(REPO_ROOT)}:{index + 1}"
+    start, end = (mark.decode() for mark in MARKS)
+    raise MarksError(f"{where}: expected one `{start}` line followed by one `{end}` line, or neither")
+
+
+def render_table(rows: Iterable[dict[str, str]]) -> str:
     rows = sorted(rows, key=lambda r: (r["lang"], r["package"].lower(), r["version"]))
     lines = [
-        "# Third-Party Notices",
-        "",
-        "This file is **auto-generated** by `task gen-notices` (=",
-        f"`{Path(__file__).resolve().relative_to(REPO_ROOT)}`). Do not edit by hand;",
-        "re-run the generator and commit the diff.",
-        "",
         "| lang | package | version | license | source |",
         "|---|---|---|---|---|",
     ]
@@ -183,22 +252,52 @@ def render(rows: Iterable[dict[str, str]]) -> str:
     return "\n".join(lines)
 
 
+def render(rows: Iterable[dict[str, str]]) -> str:
+    """The whole notices file."""
+    lines = [
+        "# Third-Party Notices",
+        "",
+        "This file is **auto-generated** by `task gen-notices` (=",
+        f"`{Path(__file__).resolve().relative_to(REPO_ROOT)}`). Do not edit by hand;",
+        "re-run the generator and commit the diff.",
+        "",
+        "",
+    ]
+    return "\n".join(lines) + render_table(rows)
+
+
+def between_marks(lines: list[bytes], marks: tuple[int, int], table: str) -> bytes:
+    """The file with what is between the markers replaced by the table, in the start marker's line ending."""
+    start, end = marks
+    newline = lines[start][len(lines[start].rstrip(b"\r\n")):]
+    return b"".join([*lines[: start + 1], table.encode("utf-8").replace(b"\n", newline), *lines[end:]])
+
+
 def main() -> int:
     rows: list[dict[str, str]] = []
     try:
+        notes = load_notes(NOTES)
+        old_lines = OUTPUT.read_bytes().splitlines(keepends=True) if OUTPUT.is_file() else []
+        marks = find_marks(old_lines)
         rows.extend(python_deps())
         rows.extend(node_deps())
-    except (CollectionError, json.JSONDecodeError) as error:
+    except (CollectionError, NotesError, MarksError, json.JSONDecodeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     if not rows:
         print(
-            "warning: no deps collected (= no Python / Node env detected).\n"
-            "Run after `task setup` so pip-licenses / npm see installed deps.",
+            f"warning: no deps collected, {OUTPUT.name} is left as it is (= no Python / Node dependency\n"
+            "declared or installed). Run after `task setup` so pip-licenses / npm see installed deps.",
             file=sys.stderr,
         )
         return 1
-    OUTPUT.write_text(render(rows), encoding="utf-8")
+    for package in sorted(notes.keys() - {row["package"] for row in rows}):
+        print(f"warning: {NOTES.relative_to(REPO_ROOT)} names {package}, which is not a dependency", file=sys.stderr)
+    noted = with_notes(rows, notes)
+    if marks:
+        OUTPUT.write_bytes(between_marks(old_lines, marks, render_table(noted)))
+    else:
+        OUTPUT.write_text(render(noted), encoding="utf-8")
     print(f"wrote {OUTPUT.relative_to(REPO_ROOT)} ({len(rows)} entries)")
     return 0
 
