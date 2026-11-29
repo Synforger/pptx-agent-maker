@@ -10,7 +10,7 @@
 # Usage:
 #   task init:github             # auto-detect owner/repo from git remote
 #   task init:github OWNER=Synforger REPO=my-new-repo
-#   bash scripts/github/post-init-github-settings.sh Synforger my-new-repo
+#   bash .tooling/github/post-init-github-settings.sh Synforger my-new-repo
 #
 # Requirements:
 #   - gh CLI installed + authenticated as a user with admin rights on the repo
@@ -106,10 +106,11 @@ echo "    delete_branch_on_merge=true, squash+rebase only, auto-merge off"
 
 echo
 echo "=== 4. Branch protection (main) ==="
-if [ -x "${REPO_ROOT}/scripts/github/setup-branch-protection.sh" ]; then
-    bash "${REPO_ROOT}/scripts/github/setup-branch-protection.sh" "${FULL}"
+if [ -x "${SCRIPT_DIR}/setup-branch-protection.sh" ]; then
+    # the script reads the repository from these two variables (it takes no argument)
+    GITHUB_OWNER="${OWNER}" GITHUB_REPO="${REPO}" bash "${SCRIPT_DIR}/setup-branch-protection.sh"
 else
-    echo "    warning: scripts/github/setup-branch-protection.sh not found / not executable; skipped"
+    echo "    warning: setup-branch-protection.sh not found / not executable; skipped"
 fi
 
 echo

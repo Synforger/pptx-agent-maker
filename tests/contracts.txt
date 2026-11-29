@@ -1,8 +1,8 @@
 # The promises the tests keep: one row is one thing the toolkit promises, and the test file that guards it.
 #
 # Format = <what keeps the promise> | <the test file> | <the promise, in one sentence>   (paths from the repository root)
-# Checked by scripts/check/contracts.py (run by `task ci`): every test file under tests/ and preview/tests/ is in a
-# row, and every row names a target and a test file that exist.
+# Checked by `task lint:test-contracts` (run by `task ci`; the areas are in .tooling/repo/test-areas.txt): every test
+# file under tests/ and preview/tests/ is in a row, and every row names a test file and a guarded path that exist.
 #
 # A new test file comes with its row. A promise is said in what can be seen from outside: what a deck looks like,
 # what is refused, what a command prints or writes. Before removing a test, look for the red it has seen
@@ -111,7 +111,6 @@ src/pptx_agent_maker/review   | tests/review/test_review.py                    |
 
 # --- scripts ---
 scripts/check                 | tests/scripts/check/test_check_tools.py        | The two tools a refactor is checked with have to catch what they are for.
-scripts/check/contracts.py    | tests/scripts/check/test_contracts.py          | Every test file is in this table, and every row names a target and a test file that exist.
 scripts/check                 | tests/scripts/check/test_mutant_tables.py      | The tables of mutants this repository keeps still fit the code they break.
 scripts/examples              | tests/scripts/examples/test_example_albums.py  | The albums the example collection is browsed with: one per deck under each scene, one per form.
 scripts/examples              | tests/scripts/examples/test_example_folders.py | The collection of examples is written inside the folder it is gathered in.

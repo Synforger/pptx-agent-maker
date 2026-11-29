@@ -2,7 +2,7 @@
 # =============================================================================
 # personal-template / version bumper
 # =============================================================================
-# Bumps the project version recorded in `.tooling/bump-targets.yaml`, rewrites
+# Bumps the project version recorded in `.tooling/repo/bump-targets.yaml`, rewrites
 # every listed target file with the new version, and updates the truth in the
 # same file. Does NOT commit / tag / push — that's `release-cut.sh`.
 #
@@ -35,13 +35,12 @@ case "${LEVEL}" in
     *) log_fail "LEVEL must be one of: major|minor|patch (got '${LEVEL}')"; exit 2 ;;
 esac
 
-if [ ! -f ".tooling/bump-targets.yaml" ] && [ ! -f "_core/.tooling/bump-targets.yaml" ]; then
-    log_fail "bump-targets.yaml not found (looked in .tooling/ and _core/.tooling/)"
+TARGETS_FILE=".tooling/repo/bump-targets.yaml"
+[ -f "${TARGETS_FILE}" ] || TARGETS_FILE="_core/.tooling/repo/bump-targets.yaml"
+if [ ! -f "${TARGETS_FILE}" ]; then
+    log_fail "bump-targets.yaml not found (looked in .tooling/repo/ and _core/.tooling/repo/)"
     exit 2
 fi
-
-TARGETS_FILE=".tooling/bump-targets.yaml"
-[ -f "${TARGETS_FILE}" ] || TARGETS_FILE="_core/.tooling/bump-targets.yaml"
 
 # Python helper does parse + arithmetic + apply (keeping the bash side minimal).
 python3 - "${TARGETS_FILE}" "${LEVEL}" "${DRY_RUN}" <<'PYEOF'
@@ -157,7 +156,7 @@ def expand(s: str) -> str:
 
 print(f"version-bump: {old_version} -> {new_version} (level={level}, dry_run={dry_run})")
 
-repo_root = targets_path.resolve().parent.parent.parent if "_core" in targets_path.parts else targets_path.resolve().parent.parent
+repo_root = Path.cwd()  # the bash side runs this from the repository's root
 total_edits = 0
 for entry in data.get("targets") or []:
     file_path = repo_root / entry["file"]
