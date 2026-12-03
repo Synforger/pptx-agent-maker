@@ -27,7 +27,7 @@ from support.pages import box_of, build, named  # noqa: E402
 from pptx_agent_maker import DEFAULT, cm  # noqa: E402
 from pptx_agent_maker.layout.geometry import Rect  # noqa: E402
 from pptx_agent_maker.layout.tokens import SPACED, TIGHTENED, ThemeError, Under, theme_from  # noqa: E402
-from pptx_agent_maker.layout.parts.elements import Figure, Line, Text  # noqa: E402
+from pptx_agent_maker.layout.parts.elements import Ellipse, Figure, Line, Text  # noqa: E402
 from pptx_agent_maker.layout.parts.page import Page, PageFullError  # noqa: E402
 from pptx_agent_maker.layout.types.core.read import read_weight  # noqa: E402
 from pptx_agent_maker.layout.types.core.registry import PageTypeError  # noqa: E402
@@ -272,6 +272,38 @@ class RulesOverAPicture(Refusing):
 
     def test_a_ruled_figure_is_read_inside_a_panel_as_well(self) -> None:
         self.refused([row({"panel": {"rows": [row({"figure": SQUARE, "guides": [2]})]}})], "above 0 and below 1")
+
+
+class PointsOverAPicture(Refusing):
+    """`mark_tone` colours the points `marks` put on a picture, read like `guide_tone` (= the same names as a card's `tone`)."""
+
+    MARKS = [{"at": [0.25, 0.3], "text": "A"}, {"at": [0.75, 0.6], "text": "B"}]
+
+    @staticmethod
+    def points(built):
+        return [e for e in built.build() if isinstance(e, Ellipse)]
+
+    def test_the_points_take_the_accent_unless_the_cell_says(self) -> None:
+        plain = self.points(compose([row({"figure": SQUARE, "marks": self.MARKS})]))
+        self.assertEqual(2, len(plain))
+        self.assertEqual({Page("x", DEFAULT).ground("accent")[0]}, {point.colour for point in plain})
+        asked = self.points(compose([row({"figure": SQUARE, "marks": self.MARKS, "mark_tone": "box"})]))
+        self.assertEqual({Page("x", DEFAULT).ground("box")[0]}, {point.colour for point in asked})
+        self.assertNotEqual({point.colour for point in plain}, {point.colour for point in asked})
+
+    def test_a_tone_the_project_named_is_read_like_any_other(self) -> None:
+        theme = theme_from({"grounds": {"Late": "8B1E3F"}})
+        points = self.points(compose([row({"figure": SQUARE, "marks": self.MARKS, "mark_tone": "Late"})], theme))
+        self.assertEqual({Page("x", theme).ground("Late")[0]}, {point.colour for point in points})
+
+    def test_a_tone_that_is_no_tone_is_refused(self) -> None:
+        self.refused([row({"figure": SQUARE, "marks": self.MARKS, "mark_tone": "teal"})], "mark_tone")
+
+    def test_the_tone_without_marks_is_refused(self) -> None:
+        self.refused([row({"figure": SQUARE, "mark_tone": "box"})], "`mark_tone` is the colour of the points")
+
+    def test_only_a_figure_takes_the_tone_of_its_points(self) -> None:
+        self.refused([row({**card("A"), "mark_tone": "box"})], "`mark_tone` belongs to a figure")
 
 
 class AFigureStandsWhereItsCellPutsIt(Refusing):

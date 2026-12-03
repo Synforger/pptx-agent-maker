@@ -100,7 +100,7 @@ VOICE_KEYS = ("text", "who", "tone")
 #: 入れ子は `rows` で書くので、この 2 つは入れない
 BODIES = ("figures", "figure_grid", "flow", "roadmap", "timeline", "board", "agenda")
 #: マスが書けるキー (= 部品のほかに、絵・文章・入れ子の段の見え方)。段のマスは `weight` を書き足せる
-CELL_KEYS = frozenset({"rows", "caption", "role", "marks", "guides", "guide_tone", "valign", "inset", "id",
+CELL_KEYS = frozenset({"rows", "caption", "role", "marks", "mark_tone", "guides", "guide_tone", "valign", "inset", "id",
                        "table_columns", *TEXT_LOOKS, *PARTS, *BODIES})
 #: 格子の頁の `grid` が読むキー (= 列と行の幅と高さの比)
 GRID_KEYS = ("columns", "rows")
@@ -541,7 +541,7 @@ def _part(cell: dict, what: str) -> str:
         raise PageTypeError(f"{what}: `caption` belongs to a figure, and this cell holds {named[0]}")
     if "marks" in cell and named[0] != "figure":
         raise PageTypeError(f"{what}: `marks` belong to a figure, and this cell holds {named[0]}")
-    for key in ("guides", "guide_tone", "inset"):
+    for key in ("mark_tone", "guides", "guide_tone", "inset"):
         if key in cell and named[0] != "figure":
             raise PageTypeError(f"{what}: `{key}` belongs to a figure, and this cell holds {named[0]}")
     if "valign" in cell:
@@ -581,11 +581,10 @@ def _part(cell: dict, what: str) -> str:
 def _guides(spec: Spec, cell: dict, what: str) -> tuple[tuple[float, ...], str]:
     """The heights a figure is ruled at (= shares of the picture's height, from its top) and the tone of the rules.
 
-    線の色の役は `guide_tone` (= 書かなければ `accent`)。色の決まりは `Page.tone_ink` が読む。
+    線の色の役は `guide_tone` (= 書かなければ `accent`。読むのは `_tone_of`)。色の決まりは `Page.tone_ink` が読む。
     """
+    tone = _tone_of(spec, cell, "guides", "the rules `guides` draws", what)
     if "guides" not in cell:
-        if "guide_tone" in cell:
-            raise PageTypeError(f"{what}: `guide_tone` is the colour of the rules `guides` draws, and this cell has none")
         return (), ""
     listed = cell["guides"]
     if not isinstance(listed, list) or not listed:
@@ -595,8 +594,19 @@ def _guides(spec: Spec, cell: dict, what: str) -> tuple[tuple[float, ...], str]:
         if isinstance(value, bool) or not isinstance(value, Real) or not 0 < value < 1:
             raise PageTypeError(f"{what}: `guides` holds {value!r} — a rule falls at a share of the picture's "
                                 "height, a number above 0 and below 1")
-    tone = read_tone(spec, {"tone": cell.get("guide_tone", "accent")}, f"{what}: `guide_tone`", "accent")
     return tuple(float(value) for value in listed), tone
+
+
+def _tone_of(spec: Spec, cell: dict, part: str, drawn: str, what: str) -> str:
+    """The tone of what a figure's `part` draws on it (= `<part>_tone`, else `accent`), refused when there is no `part`.
+
+    絵の上に描く物 (= `guides` の線、`marks` の点) の色の役は、どれも `<部品の鍵>_tone` で、カードの `tone` と
+    同じ名前を読む。部品の無いマスに色だけ書けば止める (= 何も描かないのに色を書いたのは、書き違えか消し忘れ)。
+    """
+    key = f"{part[:-1]}_tone"
+    if key in cell and part not in cell:
+        raise PageTypeError(f"{what}: `{key}` is the colour of {drawn}, and this cell has none")
+    return read_tone(spec, {"tone": cell.get(key, "accent")}, f"{what}: `{key}`", "accent")
 
 
 def _natural(page: Page, spec: Spec, cell: dict, width: int, what: str) -> int | None:
@@ -648,6 +658,7 @@ def _natural(page: Page, spec: Spec, cell: dict, width: int, what: str) -> int |
         return sum(height for _r, _c, height, _w, _g in laid) + s.gap_y * (len(laid) - 1)
     if part == "figure":
         _guides(spec, cell, what)                 # 線の書き方の誤りは、置く前の測りで止める
+        _tone_of(spec, cell, "marks", "the points `marks` draw", what)   # 点の色の誤りも同じ
     return None                                   # 絵と型は、渡された高さをそのまま使う
 
 
@@ -709,7 +720,7 @@ def _place(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | None, 
             caption = str(cell.get("caption", ""))
             if "marks" in cell:
                 arrange.marked_figure(page, rect, source, aspect, arrange.read_marks(cell["marks"], what),
-                                      caption, what)
+                                      caption, what, tone=_tone_of(spec, cell, "marks", "the points `marks` draw", what))
                 return
             s = page.theme.spacing
             inset = cm(cell.get("inset", 0))

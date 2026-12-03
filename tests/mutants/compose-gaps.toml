@@ -80,8 +80,8 @@ new = "page.line((placed.left, y), (placed.right, y))"
 [[mutant]]
 name = "the rules are drawn in the band colour unless asked otherwise"
 file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "cell.get(\"guide_tone\", \"accent\")"
-new = "cell.get(\"guide_tone\", \"band\")"
+old = "cell.get(key, \"accent\")"
+new = "cell.get(key, \"band\")"
 
 [[mutant]]
 name = "a rule at the very top or bottom of the picture is let through"
@@ -104,8 +104,8 @@ new = "if not isinstance(listed, list):\n        raise PageTypeError(f\"{what}: 
 [[mutant]]
 name = "a tone for rules that are not there is let through"
 file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "if \"guide_tone\" in cell:\n            raise"
-new = "if False:\n            raise"
+old = "    if key in cell and part not in cell:\n        raise"
+new = "    if False:\n        raise"
 
 [[mutant]]
 name = "rules are let through on a cell that holds no figure"
@@ -158,8 +158,8 @@ new = "    gap_y: int = cm(0.5)\n"
 [[mutant]]
 name = "a cell may not say guides"
 file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "\"marks\", \"guides\", \"guide_tone\", \"valign\", \"inset\", \"id\","
-new = "\"marks\", \"valign\", \"inset\", \"id\","
+old = "\"marks\", \"mark_tone\", \"guides\", \"guide_tone\", \"valign\", \"inset\", \"id\","
+new = "\"marks\", \"mark_tone\", \"valign\", \"inset\", \"id\","
 
 [[mutant]]
 name = "a cell may not say valign"
@@ -308,8 +308,8 @@ new = "\"valign\", \"id\","
 [[mutant]]
 name = "inset may stand on a cell that holds no figure"
 file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "for key in (\"guides\", \"guide_tone\", \"inset\"):"
-new = "for key in (\"guides\", \"guide_tone\"):"
+old = "for key in (\"mark_tone\", \"guides\", \"guide_tone\", \"inset\"):"
+new = "for key in (\"mark_tone\", \"guides\", \"guide_tone\"):"
 
 [[mutant]]
 name = "an inset below 0 is taken"
@@ -352,3 +352,15 @@ name = "an inset that leaves no picture goes on"
 file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
 old = "if 2 * inset >= rect.width:"
 new = "if False:"
+
+[[mutant]]
+name = "the points of marks keep the accent whatever the cell says"
+file = "src/pptx_agent_maker/layout/types/bodies/arrange.py"
+old = "dot, dot), tone)"
+new = "dot, dot), \"accent\")"
+
+[[mutant]]
+name = "the tone of the points is read only where there are points"
+file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+old = "        _tone_of(spec, cell, \"marks\", \"the points `marks` draw\", what)   # 点の色の誤りも同じ\n"
+new = ""

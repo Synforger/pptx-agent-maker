@@ -317,11 +317,12 @@ def read_marks(items, what: str) -> list[tuple[float, float, str]]:
 
 
 def marked_figure(page: Page, rect: Rect, source, aspect: float, marks: list[tuple[float, float, str]],
-                  caption: str, what: str) -> None:
+                  caption: str, what: str, *, tone: str = "accent") -> None:
     """The picture between two columns of names, a thin line from each name to the point it names.
 
     名前は、点が絵の左半分なら左の列、右半分なら右の列に、点の高さに合わせて並ぶ (= 重なれば下へずらし、
-    下に余らなければ上へ戻す)。列の幅はいちばん長い名前の 1 行ぶん (= マスの 3 分の 1 まで)。
+    下に余らなければ上へ戻す)。列の幅はいちばん長い名前の 1 行ぶん (= マスの 3 分の 1 まで)。点の色は `tone`
+    (= マスの `mark_tone`。書かなければ差し色)。
     """
     s, ty = page.theme.spacing, page.theme.type
     sides = {"left": [m for m in marks if m[0] < 0.5], "right": [m for m in marks if m[0] >= 0.5]}
@@ -360,7 +361,7 @@ def marked_figure(page: Page, rect: Rect, source, aspect: float, marks: list[tup
             point = (round(placed.left + x * placed.width), round(placed.top + y * placed.height))
             edge = label.right if side == "left" else label.left
             page.line((edge + (s.gap_s if side == "left" else -s.gap_s), label.top + label.height // 2), point)
-            page.circle(Rect(point[0] - dot // 2, point[1] - dot // 2, dot, dot), "accent")
+            page.circle(Rect(point[0] - dot // 2, point[1] - dot // 2, dot, dot), tone)
 
 
 # -- マスどうしの線 ----------------------------------------------------------
