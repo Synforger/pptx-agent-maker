@@ -383,8 +383,8 @@ new = "    if False:\n        _scatter(slide, element, theme)"
 [[mutant]]
 name = "the scale is read and dropped"
 file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = 'callouts=callouts, scale=plan.scale, x_title=plan.titles[0], y_title=plan.titles[1], **look))'
-new = 'callouts=callouts, x_title=plan.titles[0], y_title=plan.titles[1], **look))'
+old = 'callouts=callouts, scale=plan.scale, log=plan.log, x_title=plan.titles[0], y_title=plan.titles[1], **look))'
+new = 'callouts=callouts, log=plan.log, x_title=plan.titles[0], y_title=plan.titles[1], **look))'
 
 [[mutant]]
 name = "a chart with a scale hides its axis once its numbers are on the bars"
