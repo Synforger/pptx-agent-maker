@@ -151,7 +151,8 @@ def describe() -> str:
     lines.append(f"  a chart: kind ({' | '.join(chart.KINDS)}), categories, series = [{{ name, values, tone }}] "
                  'or data = "x.csv", highlight, unit, labels, totals (= of a waterfall), '
                  "callouts = [{ at, series, text }], bare (= bars alone: no numbers, no value axis), "
-                 "notes (= a bar chart's one line under each name)")
+                 "notes (= a bar chart's one line under each name), "
+                 'axis = "log", ticks = [1, 10, 100, …] (= a bar chart on a log axis: the bars stand on the first tick)')
     lines.append('  a scatter:   kind = "scatter", x, y (= the names of its axes), '
                  'series = [{ name, points = [[x, y] or [x, y, "its name"], …], tone }] or data = "x.csv", '
                  "highlight, grid")

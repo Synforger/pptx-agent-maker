@@ -316,3 +316,58 @@ y = "Balance (k$)"
 categories = ["Apr", "May", "Jun", "Jul"]
 series = [{ name = "Balance", values = [12, 30, -21, 8] }]
 callouts = [{ at = "May", text = "the peak" }]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A bar chart on a log axis: counts from 2 to 30 side by side, the bars standing on the first tick"
+footer = "made up for the corpus"
+why = "a log value axis on a bar chart, three series, with the numbers on the bars and both axes named"
+[pages.chart]
+kind = "bar"
+axis = "log"
+ticks = [1, 10, 100]
+x = "Cases (count)"
+y = "Item"
+categories = ["Item A", "Item B", "Item C", "Item D", "Item E", "Item F"]
+series = [
+  { name = "2023", values = [30, 8, 5, 3, 2, 2] },
+  { name = "2024", values = [20, 10, 6, 4, 2, 3] },
+  { name = "2025", values = [12, 9, 7, 4, 3, 2] },
+]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A column chart on a log axis that starts at ten: counts from 25 to 4,157, the numbers off the bars"
+footer = "made up for the corpus"
+why = "a log value axis on a column chart whose first tick is not 1, with the numbers on the axis instead of the bars"
+[pages.chart]
+kind = "column"
+axis = "log"
+ticks = [10, 100, 1000, 10000]
+labels = false
+highlight = "2025"
+x = "Item"
+y = "Cases (count)"
+categories = ["Item A", "Item B", "Item C", "Item D", "Item E", "Item F"]
+series = [
+  { name = "2023", values = [4157, 1200, 410, 160, 60, 35] },
+  { name = "2024", values = [2374, 800, 250, 90, 40, 25] },
+  { name = "2025", values = [1500, 600, 180, 70, 45, 30] },
+]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A bar chart on a log axis that starts below one: a bar of 1 stands a decade up from 0.1, its number inside"
+footer = "made up for the corpus"
+why = "a log value axis whose first tick is 0.1, so a bar of 1 has a length: the writer holds the bars to 0.1, and puts the number of a bar of 1 inside its end"
+[pages.chart]
+kind = "bar"
+axis = "log"
+ticks = [0.1, 1, 10, 100]
+unit = " ms"
+x = "Time (ms)"
+categories = ["Parse", "Layout", "Write", "Check"]
+series = [{ name = "Time", values = [1, 2, 6, 30] }]
