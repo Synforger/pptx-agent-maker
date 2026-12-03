@@ -193,31 +193,37 @@ old = "    _log_base(chart.value_axis)\n"
 new = "    pass\n"
 
 [[mutant]]
-name = "bars of a log axis that starts below one hang down from one"
+name = "a log axis says where the items cross, which a renderer answers by moving the numbers"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "    if low < 1:\n        chart.category_axis._element.find(qn(\"c:crosses\")).set(\"val\", \"min\")\n"
-new = "    pass\n"
-
-[[mutant]]
-name = "a log axis from one up says where the items cross, which a renderer answers by moving the numbers"
-file = "src/pptx_agent_maker/write/pptx.py"
-old = "    if low < 1:\n        chart.category_axis"
-new = "    if True:\n        chart.category_axis"
+old = "    _log_base(chart.value_axis)\n    chart.value_axis.tick_labels"
+new = "    _log_base(chart.value_axis)\n    chart.category_axis._element.find(qn(\"c:crosses\")).set(\"val\", \"min\")\n    chart.value_axis.tick_labels"
 
 [[mutant]]
 name = "the ticks of a log axis keep the numbers of the data"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "    chart.value_axis.tick_labels.number_format = \"#,##0\" if low >= 1 else \"General\"\n"
+old = "    chart.value_axis.tick_labels.number_format = \"#,##0\"\n"
 new = "    chart.value_axis.tick_labels.number_format = \"General\"\n"
 
 [[mutant]]
-name = "ticks below one are rounded to whole numbers"
-file = "src/pptx_agent_maker/write/pptx.py"
-old = "\"#,##0\" if low >= 1 else \"General\""
-new = "\"#,##0\""
+name = "a log axis of bars starts below one, and the bars hang down from one"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "    if ticks[0] < 1:\n"
+new = "    if False:\n"
+
+[[mutant]]
+name = "a log axis of bars that starts at one is refused"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "    if ticks[0] < 1:\n"
+new = "    if ticks[0] <= 1:\n"
+
+[[mutant]]
+name = "the way out of ticks below one is not said"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "Write the numbers in a smaller unit (= seconds as ms) "
+new = "Write them another way (= seconds as ms) "
 
 [[mutant]]
 name = "every chart with a scale is written as a log axis"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "        if element.log:\n            _log_values(chart, low)\n"
-new = "        _log_values(chart, low)\n"
+old = "        if element.log:\n            _log_values(chart)\n"
+new = "        _log_values(chart)\n"

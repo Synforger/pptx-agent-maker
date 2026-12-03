@@ -317,6 +317,8 @@ def _log_scale(written: dict, plan: _Plan, what: str) -> tuple[float, float, flo
 
     ⚠ **対数の軸に 0 は無い。**棒は軸のいちばん小さい目盛りから立ち、範囲の外の値と 0 以下の値は止める
     (= 軸の外へ出た棒は枠で切れ、切れたことは絵から分からない)。
+    ⚠ **最小の目盛りは 1 以上** (= 1 より小さい値は、単位を小さくして書く)。書き出しは項目の軸と値の軸の交わりを
+    既定のままにするので (= 対数の既定は 1 の所)、1 より小さい目盛りから始めると、棒が 1 から下へ垂れる。
     """
     where = f"{what}: `axis = \"log\"`"
     _log_said(written, what, "a chart with `axis` or `ticks`")
@@ -327,6 +329,10 @@ def _log_scale(written: dict, plan: _Plan, what: str) -> tuple[float, float, flo
                             "take the `scale` off")
     _keeps_its_axis(plan, where, "`axis`")
     ticks = _ticks(written.get("ticks"), what)
+    if ticks[0] < 1:
+        raise PageTypeError(f"{where}: `ticks` {list(written['ticks'])!r} starts below 1 — the log axis of a bar "
+                            "chart starts at 1 or more. Write the numbers in a smaller unit (= seconds as ms) "
+                            "so the smallest value is 1 or more, then start `ticks` at 1 (= or at the power of ten below the smallest value)")
     outside = [f"{category} ({name}) is {value:g}" if len(plan.series) > 1 else f"{category} is {value:g}"
                for name, values, _tone in plan.series for category, value in zip(plan.categories, values)
                if not ticks[0] <= value <= ticks[-1]]

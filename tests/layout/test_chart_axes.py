@@ -260,7 +260,7 @@ class ALogAxis(unittest.TestCase):
         series = ({"name": "n", "values": [1, 100, 10, 10, 10, 10]},)
         self.assertEqual((1, 100, 10), logged("bar", series).scale)
 
-    def test_from_one_up_the_bars_stand_on_the_first_tick_where_the_axis_of_the_items_crosses_by_default(self) -> None:
+    def test_the_bars_stand_on_the_first_tick_where_the_axis_of_the_items_crosses_by_default(self) -> None:
         """1 以上から始まる対数の軸は、既定の交わり方が最小の目盛り (= 1 の所、または 1 が範囲の外なら最小) になる。"""
         for kind in ("bar", "column"):
             for ticks in ([1, 10, 100], [10, 100, 1000]):
@@ -268,16 +268,27 @@ class ALogAxis(unittest.TestCase):
                     series = ({"name": "n", "values": [ticks[0]] * len(SIX)},)
                     xml = written(logged(kind, series, ticks=ticks))[0]
                     self.assertIn('<c:crosses val="autoZero"/>', axis(xml, "catAx"))
-
-    def test_from_below_one_the_axis_of_the_items_crosses_at_the_smallest_tick(self) -> None:
-        """既定の交わり方は 1 の所で、そのままだと 1 より小さい値の棒が 1 から下へ垂れる。"""
-        for kind in ("bar", "column"):
-            with self.subTest(kind):
-                series = ({"name": "n", "values": [0.1, 1, 10, 5, 5, 5]},)
-                xml = written(logged(kind, series, ticks=[0.1, 1, 10]))[0]
-                self.assertIn('<c:crosses val="min"/>', axis(xml, "catAx"))
         self.assertIn('<c:crosses val="max"/>', axis(written(logged("bar"))[0], "valAx"),
                       "the value axis of a bar chart still sits at the foot")
+
+    def test_ticks_that_start_below_one_are_refused_with_the_way_out_in_a_smaller_unit(self) -> None:
+        """1 より小さい目盛りの軸は、既定の交わり方だと棒が 1 から下へ垂れ、書くと描く側が数字を軸の側へ置く。"""
+        for kind in ("bar", "column"):
+            for ticks in ([0.1, 1, 10], [0.01, 0.1, 1, 10]):
+                with self.subTest(kind=kind, ticks=ticks):
+                    said = refusal(kind, ({"name": "n", "values": [0.5, 1, 10, 5, 5, 5]},), ticks=ticks)
+                    self.assertIn(str(ticks), said)
+                    self.assertIn("1 or more", said)
+                    self.assertIn("smaller unit", said)
+
+    def test_a_strip_still_takes_ticks_below_one(self) -> None:
+        build({"type": "chart", "title": "t", "chart": {"kind": "strip", "axis": "log", "ticks": [0.1, 1, 10],
+                                                          "categories": ["a"],
+                                                          "series": [{"name": "n", "values": [[0.5, 2]]}]}})
+
+    def test_one_is_the_first_tick_a_bar_chart_may_start_at(self) -> None:
+        self.assertEqual((1, 10, 10), logged("bar", ({"name": "n", "values": [1, 10, 5, 5, 5, 5]},),
+                                             ticks=[1, 10]).scale)
 
     def test_the_wide_example_starts_at_ten(self) -> None:
         chart = logged("column", WIDE, ticks=[10, 100, 1000, 10000])
@@ -309,10 +320,6 @@ class ALogAxis(unittest.TestCase):
         xml = written(logged("bar", ticks=[1, 10, 100, 1000],
                              series=({"name": "n", "values": [1, 1000, 10, 10, 10, 10]},)))[0]
         self.assertIn('<c:numFmt formatCode="#,##0" sourceLinked="0"/>', axis(xml, "valAx"))
-
-    def test_ticks_below_one_keep_their_decimals(self) -> None:
-        xml = written(logged("bar", ticks=[0.1, 1, 10], series=({"name": "n", "values": [0.1, 1, 10, 5, 5, 5]},)))[0]
-        self.assertIn('<c:numFmt formatCode="General" sourceLinked="0"/>', axis(xml, "valAx"))
 
     def test_the_listing_of_types_says_a_bar_takes_a_log_axis(self) -> None:
         self.assertIn('axis = "log", ticks = [1, 10, 100, …] (= a bar chart on a log axis', types.describe())

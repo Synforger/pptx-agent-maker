@@ -356,18 +356,3 @@ series = [
   { name = "2024", values = [2374, 800, 250, 90, 40, 25] },
   { name = "2025", values = [1500, 600, 180, 70, 45, 30] },
 ]
-
-[[pages]]
-kind = "declare"
-type = "chart"
-title = "A bar chart on a log axis that starts below one: the axis of the items crosses at its smallest tick"
-footer = "made up for the corpus"
-why = "a log value axis whose first tick is 0.1, which the writer holds the bars to (= they stand on 0.1, not hang from 1)"
-[pages.chart]
-kind = "bar"
-axis = "log"
-ticks = [0.1, 1, 10]
-unit = " s"
-x = "Time (seconds)"
-categories = ["Parse", "Layout", "Write", "Check"]
-series = [{ name = "Time", values = [0.3, 2.5, 6, 0.12] }]
