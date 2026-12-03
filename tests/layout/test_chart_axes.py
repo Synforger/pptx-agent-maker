@@ -1,10 +1,13 @@
-"""The axes of a chart of categories: their names, and where the names of the categories stand below zero.
+"""The axes of a chart of categories: their names, where the names of the categories stand below zero, and a log value axis.
 
 ⚠ **軸が何の数かを言わないグラフは読めない。**横の軸の名前は `x`、縦の軸の名前は `y` (= 点のグラフと同じ鍵と
 同じ意味。横棒は値の軸が横)。値の数字を棒に付けて値の軸を隠したグラフでも、名前だけは出る。
 
 ⚠ **負の値を持つグラフは、項目の名前を軸の外側の端に置く。**既定の置き場は値の軸の 0 の所で、負の棒と、その先に
 付く数字が名前に重なった。
+
+⚠ **項目ごとの数が 1 桁から 4 桁に広がる比べは、値の軸を対数にする** (= `axis = "log"` と `ticks`。点の列と同じ
+書き方)。対数の軸に 0 は無いので、棒は軸のいちばん小さい目盛りから立つ。
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "tests"))
 
 from pptx_agent_maker import DEFAULT, Page, PageFullError, PageTypeError  # noqa: E402
+from pptx_agent_maker.layout import types  # noqa: E402
 from pptx_agent_maker.layout.geometry import Rect  # noqa: E402
 from pptx_agent_maker.layout.parts.elements import Chart  # noqa: E402
 from pptx_agent_maker.layout.types.bodies.chart import place_chart  # noqa: E402
@@ -142,6 +146,176 @@ class RoomForTheNames(unittest.TestCase):
         with self.assertRaises(PageFullError) as stopped:
             place_chart(page, None, {**chart, "x": "Sales"}, just, "chart")
         self.assertIn("its name needs", str(stopped.exception))
+
+
+#: 項目ごとの数が 1 桁から 2 桁に広がる比べ (= 6 項目 × 系列 3 つ。いちばん大きい項目が 30、ほかが 1〜10)
+SIX = ["A", "B", "C", "D", "E", "F"]
+SPREAD = ({"name": "2023", "values": [30, 8, 5, 3, 2, 1]}, {"name": "2024", "values": [20, 10, 6, 4, 2, 1]},
+          {"name": "2025", "values": [12, 9, 7, 4, 3, 2]})
+#: 2 桁から 4 桁に広がる比べ (= 最小の目盛りが 10)
+WIDE = ({"name": "Count", "values": [4157, 300, 120, 60, 35, 25]},)
+LOGGED = {"axis": "log", "ticks": [1, 10, 100]}
+
+
+def logged(kind: str = "bar", series=SPREAD, **keys) -> Chart:
+    """A chart of the six items on a log axis from 1 to 100."""
+    return a_chart(kind, series=series, categories=SIX, **{**LOGGED, **keys})
+
+
+def refusal(kind: str = "bar", series=SPREAD, **keys) -> str:
+    """What the page says when it is asked for this chart (= it is a failure if the chart is drawn)."""
+    try:
+        logged(kind, series, **keys)
+    except PageTypeError as refused:
+        return str(refused)
+    raise AssertionError("the chart was drawn")
+
+
+class ALogAxis(unittest.TestCase):
+    def test_a_bar_chart_and_a_column_chart_say_a_log_axis_the_way_a_strip_does(self) -> None:
+        for kind in ("bar", "column"):
+            with self.subTest(kind):
+                chart = logged(kind)
+                self.assertEqual((1, 100, 10), chart.scale)
+                self.assertTrue(chart.log)
+                self.assertTrue(chart.axis)
+
+    def test_it_is_written_as_a_log_base_ten_axis_from_the_first_tick_to_the_last(self) -> None:
+        for kind in ("bar", "column"):
+            with self.subTest(kind):
+                xml = written(logged(kind))[0]
+                value = axis(xml, "valAx")
+                self.assertIn('<c:logBase val="10"/>', value)
+                self.assertRegex(value, r'<c:min val="1(\.0)?"/>')
+                self.assertRegex(value, r'<c:max val="100(\.0)?"/>')
+                self.assertRegex(value, r'<c:majorUnit val="10(\.0)?"/>')
+                self.assertNotIn("logBase", axis(xml, "catAx"))
+
+    def test_a_chart_that_says_no_axis_is_written_as_it_always_was(self) -> None:
+        for kind in ("bar", "column"):
+            with self.subTest(kind):
+                chart = a_chart(kind, series=SPREAD, categories=SIX)
+                self.assertFalse(chart.log)
+                self.assertIsNone(chart.scale)
+                xml = written(chart)[0]
+                self.assertNotIn("logBase", xml)
+                self.assertIn('<c:crosses val="autoZero"/>', axis(xml, "catAx"))
+                self.assertIn('<c:scaling><c:min val="0.0"/></c:scaling>', axis(xml, "valAx"))
+                self.assertNotIn("<c:numFmt", axis(xml, "valAx"))
+
+    def test_a_linear_scale_is_still_written_as_a_linear_axis(self) -> None:
+        for kind in ("bar", "column"):
+            with self.subTest(kind):
+                chart = a_chart(kind, series=SPREAD, categories=SIX, scale={"from": 0, "to": 40, "step": 10})
+                self.assertFalse(chart.log)
+                xml = written(chart)[0]
+                self.assertNotIn("logBase", xml)
+                self.assertIn('<c:crosses val="autoZero"/>', axis(xml, "catAx"))
+                self.assertNotIn("<c:numFmt", axis(xml, "valAx"))
+
+    def test_its_ticks_are_read_and_refused_the_way_a_strip_reads_them(self) -> None:
+        strip = {"kind": "strip", "axis": "log", "categories": SIX,
+                 "series": [{"name": "n", "values": [[2]] * len(SIX)}]}
+        for ticks in ([1, 3, 10], [1, 100], [10, 1], [0, 1, 10], [1], "1, 10", [1, "10"]):
+            with self.subTest(ticks=ticks):
+                with self.assertRaises(PageTypeError) as asked:
+                    build({"type": "chart", "title": "t", "chart": {**strip, "ticks": ticks}})
+                self.assertEqual(str(asked.exception), refusal(ticks=ticks))
+
+    def test_an_axis_that_is_not_log_and_ticks_with_no_axis_are_refused(self) -> None:
+        self.assertIn('`axis = "log"`', refusal(axis="linear"))
+        self.assertIn("'linear'", refusal(axis="linear"))
+        for keys in ({"ticks": [1, 10, 100]}, {"axis": "log"}):
+            with self.subTest(keys=keys), self.assertRaises(PageTypeError):
+                a_chart("bar", series=SPREAD, categories=SIX, **keys)
+
+    def test_only_bars_and_columns_take_a_log_axis(self) -> None:
+        for kind in ("line", "stacked", "waterfall"):
+            with self.subTest(kind):
+                self.assertIn("bars and columns", refusal(kind))
+
+    def test_it_is_not_written_beside_a_scale_callouts_notes_or_bare(self) -> None:
+        for keys, word in (({"scale": {"from": 0, "to": 100, "step": 10}}, "scale"),
+                           ({"callouts": [{"at": "A", "series": "2023", "text": "x"}]}, "callouts"),
+                           ({"notes": ["a", "", "", "", "", ""]}, "notes"),
+                           ({"bare": True}, "bare")):
+            with self.subTest(word):
+                self.assertIn(word, refusal("bar", **keys))
+
+    def test_a_value_outside_the_ticks_or_at_zero_or_below_is_refused_by_where_it_is(self) -> None:
+        for value, where in ((0.5, "B (2024)"), (101, "B (2024)"), (0, "B (2024)"), (-3, "B (2024)")):
+            with self.subTest(value=value):
+                series = ({**SPREAD[0]}, {"name": "2024", "values": [20, value, 6, 4, 2, 1]}, SPREAD[2])
+                said = refusal("column", series)
+                self.assertIn(where, said)
+                self.assertIn(f"{value:g}", said)
+                self.assertIn("1 to 100", said)
+
+    def test_with_one_series_the_refusal_names_the_item_alone(self) -> None:
+        said = refusal("bar", ({"name": "Count", "values": [4157, 300, 120, 60, 35, 25]},))
+        self.assertIn("A is 4157", said)
+        self.assertNotIn("(Count)", said)
+
+    def test_the_two_ends_of_the_ticks_are_inside_the_axis(self) -> None:
+        series = ({"name": "n", "values": [1, 100, 10, 10, 10, 10]},)
+        self.assertEqual((1, 100, 10), logged("bar", series).scale)
+
+    def test_from_one_up_the_bars_stand_on_the_first_tick_where_the_axis_of_the_items_crosses_by_default(self) -> None:
+        """1 以上から始まる対数の軸は、既定の交わり方が最小の目盛り (= 1 の所、または 1 が範囲の外なら最小) になる。"""
+        for kind in ("bar", "column"):
+            for ticks in ([1, 10, 100], [10, 100, 1000]):
+                with self.subTest(kind=kind, ticks=ticks):
+                    series = ({"name": "n", "values": [ticks[0]] * len(SIX)},)
+                    xml = written(logged(kind, series, ticks=ticks))[0]
+                    self.assertIn('<c:crosses val="autoZero"/>', axis(xml, "catAx"))
+
+    def test_from_below_one_the_axis_of_the_items_crosses_at_the_smallest_tick(self) -> None:
+        """既定の交わり方は 1 の所で、そのままだと 1 より小さい値の棒が 1 から下へ垂れる。"""
+        for kind in ("bar", "column"):
+            with self.subTest(kind):
+                series = ({"name": "n", "values": [0.1, 1, 10, 5, 5, 5]},)
+                xml = written(logged(kind, series, ticks=[0.1, 1, 10]))[0]
+                self.assertIn('<c:crosses val="min"/>', axis(xml, "catAx"))
+        self.assertIn('<c:crosses val="max"/>', axis(written(logged("bar"))[0], "valAx"),
+                      "the value axis of a bar chart still sits at the foot")
+
+    def test_the_wide_example_starts_at_ten(self) -> None:
+        chart = logged("column", WIDE, ticks=[10, 100, 1000, 10000])
+        self.assertEqual((10, 10000, 10), chart.scale)
+
+    def test_series_legend_labels_and_names_work_as_on_a_linear_chart(self) -> None:
+        extras = {"x": "Count (cases)", "y": "Item", "highlight": "2025"}
+        for kind in ("bar", "column"):
+            with self.subTest(kind):
+                log, linear = logged(kind, **extras), a_chart(kind, series=SPREAD, categories=SIX, **extras)
+                for field in ("legend", "colour", "x_title", "y_title"):
+                    self.assertEqual(getattr(linear, field), getattr(log, field), field)
+                self.assertEqual([s.colour for s in linear.series], [s.colour for s in log.series])
+                self.assertEqual([s.number_format for s in linear.series], [s.number_format for s in log.series])
+                log_xml, linear_xml = written(log)[0], written(linear)[0]
+                self.assertEqual(3, log_xml.count("<c:ser>"))
+                self.assertIn("<c:legend>", log_xml)
+                self.assertEqual(linear_xml.count("<c:dLbls>"), log_xml.count("<c:dLbls>"))
+                self.assertEqual((title_of(linear_xml, "catAx"), title_of(linear_xml, "valAx")),
+                                 (title_of(log_xml, "catAx"), title_of(log_xml, "valAx")))
+
+    def test_with_no_numbers_on_the_bars_the_axis_still_carries_them(self) -> None:
+        chart = logged("bar", labels=False)
+        self.assertEqual("", chart.series[0].number_format)
+        self.assertTrue(chart.axis)
+        self.assertNotIn("<c:dLbls>", written(chart)[0])
+
+    def test_the_numbers_of_its_ticks_are_thousands_apart(self) -> None:
+        xml = written(logged("bar", ticks=[1, 10, 100, 1000],
+                             series=({"name": "n", "values": [1, 1000, 10, 10, 10, 10]},)))[0]
+        self.assertIn('<c:numFmt formatCode="#,##0" sourceLinked="0"/>', axis(xml, "valAx"))
+
+    def test_ticks_below_one_keep_their_decimals(self) -> None:
+        xml = written(logged("bar", ticks=[0.1, 1, 10], series=({"name": "n", "values": [0.1, 1, 10, 5, 5, 5]},)))[0]
+        self.assertIn('<c:numFmt formatCode="General" sourceLinked="0"/>', axis(xml, "valAx"))
+
+    def test_the_listing_of_types_says_a_bar_takes_a_log_axis(self) -> None:
+        self.assertIn('axis = "log", ticks = [1, 10, 100, …] (= a bar chart on a log axis', types.describe())
 
 
 if __name__ == "__main__":

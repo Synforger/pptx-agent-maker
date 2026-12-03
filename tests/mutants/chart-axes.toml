@@ -110,3 +110,114 @@ name = "a chart of categories reads the names of its axes and drops them"
 file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
 old = "highlight_tone=_highlight_tone(spec, written, highlight, what), titles=titles)"
 new = "highlight_tone=_highlight_tone(spec, written, highlight, what))"
+
+
+# -- a log value axis on bars and columns (layout/types/bodies/chart.py, write/pptx.py) --------
+
+[[mutant]]
+name = "a chart that says an axis that is not log is read as a log axis"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "    if written.get(\"axis\") != \"log\":\n"
+new = "    if False:\n"
+
+[[mutant]]
+name = "ticks with no axis are read as nothing"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "    if \"axis\" in written or \"ticks\" in written:\n"
+new = "    if \"axis\" in written:\n"
+
+[[mutant]]
+name = "a line, a stacked column and a waterfall take a log axis"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "    if plan.kind not in LOG:\n"
+new = "    if False:\n"
+
+[[mutant]]
+name = "a log axis is written beside a scale"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "    if \"scale\" in written:\n        raise PageTypeError(f\"{where}: `ticks` already says"
+new = "    if False:\n        raise PageTypeError(f\"{where}: `ticks` already says"
+
+[[mutant]]
+name = "a log axis is written beside callouts and notes"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "    _keeps_its_axis(plan, where, \"`axis`\")\n"
+new = "    pass\n"
+
+[[mutant]]
+name = "bars alone are drawn with a log axis they do not show"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "BARE_NOT = (\"labels\", \"unit\", \"scale\", \"callouts\", \"axis\", \"ticks\")"
+new = "BARE_NOT = (\"labels\", \"unit\", \"scale\", \"callouts\")"
+
+[[mutant]]
+name = "a value below the first tick is drawn"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "if not ticks[0] <= value <= ticks[-1]]"
+new = "if not value <= ticks[-1]]"
+
+[[mutant]]
+name = "a value past the last tick is drawn"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "if not ticks[0] <= value <= ticks[-1]]"
+new = "if not ticks[0] <= value]"
+
+[[mutant]]
+name = "a log axis ticks at every power of one"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "    return ticks[0], ticks[-1], 10\n"
+new = "    return ticks[0], ticks[-1], 1\n"
+
+[[mutant]]
+name = "a chart on a log axis is read and not said to be one"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "replace(plan, scale=_log_scale(written, plan, what), log=True)"
+new = "replace(plan, scale=_log_scale(written, plan, what))"
+
+[[mutant]]
+name = "the log axis is not handed to the writer"
+file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+old = "scale=plan.scale, log=plan.log, "
+new = "scale=plan.scale, "
+
+[[mutant]]
+name = "the listing of types leaves out the log axis of bars"
+file = "src/pptx_agent_maker/layout/types/__init__.py"
+old = "                 'axis = \"log\", ticks = [1, 10, 100, …] (= a bar chart on a log axis: the bars stand on the first tick)')"
+new = "                 '')"
+
+[[mutant]]
+name = "the value axis is not made a log one"
+file = "src/pptx_agent_maker/write/pptx.py"
+old = "    _log_base(chart.value_axis)\n"
+new = "    pass\n"
+
+[[mutant]]
+name = "bars of a log axis that starts below one hang down from one"
+file = "src/pptx_agent_maker/write/pptx.py"
+old = "    if low < 1:\n        chart.category_axis._element.find(qn(\"c:crosses\")).set(\"val\", \"min\")\n"
+new = "    pass\n"
+
+[[mutant]]
+name = "a log axis from one up says where the items cross, which a renderer answers by moving the numbers"
+file = "src/pptx_agent_maker/write/pptx.py"
+old = "    if low < 1:\n        chart.category_axis"
+new = "    if True:\n        chart.category_axis"
+
+[[mutant]]
+name = "the ticks of a log axis keep the numbers of the data"
+file = "src/pptx_agent_maker/write/pptx.py"
+old = "    chart.value_axis.tick_labels.number_format = \"#,##0\" if low >= 1 else \"General\"\n"
+new = "    chart.value_axis.tick_labels.number_format = \"General\"\n"
+
+[[mutant]]
+name = "ticks below one are rounded to whole numbers"
+file = "src/pptx_agent_maker/write/pptx.py"
+old = "\"#,##0\" if low >= 1 else \"General\""
+new = "\"#,##0\""
+
+[[mutant]]
+name = "every chart with a scale is written as a log axis"
+file = "src/pptx_agent_maker/write/pptx.py"
+old = "        if element.log:\n            _log_values(chart, low)\n"
+new = "        _log_values(chart, low)\n"

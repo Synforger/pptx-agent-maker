@@ -478,6 +478,8 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
         grid = chart.value_axis.major_gridlines.format.line
         grid.color.rgb = _colour(element.line)
         grid.width = Emu(theme.spacing.hairline)
+        if element.log:
+            _log_values(chart, low)
     elif not element.axis and element.pinned is None:
         _zero_end(chart, element)
     if element.pinned:
@@ -632,13 +634,34 @@ def _plane(chart, element: Chart) -> None:
         axis.maximum_scale = high
         axis.major_unit = step
     if plane.log:
-        scaling = chart.category_axis._element.find(qn("c:scaling"))
-        scaling.insert(0, scaling.makeelement(qn("c:logBase"), {"val": "10"}))
+        _log_base(chart.category_axis)
     if plane.down:
         chart.value_axis.reverse_order = True
     if plane.x_format:
         chart.category_axis.tick_labels.number_format = plane.x_format
         chart.category_axis.tick_labels.number_format_is_linked = False
+
+
+def _log_base(axis) -> None:
+    """Make an axis a log one, base 10: the base goes at the head of the axis's `c:scaling` (= python-pptx has no door for it)."""
+    scaling = axis._element.find(qn("c:scaling"))
+    scaling.insert(0, scaling.makeelement(qn("c:logBase"), {"val": "10"}))
+
+
+def _log_values(chart, low: float) -> None:
+    """The value axis of bars on a log axis: bars stand on its first tick, and its numbers are thousands apart.
+
+    ⚠ **対数の軸に 0 は無い。**項目の軸が値の軸と交わる所の既定 (= `autoZero`) は、対数では 1 (= 10 の 0 乗) の
+    所で、軸が 1 以上から始まれば、軸のいちばん小さい値と同じ ― 棒はそこから立つ。1 より小さい値から始まる軸だけ、
+    既定だと 1 から下へ垂れるので、最小で交わると書く (= 項目の軸の `c:crosses` が「この軸が、値の軸のどこで
+    交わるか」を言う)。⚠ 交わる所を書くと、LibreOffice は棒の外の端の数字を軸の側に置く (= 書く時は 1 より
+    小さい目盛りの軸だけにする)。1 より小さい目盛りは、書式を決めると小数が 0 に丸まるので、そのまま出す。
+    """
+    _log_base(chart.value_axis)
+    if low < 1:
+        chart.category_axis._element.find(qn("c:crosses")).set("val", "min")
+    chart.value_axis.tick_labels.number_format = "#,##0" if low >= 1 else "General"
+    chart.value_axis.tick_labels.number_format_is_linked = False
 
 
 def _hold(chart, inner: tuple[float, float, float, float]) -> None:

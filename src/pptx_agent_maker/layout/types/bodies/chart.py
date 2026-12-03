@@ -15,6 +15,9 @@
 * **値の軸の範囲を書いたグラフ (= `scale`) だけは、値の軸と目盛りの線を出す** (= 数字は棒に付けたまま)。
   5 段階の評価のように、読み手が「どの範囲のどこか」を目で測るグラフ。下限が 0 でない時は棒が途中から立つので、
   それが分かるよう軸は必ず出る
+* **項目ごとの数が 1 桁から 4 桁に広がる比べは、値の軸を対数にする** (= `axis = "log"` と `ticks`。点の列と同じ
+  書き方。横棒と縦棒だけ)。対数の軸に 0 は無いので、棒は軸のいちばん小さい目盛りから立ち、範囲の外の値と 0 以下の
+  値は止める。値の軸と目盛りの線は、`scale` を書いたグラフと同じに出る
 * **凡例は系列が 2 つ以上の時だけ**
 * **軸の名前は `x` (= 横の軸) と `y` (= 縦の軸) に、単位も含めて書く** (= 横棒は値の軸が横)。値の数字を棒に
   付けて値の軸を隠したグラフでも、名前だけは出る。値の軸の名前が無いグラフは、検査 `unnamed_axis` が知らせる
@@ -62,11 +65,13 @@ from ..core.registry import PageTypeError, register
 KINDS = ("bar", "column", "line", "stacked", "waterfall", "scatter", "strip")
 #: グラフが読むキー
 KEYS = ("kind", "categories", "series", "data", "highlight", "highlight_tone", "unit", "labels", "totals", "callouts", "x", "y",
-        "scale", "bare", "notes")
+        "scale", "bare", "notes", "axis", "ticks")
+#: 値の軸を対数にできる種類 (= 棒は、軸のいちばん小さい目盛りから立つ)
+LOG = ("bar", "column")
 #: 数字も値の軸も持たない小さな棒 (= `bare`) が書ける種類
 BARE = ("bar", "column")
 #: `bare` と一緒に書けないキー (= 数字と値の軸に付くもの、どちらも `bare` は出さない)
-BARE_NOT = ("labels", "unit", "scale", "callouts")
+BARE_NOT = ("labels", "unit", "scale", "callouts", "axis", "ticks")
 #: 値の軸の範囲が読むキー (= 下限・上限・目盛りの間)
 SCALE_KEYS = ("from", "to", "step")
 #: 目盛りの数の上限 (= これより細かい目盛りの線は、地の模様になって読めない)
@@ -117,8 +122,11 @@ class _Plan:
     totals: tuple[str, ...]
     #: (項目の番号, 系列の番号, 言葉)
     callouts: tuple[tuple[int, int, str], ...] = ()
-    #: 値の軸の (下限, 上限, 目盛りの間)。書かなければ None (= 軸は PowerPoint が決める)
+    #: 値の軸の (下限, 上限, 目盛りの間)。書かなければ None (= 軸は PowerPoint が決める)。対数の軸は
+    #: (最小の目盛り, 最大の目盛り, 10)
     scale: tuple[float, float, float] | None = None
+    #: 値の軸が対数 (= `axis = "log"`)
+    log: bool = False
     #: 数字も値の軸も出さない (= 棒と、下の項目の名前だけ)
     bare: bool = False
     #: 横棒の、項目ごとの 1 行の説明 (= 名前の下に置く。言葉の無い項目は空)
@@ -166,7 +174,7 @@ def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str) -> None:
     page.chart(Chart(
         "chart", rect, "stacked" if plan.kind == "waterfall" else plan.kind, plan.categories, series,
         legend=legend, axis=plan.axis, frame=frame, pinned=pinned,
-        callouts=callouts, scale=plan.scale, x_title=plan.titles[0], y_title=plan.titles[1], **look))
+        callouts=callouts, scale=plan.scale, log=plan.log, x_title=plan.titles[0], y_title=plan.titles[1], **look))
 
 
 # -- reading ---------------------------------------------------------------------
@@ -213,6 +221,8 @@ def _read(spec: Spec, written, what: str) -> _Plan:
     plan = _Plan(kind, tuple(categories), tuple(series), highlight, unit, labels and not bare,
                  tuple(str(name) for name in totals), callouts, bare=bare, notes=notes,
                  highlight_tone=_highlight_tone(spec, written, highlight, what), titles=titles)
+    if "axis" in written or "ticks" in written:
+        return replace(plan, scale=_log_scale(written, plan, what), log=True)
     if "scale" not in written:
         return plan
     return replace(plan, scale=_scale(written["scale"], plan, what))
@@ -269,12 +279,7 @@ def _scale(written, plan: _Plan, what: str) -> tuple[float, float, float]:
     if plan.kind == "waterfall":
         raise PageTypeError(f"{where}: a waterfall stands on bars that are not drawn, and the axis follows them — "
                             "it takes no scale")
-    if plan.callouts:
-        raise PageTypeError(f"{where}: a chart with callouts works out its own axis to put the words over the "
-                            "points — take the callouts or the scale off")
-    if plan.notes:
-        raise PageTypeError(f"{where}: a chart with notes works out its own axis to put the notes beside the "
-                            "bars — take the notes or the scale off")
+    _keeps_its_axis(plan, where, "scale")
     if not low < high:
         raise PageTypeError(f"{where}: `from` ({low}) is below `to` ({high})")
     ticks = (high - low) / step if step > 0 else 0
@@ -295,6 +300,41 @@ def _scale(written, plan: _Plan, what: str) -> tuple[float, float, float]:
         raise PageTypeError(f"{where}: {', '.join(outside)} fall outside {low} to {high} — a bar past the axis "
                             "is cut off where it ends, and nothing shows it was")
     return low, high, step
+
+
+def _keeps_its_axis(plan: _Plan, where: str, owner: str) -> None:
+    """Stop a chart whose callouts or notes work out the axis, when it also says the axis (= `owner` is the key that does)."""
+    if plan.callouts:
+        raise PageTypeError(f"{where}: a chart with callouts works out its own axis to put the words over the "
+                            f"points — take the callouts or the {owner} off")
+    if plan.notes:
+        raise PageTypeError(f"{where}: a chart with notes works out its own axis to put the notes beside the "
+                            f"bars — take the notes or the {owner} off")
+
+
+def _log_scale(written: dict, plan: _Plan, what: str) -> tuple[float, float, float]:
+    """The value axis of bars on a log axis: from the first tick to the last, a tick at every power of ten.
+
+    ⚠ **対数の軸に 0 は無い。**棒は軸のいちばん小さい目盛りから立ち、範囲の外の値と 0 以下の値は止める
+    (= 軸の外へ出た棒は枠で切れ、切れたことは絵から分からない)。
+    """
+    where = f"{what}: `axis = \"log\"`"
+    _log_said(written, what, "a chart with `axis` or `ticks`")
+    if plan.kind not in LOG:
+        raise PageTypeError(f"{where} is for bars and columns ({', '.join(LOG)}), and this is a {plan.kind}")
+    if "scale" in written:
+        raise PageTypeError(f"{where}: `ticks` already says where the value axis starts and ends — "
+                            "take the `scale` off")
+    _keeps_its_axis(plan, where, "`axis`")
+    ticks = _ticks(written.get("ticks"), what)
+    outside = [f"{category} ({name}) is {value:g}" if len(plan.series) > 1 else f"{category} is {value:g}"
+               for name, values, _tone in plan.series for category, value in zip(plan.categories, values)
+               if not ticks[0] <= value <= ticks[-1]]
+    if outside:
+        raise PageTypeError(f"{where}: {', '.join(outside)} — outside {ticks[0]:g} to {ticks[-1]:g}, "
+                            "the ends of the axis. A bar past the axis is cut off where it ends, and a log axis "
+                            "has no 0 (= nor anything below it)")
+    return ticks[0], ticks[-1], 10
 
 
 def _callouts(listed, kind: str, categories: list[str], names: list[str], what: str):
@@ -652,9 +692,7 @@ def _strip_read(spec: Spec, written: dict, what: str) -> _Strip:
     if unknown:
         raise PageTypeError(f"{what}: a strip does not take {', '.join(unknown)} (= it takes "
                             f"{', '.join(STRIP_KEYS)}) — it has no numbers beside the points and no callouts")
-    if written.get("axis") != "log":
-        raise PageTypeError(f"{what}: a strip says what its axis is — `axis = \"log\"` (= a tick at every power "
-                            f"of ten), not {written.get('axis')!r}")
+    _log_said(written, what, "a strip")
     rows = written.get("categories")
     if (not isinstance(rows, list) or not rows or any(not isinstance(row, str) or not row.strip() for row in rows)):
         raise PageTypeError(f"{what}: `categories` is the list of rows, each with its name (= a few lines, "
@@ -708,6 +746,13 @@ def _strip_read(spec: Spec, written: dict, what: str) -> _Strip:
         flags[key] = written.get(key)
     return _Strip(tuple(rows), notes, ticks, tuple(series), highlight, bool(flags["median"]), flags["legend"],
                   _highlight_tone(spec, written, highlight, what))
+
+
+def _log_said(written: dict, what: str, owner: str) -> None:
+    """Stop a chart that has not said its axis is a log one (= what a strip and a bar chart on a log axis both read)."""
+    if written.get("axis") != "log":
+        raise PageTypeError(f"{what}: {owner} says what its axis is — `axis = \"log\"` (= a tick at every power "
+                            f"of ten), not {written.get('axis')!r}")
 
 
 def _ticks(written, what: str) -> tuple[float, ...]:
