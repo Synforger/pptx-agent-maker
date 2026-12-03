@@ -30,6 +30,9 @@
 **使い方 (= `[theme.uses.<名前>]`) は名前で 1 まとまりなので、鍵ごとには重ねない** ― テンプレートと同じ名前の
 使い方を案件が書けば拒む。重ねていた間は、案件が書かなかった鍵 (= 字の大きさ・余白) がテンプレートの物のまま
 混ざり、上書きのつもりか新しい使い方のつもりかが読めないまま焼けた。
+**明暗差の検査で通す組 (= `[checks] contrast_allowed`) は、テンプレートの組に案件の組を足す** ― 置き換えると、
+案件で 1 組足すためにテンプレートの組を全部写すことになり、テンプレートの組が増減しても写しは黙って古いまま残った。
+テンプレートの組を外す書き方は無い (= 外すのはテンプレートの側で)。
 
 守っているのは 2 つ:
 
@@ -43,7 +46,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ...layout.tokens import ThemeError, theme_from
+from ...layout.tokens import ALLOWED, ThemeError, theme_from
 
 REPO = Path(__file__).resolve().parents[4]
 FILENAME = "workspace.toml"
@@ -53,6 +56,8 @@ FOLDERS = ("assets",)
 RESERVED = (FILENAME, "recipes.toml")
 #: 案件だけが持つ鍵 (= テンプレートの値を受け継がない。在処はその `workspace.toml` からの相対)
 OWN_KEYS = ("root", "paths", "template")
+#: テンプレートの物に案件の物を足す配列 (= 表と鍵の組。ほかの配列は案件の物が丸ごと勝つ)
+ADDED_LISTS = (("checks", ALLOWED),)
 
 
 class WorkspaceError(RuntimeError):
@@ -97,7 +102,8 @@ class Workspace:
                 raise WorkspaceError(f"{path.name}: the template at {template} points at a template of its own — "
                                      "a project points at one template, and that template at none")
             _refuse_shared_uses(path, template, inherited, data)
-            data = _laid_over({key: value for key, value in inherited.items() if key not in OWN_KEYS}, data)
+            under = {key: value for key, value in inherited.items() if key not in OWN_KEYS}
+            data = _lists_added(_laid_over(under, data), under, data)
 
         folders = data.get("paths", {})
         look = data.get("theme") or {}
@@ -201,3 +207,18 @@ def _laid_over(under: dict, over: dict) -> dict:
         laid[key] = (_laid_over(laid[key], value) if isinstance(value, dict) and isinstance(laid.get(key), dict)
                      else value)
     return laid
+
+
+def _lists_added(laid: dict, under: dict, over: dict) -> dict:
+    """`laid` with each list of `ADDED_LISTS` holding `under`'s entries and then `over`'s (= not `over`'s alone)."""
+    for table, key in ADDED_LISTS:
+        below, above = (_entries(side.get(table), key) for side in (under, over))
+        if below and above:
+            laid[table] = {**laid[table], key: below + above}
+    return laid
+
+
+def _entries(table: object, key: str) -> list:
+    """The entries `table` writes under `key`, as a list (= one entry written bare is a list of one)."""
+    value = table.get(key) if isinstance(table, dict) else None
+    return [] if value is None else value if isinstance(value, list) else [value]

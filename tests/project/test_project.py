@@ -15,6 +15,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 
+from pptx_agent_maker.layout.tokens import allowed_pairs  # noqa: E402
 from pptx_agent_maker.project import Workspace, WorkspaceError, create  # noqa: E402
 
 
@@ -272,6 +273,31 @@ class ATemplatePointedAt(unittest.TestCase):
         workspace = self._project('\n[theme.uses.roomy]\nlike = "read"\nbox_height = "text"\n')
         self.assertEqual({"dense", "roomy"}, set(workspace.look["uses"]))
         self.assertEqual({"like": "read", "body": 10.5}, workspace.look["uses"]["dense"], "the template's stays whole")
+
+    def _template_checks(self, checks: str) -> None:
+        shared = self.template / "workspace.toml"
+        shared.write_text(shared.read_text(encoding="utf-8") + f"\n[checks]\n{checks}", encoding="utf-8")
+
+    def test_the_projects_contrast_pairs_are_added_after_the_templates(self) -> None:
+        """案件で 1 組足すたびにテンプレートの組を写すと、テンプレートの組が増減した時に写しが黙って古くなる。"""
+        self._template_checks('contrast_allowed = [{ words = "FFFFFF", ground = "2E9E5B" },\n'
+                              '  { words = "2E9E5B", ground = "FFFFFF" }]\n')
+        workspace = self._project('\n[checks]\ncontrast_allowed = [{ words = "D9661F", ground = "FFFFFF" }]\n')
+        self.assertEqual((("FFFFFF", "2E9E5B"), ("2E9E5B", "FFFFFF"), ("D9661F", "FFFFFF")),
+                         allowed_pairs(workspace.settings["checks"]))
+
+    def test_a_pair_written_bare_or_on_one_side_only_is_kept(self) -> None:
+        self._template_checks('contrast_allowed = { words = "FFFFFF", ground = "2E9E5B" }\n')
+        bare = self._project('\n[checks]\ncontrast_allowed = { words = "D9661F", ground = "FFFFFF" }\n')
+        self.assertEqual((("FFFFFF", "2E9E5B"), ("D9661F", "FFFFFF")), allowed_pairs(bare.settings["checks"]))
+        alone = self._project('\n[checks]\nlong_title = false\n')
+        self.assertEqual((("FFFFFF", "2E9E5B"),), allowed_pairs(alone.settings["checks"]))
+
+    def test_other_lists_of_the_project_still_replace_the_templates(self) -> None:
+        """足すのは `contrast_allowed` だけ ― `stale_words` を短く書いてテンプレートの語を外している案件が在る。"""
+        self._template_checks('stale_words = ["第 N 回", "案件名"]\n')
+        workspace = self._project('\n[checks]\nstale_words = ["案件名"]\n')
+        self.assertEqual(["案件名"], workspace.settings["checks"]["stale_words"])
 
     def test_a_template_that_is_not_one_is_said(self) -> None:
         (self.base / "empty").mkdir()
