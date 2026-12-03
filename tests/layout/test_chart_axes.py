@@ -154,11 +154,11 @@ SPREAD = ({"name": "2023", "values": [30, 8, 5, 3, 2, 1]}, {"name": "2024", "val
           {"name": "2025", "values": [12, 9, 7, 4, 3, 2]})
 #: 2 桁から 4 桁に広がる比べ (= 最小の目盛りが 10)
 WIDE = ({"name": "Count", "values": [4157, 300, 120, 60, 35, 25]},)
-LOGGED = {"axis": "log", "ticks": [1, 10, 100]}
+LOGGED = {"axis": "log", "ticks": [0.1, 1, 10, 100]}
 
 
 def logged(kind: str = "bar", series=SPREAD, **keys) -> Chart:
-    """A chart of the six items on a log axis from 1 to 100."""
+    """A chart of the six items on a log axis from 0.1 to 100 (= a bar of 1 stands one decade up from 0.1)."""
     return a_chart(kind, series=series, categories=SIX, **{**LOGGED, **keys})
 
 
@@ -176,7 +176,7 @@ class ALogAxis(unittest.TestCase):
         for kind in ("bar", "column"):
             with self.subTest(kind):
                 chart = logged(kind)
-                self.assertEqual((1, 100, 10), chart.scale)
+                self.assertEqual((0.1, 100, 10), chart.scale)
                 self.assertTrue(chart.log)
                 self.assertTrue(chart.axis)
 
@@ -186,7 +186,7 @@ class ALogAxis(unittest.TestCase):
                 xml = written(logged(kind))[0]
                 value = axis(xml, "valAx")
                 self.assertIn('<c:logBase val="10"/>', value)
-                self.assertRegex(value, r'<c:min val="1(\.0)?"/>')
+                self.assertRegex(value, r'<c:min val="0\.1"/>')
                 self.assertRegex(value, r'<c:max val="100(\.0)?"/>')
                 self.assertRegex(value, r'<c:majorUnit val="10(\.0)?"/>')
                 self.assertNotIn("logBase", axis(xml, "catAx"))
@@ -243,52 +243,86 @@ class ALogAxis(unittest.TestCase):
                 self.assertIn(word, refusal("bar", **keys))
 
     def test_a_value_outside_the_ticks_or_at_zero_or_below_is_refused_by_where_it_is(self) -> None:
-        for value, where in ((0.5, "B (2024)"), (101, "B (2024)"), (0, "B (2024)"), (-3, "B (2024)")):
+        for value in (0.5, 101, 0, -3):
             with self.subTest(value=value):
-                series = ({**SPREAD[0]}, {"name": "2024", "values": [20, value, 6, 4, 2, 1]}, SPREAD[2])
-                said = refusal("column", series)
-                self.assertIn(where, said)
+                series = ({"name": "2023", "values": [30, 8, 5, 3, 2, 2]}, {"name": "2024", "values": [20, value, 6, 4, 2, 3]})
+                said = refusal("column", series, ticks=[1, 10, 100])
+                self.assertIn("B (2024)", said)
                 self.assertIn(f"{value:g}", said)
-                self.assertIn("1 to 100", said)
+                self.assertIn("its last (100)", said)
+
+    def test_a_value_below_the_first_tick_of_an_axis_that_starts_above_one_is_refused(self) -> None:
+        said = refusal("bar", ({"name": "n", "values": [500, 5, 200, 300, 400, 600]},), ticks=[10, 100, 1000])
+        self.assertIn("B is 5", said)
+        self.assertNotIn("smaller unit", said, "5 is 1 or more: the way out is the ticks, not the unit")
+
+    def test_a_bar_equal_to_the_first_tick_has_no_length_so_it_is_refused_with_the_way_out(self) -> None:
+        for ticks, value in (([1, 10, 100], 1), ([10, 100, 1000], 10)):
+            for kind in ("bar", "column"):
+                with self.subTest(kind=kind, ticks=ticks):
+                    series = ({"name": "n", "values": [value * 3, value, value * 4, value * 5, value * 2, value * 6]},)
+                    said = refusal(kind, series, ticks=ticks)
+                    self.assertIn(f"B is {value}", said)
+                    self.assertIn("no length", said)
+                    self.assertIn("power of ten lower", said)
+                    self.assertNotIn("smaller unit", said)
 
     def test_with_one_series_the_refusal_names_the_item_alone(self) -> None:
         said = refusal("bar", ({"name": "Count", "values": [4157, 300, 120, 60, 35, 25]},))
         self.assertIn("A is 4157", said)
         self.assertNotIn("(Count)", said)
 
-    def test_the_two_ends_of_the_ticks_are_inside_the_axis(self) -> None:
-        series = ({"name": "n", "values": [1, 100, 10, 10, 10, 10]},)
-        self.assertEqual((1, 100, 10), logged("bar", series).scale)
+    def test_the_last_tick_is_inside_the_axis_and_a_hair_above_the_first_is_too(self) -> None:
+        series = ({"name": "n", "values": [1.5, 100, 10, 10, 10, 10]},)
+        self.assertEqual((1, 100, 10), logged("bar", series, ticks=[1, 10, 100]).scale)
 
     def test_the_bars_stand_on_the_first_tick_where_the_axis_of_the_items_crosses_by_default(self) -> None:
         """1 以上から始まる対数の軸は、既定の交わり方が最小の目盛り (= 1 の所、または 1 が範囲の外なら最小) になる。"""
         for kind in ("bar", "column"):
             for ticks in ([1, 10, 100], [10, 100, 1000]):
                 with self.subTest(kind=kind, ticks=ticks):
-                    series = ({"name": "n", "values": [ticks[0]] * len(SIX)},)
+                    series = ({"name": "n", "values": [ticks[0] * 2] * len(SIX)},)
                     xml = written(logged(kind, series, ticks=ticks))[0]
                     self.assertIn('<c:crosses val="autoZero"/>', axis(xml, "catAx"))
         self.assertIn('<c:crosses val="max"/>', axis(written(logged("bar"))[0], "valAx"),
                       "the value axis of a bar chart still sits at the foot")
 
-    def test_ticks_that_start_below_one_are_refused_with_the_way_out_in_a_smaller_unit(self) -> None:
-        """1 より小さい目盛りの軸は、既定の交わり方だと棒が 1 から下へ垂れ、書くと描く側が数字を軸の側へ置く。"""
+    def test_a_value_below_one_is_refused_with_the_way_out_in_a_smaller_unit(self) -> None:
+        """1 より小さい値の棒の数字は、描く側が軸の側へ置き、項目の名前に重なる。"""
         for kind in ("bar", "column"):
-            for ticks in ([0.1, 1, 10], [0.01, 0.1, 1, 10]):
+            for ticks in ([1, 10, 100], [0.1, 1, 10]):
                 with self.subTest(kind=kind, ticks=ticks):
-                    said = refusal(kind, ({"name": "n", "values": [0.5, 1, 10, 5, 5, 5]},), ticks=ticks)
-                    self.assertIn(str(ticks), said)
-                    self.assertIn("1 or more", said)
+                    series = ({"name": "Time", "values": [3, 0.3, 5, 5, 5, 5]},)
+                    said = refusal(kind, series, ticks=ticks)
+                    self.assertIn("B is 0.3", said)
                     self.assertIn("smaller unit", said)
+
+    def test_ticks_may_start_below_one_so_that_a_bar_of_one_has_a_length(self) -> None:
+        """最小の値が 1 なら、目盛りを 0.1 から始める (= 値 1 の棒が、0.1 から 1 桁ぶんの長さを持つ)。"""
+        ticks = [0.1, 1, 10, 100]
+        for kind in ("bar", "column"):
+            with self.subTest(kind):
+                chart = logged(kind, ticks=ticks)
+                self.assertEqual((0.1, 100, 10), chart.scale)
+                self.assertIn(1, [value for series in chart.series for value in series.values])
+                value = axis(written(chart)[0], "valAx")
+                self.assertRegex(value, r'<c:min val="0\.1"/>')
+
+    def test_from_below_one_the_axis_of_the_items_crosses_at_the_smallest_tick(self) -> None:
+        """既定の交わり方は 1 の所で、そのままだと 0.1 から始まる軸の棒が 1 から下へ垂れる。"""
+        for kind in ("bar", "column"):
+            with self.subTest(kind):
+                xml = written(logged(kind, ticks=[0.1, 1, 10, 100]))[0]
+                self.assertIn('<c:crosses val="min"/>', axis(xml, "catAx"))
+
+    def test_ticks_below_one_keep_their_decimals(self) -> None:
+        xml = written(logged("bar", ticks=[0.1, 1, 10, 100]))[0]
+        self.assertIn('<c:numFmt formatCode="General" sourceLinked="0"/>', axis(xml, "valAx"))
 
     def test_a_strip_still_takes_ticks_below_one(self) -> None:
         build({"type": "chart", "title": "t", "chart": {"kind": "strip", "axis": "log", "ticks": [0.1, 1, 10],
                                                           "categories": ["a"],
                                                           "series": [{"name": "n", "values": [[0.5, 2]]}]}})
-
-    def test_one_is_the_first_tick_a_bar_chart_may_start_at(self) -> None:
-        self.assertEqual((1, 10, 10), logged("bar", ({"name": "n", "values": [1, 10, 5, 5, 5, 5]},),
-                                             ticks=[1, 10]).scale)
 
     def test_the_wide_example_starts_at_ten(self) -> None:
         chart = logged("column", WIDE, ticks=[10, 100, 1000, 10000])
@@ -310,6 +344,65 @@ class ALogAxis(unittest.TestCase):
                 self.assertEqual((title_of(linear_xml, "catAx"), title_of(linear_xml, "valAx")),
                                  (title_of(log_xml, "catAx"), title_of(log_xml, "valAx")))
 
+    def _ones(self, xml: str) -> list[tuple[int, str]]:
+        """Each series's point labels of its own: (the series' number, the label's XML)."""
+        return [(number, label) for number, found in enumerate(re.findall(r"<c:ser>.*?</c:ser>", xml, re.S))
+                for label in re.findall(r"<c:dLbl>.*?</c:dLbl>", found, re.S)]
+
+    def test_a_bar_of_one_has_its_number_inside_its_end_and_the_rest_stay_outside(self) -> None:
+        """値 1 (= 対数の 0) の棒の数字を、描く側 (LibreOffice) は軸の側に置き、項目の名前に重ねる。"""
+        for kind in ("bar", "column"):
+            with self.subTest(kind):
+                xml = written(logged(kind))[0]
+                ones = self._ones(xml)
+                self.assertEqual([0, 1], [number for number, _label in ones], "the two bars of one (= item F)")
+                for _number, label in ones:
+                    self.assertIn("<c:idx val=\"5\"/>", label)
+                    self.assertIn('<c:dLblPos val="inEnd"/>', label)
+                self.assertEqual(3, xml.count('<c:dLblPos val="outEnd"/>'), "each series keeps the numbers at the end")
+
+    def test_the_number_inside_is_in_the_colour_that_reads_on_the_bar_and_in_the_format_of_the_rest(self) -> None:
+        palette, size = DEFAULT.palette, DEFAULT.type.body
+        # (highlight, the colour of item F's bar): one series is the accent; a highlighted item F is the accent
+        # among grey; any other highlighted item leaves F grey
+        for highlight, ground in (("", palette.accent), ("F", palette.accent), ("E", palette.muted)):
+            with self.subTest(highlight=highlight):
+                keys = {"highlight": highlight} if highlight else {}
+                one = ({"name": "n", "values": [30, 8, 5, 3, 2, 1]},)
+                (_number, label), = self._ones(written(logged("bar", one, **keys))[0])
+                self.assertIn(f'<a:srgbClr val="{palette.words_on(ground, size)}"/>', label)
+                self.assertIn('<c:numFmt formatCode="#,##0" sourceLinked="0"/>', label)
+                order = [label.index(tag) for tag in ("<c:idx", "<c:spPr", "<c:txPr>", "<c:dLblPos")]
+                self.assertLess(label.index("<c:idx"), label.index("<c:numFmt"))
+                self.assertLess(label.index("<c:numFmt"), min(order[1:]), "the format comes before the frame and the type")
+                self.assertEqual(sorted(order), order, "the parts of a label stand in the order PowerPoint reads")
+
+    def test_a_highlighted_bar_of_one_has_the_words_that_read_on_its_own_colour(self) -> None:
+        """目を集める 1 つを薄い地にすると、棒の中の字は、系列の色ではなくその地の上で読める色になる。"""
+        palette, size = DEFAULT.palette, DEFAULT.type.body
+        chart = logged("bar", ({"name": "n", "values": [30, 8, 5, 3, 2, 1]},), highlight="F", highlight_tone="tint")
+        (index, ground), = chart.series[0].points
+        self.assertEqual(5, index)
+        self.assertNotEqual(palette.words_on(chart.series[0].colour, size), palette.words_on(ground, size),
+                            "the test needs a ground the series colour's words do not read on")
+        (_number, label), = self._ones(written(chart)[0])
+        self.assertIn(f'<a:srgbClr val="{palette.words_on(ground, size)}"/>', label)
+
+    def test_a_grey_bar_of_one_has_the_words_that_read_on_grey(self) -> None:
+        palette, size = DEFAULT.palette, DEFAULT.type.body
+        xml = written(logged("bar", ({"name": "S1", "values": [30, 8, 5, 3, 2, 1]}, {"name": "S2", "values": [9, 7, 4, 3, 2, 1]}),
+                             highlight="S1"))[0]
+        by_series = dict(self._ones(xml))
+        self.assertIn(f'<a:srgbClr val="{palette.words_on(palette.accent, size)}"/>', by_series[0])
+        self.assertIn(f'<a:srgbClr val="{palette.words_on(palette.muted, size)}"/>', by_series[1])
+
+    def test_a_chart_with_no_bar_of_one_to_move_writes_no_label_of_its_own(self) -> None:
+        """対数の軸でも 1 の棒が無ければ、線形の棒と同じ (= 数字は全部、系列ごとに棒の端)。"""
+        for chart in (logged("bar", ({"name": "n", "values": [30, 8, 5, 3, 2, 2]},)),
+                      a_chart("bar", series=SPREAD, categories=SIX)):
+            with self.subTest(log=chart.log):
+                self.assertEqual(0, written(chart)[0].count("<c:dLbl>"))
+
     def test_with_no_numbers_on_the_bars_the_axis_still_carries_them(self) -> None:
         chart = logged("bar", labels=False)
         self.assertEqual("", chart.series[0].number_format)
@@ -318,7 +411,7 @@ class ALogAxis(unittest.TestCase):
 
     def test_the_numbers_of_its_ticks_are_thousands_apart(self) -> None:
         xml = written(logged("bar", ticks=[1, 10, 100, 1000],
-                             series=({"name": "n", "values": [1, 1000, 10, 10, 10, 10]},)))[0]
+                             series=({"name": "n", "values": [2, 1000, 10, 10, 10, 10]},)))[0]
         self.assertIn('<c:numFmt formatCode="#,##0" sourceLinked="0"/>', axis(xml, "valAx"))
 
     def test_the_listing_of_types_says_a_bar_takes_a_log_axis(self) -> None:

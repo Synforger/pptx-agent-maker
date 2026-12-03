@@ -38,7 +38,7 @@
 </a:solidFill>
 <a:latin typeface="Meiryo"/>
 </a:rPr>
-<a:t>A bar chart on a log axis: counts from 1 to 30 side by side, the bars standing on the first tick</a:t>
+<a:t>A bar chart on a log axis: counts from 2 to 30 side by side, the bars standing on the first tick</a:t>
 </a:r>
 </a:p>
 </p:txBody>

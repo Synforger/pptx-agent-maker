@@ -32,7 +32,7 @@ from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Emu, Pt
 
-from ..layout.parts.elements import Bar, Chart, Diamond, Element, Ellipse, Figure, Fill, Lead, Line, Table, Text, TEXT_INSET_Y, bullet_indent
+from ..layout.parts.elements import Bar, Chart, Diamond, Element, Ellipse, Figure, Fill, Lead, Line, Series, Table, Text, TEXT_INSET_Y, bullet_indent
 from ..layout.tokens import DEFAULT, MARK_FACE, Theme
 from .lines import write_line
 
@@ -479,7 +479,7 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
         grid.color.rgb = _colour(element.line)
         grid.width = Emu(theme.spacing.hairline)
         if element.log:
-            _log_values(chart)
+            _log_values(chart, low)
     elif not element.axis and element.pinned is None:
         _zero_end(chart, element)
     if element.pinned:
@@ -507,6 +507,8 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
             labels.position = where
             if series.label_colour:
                 labels.font.color.rgb = _colour(series.label_colour)
+            if element.log:
+                _inside_ones(drawn, series, element, theme)
 
 
 def _words(holder, element: Chart, theme: Theme) -> None:
@@ -648,16 +650,42 @@ def _log_base(axis) -> None:
     scaling.insert(0, scaling.makeelement(qn("c:logBase"), {"val": "10"}))
 
 
-def _log_values(chart) -> None:
+def _log_values(chart, low: float) -> None:
     """The value axis of bars on a log axis: bars stand on its first tick, and its numbers are thousands apart.
 
-    ⚠ **項目の軸が値の軸と交わる所は書かない。**対数の既定 (= `autoZero`) は 1 の所で、軸は 1 以上から始まる
-    (= 組む所が断る) ので、軸のいちばん小さい値と同じ ― 棒はそこから立つ。交わる所を書くと、LibreOffice は
-    棒の外の端の数字を軸の側に置き、項目の名前に重なる。
+    ⚠ **対数の軸に 0 は無い。**項目の軸が値の軸と交わる所の既定 (= `autoZero`) は、対数では 1 (= 10 の 0 乗) の
+    所で、軸が 1 以上から始まれば、軸のいちばん小さい値と同じ ― 棒はそこから立つ。1 より小さい値から始まる軸だけ、
+    既定だと 1 から下へ垂れるので、最小で交わると書く (= 項目の軸の `c:crosses` が「この軸が、値の軸のどこで
+    交わるか」を言う)。⚠ 交わる所を書くと、LibreOffice は 1 より小さい値の棒の数字を軸の側に置く (= 値は組む所が
+    1 以上に限るので、書いてよいのは 1 より小さい目盛りの軸だけ)。1 より小さい目盛りは、書式を決めると小数が 0 に丸まるので、そのまま出す。
     """
     _log_base(chart.value_axis)
-    chart.value_axis.tick_labels.number_format = "#,##0"
+    if low < 1:
+        chart.category_axis._element.find(qn("c:crosses")).set("val", "min")
+    chart.value_axis.tick_labels.number_format = "#,##0" if low >= 1 else "General"
     chart.value_axis.tick_labels.number_format_is_linked = False
+
+
+def _inside_ones(drawn, series: Series, element: Chart, theme: Theme) -> None:
+    """Put the number of a bar of 1 inside its end, in the colour that reads on the bar (= the rest stay at the end).
+
+    ⚠ **対数の軸の 1 (= log が 0) の棒の数字は、LibreOffice が棒の端でなく軸の側に置き**、項目の名前に重なる。
+    その点だけ、数字を棒の端の内側 (= 長さは 1 桁ぶんある) に、点ごとの位置で書く。棒の中の字は、棒の色の上で
+    読める色にする (= 1 の棒がほかの点と別の色の時 (`highlight`) は、その点の色)。
+    """
+    bars = dict(series.points)
+    for index, value in enumerate(series.values):
+        if value is None or value > 1:
+            continue
+        label = drawn.points[index].data_label
+        label.position = XL_LABEL_POSITION.INSIDE_END
+        label.font.size = Pt(element.size)
+        label.font.name = theme.type.family
+        label.font.color.rgb = _colour(theme.palette.words_on(bars.get(index, series.colour), element.size))
+        found = label._get_or_add_dLbl()
+        # 書式は、点の枠 (`c:spPr`) と字 (`c:txPr`) より前に置く (= 並びが決まっている)
+        next(child for child in found if child.tag in (qn("c:spPr"), qn("c:txPr"))).addprevious(
+            found.makeelement(qn("c:numFmt"), {"formatCode": series.number_format, "sourceLinked": "0"}))
 
 
 def _hold(chart, inner: tuple[float, float, float, float]) -> None:

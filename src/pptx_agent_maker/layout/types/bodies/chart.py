@@ -317,8 +317,9 @@ def _log_scale(written: dict, plan: _Plan, what: str) -> tuple[float, float, flo
 
     ⚠ **対数の軸に 0 は無い。**棒は軸のいちばん小さい目盛りから立ち、範囲の外の値と 0 以下の値は止める
     (= 軸の外へ出た棒は枠で切れ、切れたことは絵から分からない)。
-    ⚠ **最小の目盛りは 1 以上** (= 1 より小さい値は、単位を小さくして書く)。書き出しは項目の軸と値の軸の交わりを
-    既定のままにするので (= 対数の既定は 1 の所)、1 より小さい目盛りから始めると、棒が 1 から下へ垂れる。
+    ⚠ **値は 1 以上で、最小の目盛りより上** (= 1 より小さい値は、単位を小さくして書く。描く側は、1 より小さい値の
+    棒の数字を軸の側に置き、項目の名前に重ねた)。最小の目盛りと同じ値の棒は長さ 0 で見えない。目盛りは 1 より
+    小さい所から始めてよい (= 最小の値が 1 なら 0.1 から始めて、値 1 の棒に長さを持たせる)。
     """
     where = f"{what}: `axis = \"log\"`"
     _log_said(written, what, "a chart with `axis` or `ticks`")
@@ -329,17 +330,19 @@ def _log_scale(written: dict, plan: _Plan, what: str) -> tuple[float, float, flo
                             "take the `scale` off")
     _keeps_its_axis(plan, where, "`axis`")
     ticks = _ticks(written.get("ticks"), what)
-    if ticks[0] < 1:
-        raise PageTypeError(f"{where}: `ticks` {list(written['ticks'])!r} starts below 1 — the log axis of a bar "
-                            "chart starts at 1 or more. Write the numbers in a smaller unit (= seconds as ms) "
-                            "so the smallest value is 1 or more, then start `ticks` at 1 (= or at the power of ten below the smallest value)")
-    outside = [f"{category} ({name}) is {value:g}" if len(plan.series) > 1 else f"{category} is {value:g}"
-               for name, values, _tone in plan.series for category, value in zip(plan.categories, values)
-               if not ticks[0] <= value <= ticks[-1]]
+    found = [(f"{category} ({name}) is {value:g}" if len(plan.series) > 1 else f"{category} is {value:g}", value)
+             for name, series, _tone in plan.series for category, value in zip(plan.categories, series)]
+    outside = [(said, value) for said, value in found if not (value >= 1 and ticks[0] < value <= ticks[-1])]
     if outside:
-        raise PageTypeError(f"{where}: {', '.join(outside)} — outside {ticks[0]:g} to {ticks[-1]:g}, "
-                            "the ends of the axis. A bar past the axis is cut off where it ends, and a log axis "
-                            "has no 0 (= nor anything below it)")
+        raise PageTypeError(
+            f"{where}: {', '.join(said for said, _value in outside)} — the bars of this axis take values of 1 or more, "
+            f"above its first tick ({ticks[0]:g}) and up to its last ({ticks[-1]:g}). A bar past the axis is cut off "
+            "where it ends, a bar equal to the first tick has no length, and a log axis has no 0"
+            + (". Write the numbers below 1 in a smaller unit (= seconds as ms) so the smallest is 1 or more"
+               if any(value < 1 for _said, value in outside) else "")
+            + (f". Start `ticks` a power of ten lower (= [{ticks[0] / 10:g}, {ticks[0]:g}, …]) so a bar of "
+               f"{ticks[0]:g} has a length"
+               if any(value == ticks[0] >= 1 for _said, value in outside) else ""))
     return ticks[0], ticks[-1], 10
 
 
