@@ -19,3 +19,21 @@ name = "every use of a project is refused"
 file = "src/pptx_agent_maker/project/files/workspace.py"
 old = "    shared = sorted(_uses_of(inherited) & _uses_of(data))"
 new = "    shared = sorted(_uses_of(inherited) | _uses_of(data))"
+
+[[mutant]]
+name = "the project's contrast pairs replace the template's"
+file = "src/pptx_agent_maker/project/files/workspace.py"
+old = "            laid[table] = {**laid[table], key: below + above}"
+new = "            laid[table] = {**laid[table], key: above}"
+
+[[mutant]]
+name = "every list of the project is added to the template's"
+file = "src/pptx_agent_maker/project/files/workspace.py"
+old = "    for table, key in ADDED_LISTS:\n        below, above = (_entries(side.get(table), key) for side in (under, over))"
+new = "    for table, key in [(name, item) for name, value in over.items() if isinstance(value, dict) for item in value]:\n        below, above = (_entries(side.get(table), key) for side in (under, over))"
+
+[[mutant]]
+name = "a pair written bare is read as none"
+file = "src/pptx_agent_maker/project/files/workspace.py"
+old = "    return [] if value is None else value if isinstance(value, list) else [value]"
+new = "    return value if isinstance(value, list) else []"

@@ -351,6 +351,28 @@ class PairsLetThrough(unittest.TestCase):
         self.assertNotIn("#FFFFFF on #2E9E5B  <-", said.getvalue())
         self.assertRegex(said.getvalue(), r"pass\s+contrast\s+#FFFFFF on #2E9E5B")
 
+    def test_a_projects_pairs_are_added_to_its_templates(self) -> None:
+        """A project pointing at a template adds its pairs to the template's, without copying them."""
+        template = self.dir / "template"
+        create(template)
+        shared = template / "workspace.toml"
+        text = shared.read_text(encoding="utf-8")
+        shared.write_text(text.replace("\n[checks]\n", f"\n[checks]\ncontrast_allowed = [{PAIR_TOML}]\n"), encoding="utf-8")
+        root = self.dir / "project"
+        root.mkdir()
+        (root / "workspace.toml").write_text('template = "../template"\n\n[checks]\n'
+                                             'contrast_allowed = [{ words = "D9661F", ground = "FFFFFF" }]\n',
+                                             encoding="utf-8")
+        self._deck("imported.pptx", ("FFFFFF", "2E9E5B"), ("D9661F", "FFFFFF"), ("8A8A8A", "FFFFFF"))
+        (self.dir / "imported.pptx").rename(root / "imported.pptx")
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+            code = main(["check", str(root), "imported"])
+        self.assertEqual(1, code, said.getvalue())
+        self.assertIn("#8A8A8A on #FFFFFF", said.getvalue(), "a pair neither names is still called")
+        self.assertRegex(said.getvalue(), r"pass\s+contrast\s+#FFFFFF on #2E9E5B", "the template's pair")
+        self.assertRegex(said.getvalue(), r"pass\s+contrast\s+#D9661F on #FFFFFF", "the project's pair")
+
 
 if __name__ == "__main__":
     unittest.main()
