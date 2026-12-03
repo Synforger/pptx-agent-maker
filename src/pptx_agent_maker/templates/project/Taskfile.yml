@@ -31,6 +31,8 @@ tasks:
 
   frames:
     desc: Print the frame each declared picture is given, as JSON, to draw it that size (= task frames -- w1)
+    # 出力は JSON だけにする (= task が命令の行を先に出すと、受ける側がそのまま JSON として読めない)
+    silent: true
     deps: [_tool]
     cmds:
       - '{{.MAKER}} frames . {{.CLI_ARGS}}'

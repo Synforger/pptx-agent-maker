@@ -11,7 +11,10 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -107,6 +110,19 @@ class TheProjectCanCallTheToolkitTest(unittest.TestCase):
     def test_the_toolkit_is_named_rather_than_run_as_a_module(self) -> None:
         """⚠ `python -m ...` で書くと、どの python かを案件が知る必要が出る。"""
         self.assertNotIn("python3 -m", TASKFILE.read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(shutil.which("task"), "needs the task runner")
+    def test_what_frames_prints_reads_as_json_as_it_stands(self) -> None:
+        """⚠ task は既定で命令の行を stderr に先に出す。端末や 2>&1 で受けると、JSON の前に 1 行が混ざって読めない。"""
+        with tempfile.TemporaryDirectory() as scratch:
+            folder = Path(scratch)
+            shutil.copy2(TASKFILE, folder / "Taskfile.yml")
+            maker = folder / "maker"
+            maker.write_text('#!/bin/sh\necho \'{"w1": [1, 2]}\'\n', encoding="utf-8")
+            maker.chmod(0o755)
+            done = subprocess.run(["task", "frames", f"MAKER={maker}"], cwd=folder, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, text=True, check=True)
+        self.assertEqual({"w1": [1, 2]}, json.loads(done.stdout))
 
     def test_a_missing_toolkit_is_said_plainly(self) -> None:
         text = TASKFILE.read_text(encoding="utf-8")
