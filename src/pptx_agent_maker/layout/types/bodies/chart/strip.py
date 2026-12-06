@@ -11,10 +11,10 @@ from dataclasses import dataclass
 from ....geometry import Rect, pt
 from ....parts.elements import Callout, Chart, Plane, Series
 from ....parts.page import Page, PageFullError
+from ....parts.scales import Linear, Log, Measured, Value
 from ...core.read import Spec, only_keys, read_tone
 from ...core.registry import PageTypeError
-from .bars import read_ticks, said_log
-from .numbers import highlight_tone, read_number, series_colour
+from .numbers import highlight_tone, read_number, read_scale, series_colour
 from .pointing import read_notes
 
 #: 点の列 (= `strip`) が読むキー。行 = 項目、1 件 = 点 1 つ
@@ -35,8 +35,8 @@ class _Strip:
 
     rows: tuple[str, ...]
     notes: tuple[str, ...]
-    #: 横の軸の目盛り (= 10 の累乗を、小さい方から)
-    ticks: tuple[float, ...]
+    #: 横の軸 (= 対数。目盛りは 10 の累乗を、小さい方から)
+    scale: Log
     #: (系列の名前, 書かれた色の役, 項目ごとの点の値)
     series: tuple[tuple[str, str, tuple[tuple[float, ...], ...]], ...]
     highlight: str
@@ -51,7 +51,6 @@ def _strip_read(spec: Spec, written: dict, what: str) -> _Strip:
     if unknown:
         raise PageTypeError(f"{what}: a strip does not take {', '.join(unknown)} (= it takes "
                             f"{', '.join(STRIP_KEYS)}) — it has no numbers beside the points and no callouts")
-    said_log(written, what, "a strip")
     rows = written.get("categories")
     if (not isinstance(rows, list) or not rows or any(not isinstance(row, str) or not row.strip() for row in rows)):
         raise PageTypeError(f"{what}: `categories` is the list of rows, each with its name (= a few lines, "
@@ -60,7 +59,6 @@ def _strip_read(spec: Spec, written: dict, what: str) -> _Strip:
     if len(set(rows)) != len(rows):
         raise PageTypeError(f"{what}: a row is written twice — each has a name of its own")
     notes = read_notes(written.get("notes"), "strip", rows, what)
-    ticks = read_ticks(written.get("ticks"), what)
     listed = written.get("series")
     if not isinstance(listed, list) or not listed:
         raise PageTypeError(f"{what}: `series` is a list of {{ name = …, values = [[…], …] }}, at least one — "
@@ -79,13 +77,14 @@ def _strip_read(spec: Spec, written: dict, what: str) -> _Strip:
         for row, found in zip(rows, values):
             for value in found:
                 read_number(value, f"{where} ({name}), row {row!r}")
-                if not ticks[0] <= value <= ticks[-1]:
-                    raise PageTypeError(f"{where} ({name}), row {row!r}: {value:g} falls outside the axis, "
-                                        f"{ticks[0]:g} to {ticks[-1]:g} — a point past the axis is cut off")
         if not any(values):
             raise PageTypeError(f"{where} ({name}) has no point at all")
         tone = read_tone(spec, item, where, "") if "tone" in item else ""
         series.append((name, tone, tuple(tuple(found) for found in values)))
+    scale = read_scale(written, "strip", Measured(
+        tuple(rows), tuple(name for name, _tone, _values in series),
+        tuple(Value(row, number, value) for number, (_name, _tone, values) in enumerate(series)
+              for row, found in enumerate(values) for value in found)), what, only=Log)
     names = [name for name, _tone, _values in series]
     if len(set(names)) != len(names) or MEDIAN in names:
         raise PageTypeError(f"{what}: a series is written twice — each has a name of its own"
@@ -103,7 +102,7 @@ def _strip_read(spec: Spec, written: dict, what: str) -> _Strip:
         if key in written and not isinstance(written[key], bool):
             raise PageTypeError(f"{what}: `{key}` is true or false, not {written[key]!r}")
         flags[key] = written.get(key)
-    return _Strip(tuple(rows), notes, ticks, tuple(series), highlight, bool(flags["median"]), flags["legend"],
+    return _Strip(tuple(rows), notes, scale, tuple(series), highlight, bool(flags["median"]), flags["legend"],
                   highlight_tone(spec, written, highlight, what))
 
 
@@ -170,11 +169,10 @@ def place_strip(page: Page, spec: Spec, written: dict, rect: Rect, what: str, lo
     inner = Rect(left, top, right - left, bottom - top)
 
     # 2. 点 ― 横は値 (= 対数の軸の上の位置)、縦は行の番号に、覆い合わないためのずれを足した数
-    span = math.log10(plan.ticks[-1]) - math.log10(plan.ticks[0])
     mark = pt(STRIP_MARK)
 
     def across(value: float) -> float:
-        return inner.width * (math.log10(value) - math.log10(plan.ticks[0])) / span
+        return inner.width * plan.scale.place(value)
 
     columns: list[list[float]] = [[] for _ in plan.series]
     xs: list[list[float]] = [[] for _ in plan.series]
@@ -212,7 +210,6 @@ def place_strip(page: Page, spec: Spec, written: dict, rect: Rect, what: str, lo
 
     plane = Plane(((left - rect.left) / rect.width, (top - rect.top) / rect.height,
                    inner.width / rect.width, inner.height / rect.height),
-                  (plan.ticks[0], plan.ticks[-1], 10), (0.5, count + 0.5, 1), log=True, down=True,
-                  x_format="#,##0" if plan.ticks[0] >= 1 else "General")
+                  plan.scale, Linear(0.5, count + 0.5, 1), down=True)
     page.chart(Chart("chart", rect, "scatter", (), tuple(drawn), legend=legend, axis=False, grid=palette.rule,
                      plane=plane, callouts=tuple(words), **look))

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ....parts.look import TONES
 from ....parts.page import Page
+from ....parts.scales import Measured, Scale, ScaleError, scale_class
 from ...core.read import Spec, only_keys, read_tone
 from ...core.registry import PageTypeError
 from .plan import Plan
@@ -28,6 +29,18 @@ def read_number(value, where: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         raise PageTypeError(f"{where} is {value!r} — a chart is drawn from numbers")
     return value
+
+
+def read_scale(written: dict, kind: str, values: Measured, what: str, *, only: type[Scale] | None = None) -> Scale | None:
+    """The value axis the manifest asks for (= the one `axis` names, or `only`), or None when it asks for none.
+
+    A scale refuses with `ScaleError` because it stands below the page types; the page's own error says the same words.
+    """
+    try:
+        asked = only or scale_class(written, what)
+        return asked.read(written, kind, values, what) if asked else None
+    except ScaleError as refused:
+        raise PageTypeError(str(refused)) from None
 
 
 def read_cell(cell: str, where: str):

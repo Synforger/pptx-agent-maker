@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ....parts.scales import Scale
+
 
 @dataclass(frozen=True)
 class Plan:
@@ -19,11 +21,8 @@ class Plan:
     totals: tuple[str, ...]
     #: (項目の番号, 系列の番号, 言葉)
     callouts: tuple[tuple[int, int, str], ...] = ()
-    #: 値の軸の (下限, 上限, 目盛りの間)。書かなければ None (= 軸は PowerPoint が決める)。対数の軸は
-    #: (最小の目盛り, 最大の目盛り, 10)
-    scale: tuple[float, float, float] | None = None
-    #: 値の軸が対数 (= `axis = "log"`)
-    log: bool = False
+    #: 値の軸。書かなければ None (= 軸は PowerPoint が決める)
+    scale: Scale | None = None
     #: 数字も値の軸も出さない (= 棒と、下の項目の名前だけ)
     bare: bool = False
     #: 横棒の、項目ごとの 1 行の説明 (= 名前の下に置く。言葉の無い項目は空)

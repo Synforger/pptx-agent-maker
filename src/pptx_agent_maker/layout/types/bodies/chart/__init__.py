@@ -50,9 +50,10 @@ from __future__ import annotations
 from ....geometry import Rect
 from ....parts.elements import Chart
 from ....parts.page import Page
+from ....parts.scales import MOST_TICKS
 from ...core.read import Spec
 from ...core.registry import register
-from .bars import KEYS, KINDS, MOST_TICKS, plain, read_plan, readable, waterfall
+from .bars import KEYS, KINDS, plain, read_plan, readable, waterfall
 from .numbers import SERIES_KEYS
 from .pointing import CALLOUT_KEYS, place_pointed
 from .points import MARK, hold_plane, label_points, read_points
@@ -97,4 +98,4 @@ def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str) -> None:
     page.chart(Chart(
         "chart", rect, "stacked" if plan.kind == "waterfall" else plan.kind, plan.categories, series,
         legend=legend, axis=plan.axis, frame=frame, pinned=pinned,
-        callouts=callouts, scale=plan.scale, log=plan.log, x_title=plan.titles[0], y_title=plan.titles[1], **look))
+        callouts=callouts, scale=plan.scale, x_title=plan.titles[0], y_title=plan.titles[1], **look))

@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from dataclasses import astuple
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -265,7 +266,7 @@ class ANameBesidePoint(unittest.TestCase):
 
     def test_the_axes_cover_every_point_with_room_round_them(self) -> None:
         chart = chart_of(named_page())
-        (x_low, x_high, x_step), (y_low, y_high, y_step) = chart.plane.x, chart.plane.y
+        (x_low, x_high, x_step), (y_low, y_high, y_step) = astuple(chart.plane.x), astuple(chart.plane.y)
         self.assertLess(x_low, 1)
         self.assertGreater(x_high, 4)
         self.assertLess(y_low, 1)
@@ -400,9 +401,9 @@ class AStripOfPoints(unittest.TestCase):
 
     def test_the_axis_is_a_log_axis_from_the_first_tick_to_the_last_with_a_row_to_each_band(self) -> None:
         plane = chart_of(strip_page()).plane
-        self.assertEqual((True, True), (plane.log, plane.down))
-        self.assertEqual((1, 10000, 10), plane.x)
-        self.assertEqual((0.5, 3.5, 1), plane.y)
+        self.assertEqual((10, True), (plane.x.base, plane.down))
+        self.assertEqual((1, 10000, 10), astuple(plane.x))
+        self.assertEqual((0.5, 3.5, 1), astuple(plane.y))
 
     def test_marks_in_a_row_do_not_cover_each_other(self) -> None:
         chart = chart_of(strip_page())

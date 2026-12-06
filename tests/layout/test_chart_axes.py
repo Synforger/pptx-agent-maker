@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 import sys
 import unittest
+from dataclasses import astuple
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -176,8 +177,8 @@ class ALogAxis(unittest.TestCase):
         for kind in ("bar", "column"):
             with self.subTest(kind):
                 chart = logged(kind)
-                self.assertEqual((0.1, 100, 10), chart.scale)
-                self.assertTrue(chart.log)
+                self.assertEqual((0.1, 100, 10), astuple(chart.scale))
+                self.assertEqual(10, chart.scale.base)
                 self.assertTrue(chart.axis)
 
     def test_it_is_written_as_a_log_base_ten_axis_from_the_first_tick_to_the_last(self) -> None:
@@ -195,7 +196,6 @@ class ALogAxis(unittest.TestCase):
         for kind in ("bar", "column"):
             with self.subTest(kind):
                 chart = a_chart(kind, series=SPREAD, categories=SIX)
-                self.assertFalse(chart.log)
                 self.assertIsNone(chart.scale)
                 xml = written(chart)[0]
                 self.assertNotIn("logBase", xml)
@@ -207,7 +207,7 @@ class ALogAxis(unittest.TestCase):
         for kind in ("bar", "column"):
             with self.subTest(kind):
                 chart = a_chart(kind, series=SPREAD, categories=SIX, scale={"from": 0, "to": 40, "step": 10})
-                self.assertFalse(chart.log)
+                self.assertIsNone(chart.scale.base)
                 xml = written(chart)[0]
                 self.assertNotIn("logBase", xml)
                 self.assertIn('<c:crosses val="autoZero"/>', axis(xml, "catAx"))
@@ -274,7 +274,7 @@ class ALogAxis(unittest.TestCase):
 
     def test_the_last_tick_is_inside_the_axis_and_a_hair_above_the_first_is_too(self) -> None:
         series = ({"name": "n", "values": [1.5, 100, 10, 10, 10, 10]},)
-        self.assertEqual((1, 100, 10), logged("bar", series, ticks=[1, 10, 100]).scale)
+        self.assertEqual((1, 100, 10), astuple(logged("bar", series, ticks=[1, 10, 100]).scale))
 
     def test_the_bars_stand_on_the_first_tick_where_the_axis_of_the_items_crosses_by_default(self) -> None:
         """1 以上から始まる対数の軸は、既定の交わり方が最小の目盛り (= 1 の所、または 1 が範囲の外なら最小) になる。"""
@@ -303,7 +303,7 @@ class ALogAxis(unittest.TestCase):
         for kind in ("bar", "column"):
             with self.subTest(kind):
                 chart = logged(kind, ticks=ticks)
-                self.assertEqual((0.1, 100, 10), chart.scale)
+                self.assertEqual((0.1, 100, 10), astuple(chart.scale))
                 self.assertIn(1, [value for series in chart.series for value in series.values])
                 value = axis(written(chart)[0], "valAx")
                 self.assertRegex(value, r'<c:min val="0\.1"/>')
@@ -326,7 +326,7 @@ class ALogAxis(unittest.TestCase):
 
     def test_the_wide_example_starts_at_ten(self) -> None:
         chart = logged("column", WIDE, ticks=[10, 100, 1000, 10000])
-        self.assertEqual((10, 10000, 10), chart.scale)
+        self.assertEqual((10, 10000, 10), astuple(chart.scale))
 
     def test_series_legend_labels_and_names_work_as_on_a_linear_chart(self) -> None:
         extras = {"x": "Count (cases)", "y": "Item", "highlight": "2025"}
@@ -400,7 +400,7 @@ class ALogAxis(unittest.TestCase):
         """対数の軸でも 1 の棒が無ければ、線形の棒と同じ (= 数字は全部、系列ごとに棒の端)。"""
         for chart in (logged("bar", ({"name": "n", "values": [30, 8, 5, 3, 2, 2]},)),
                       a_chart("bar", series=SPREAD, categories=SIX)):
-            with self.subTest(log=chart.log):
+            with self.subTest(log=chart.scale is not None):
                 self.assertEqual(0, written(chart)[0].count("<c:dLbl>"))
 
     def test_with_no_numbers_on_the_bars_the_axis_still_carries_them(self) -> None:

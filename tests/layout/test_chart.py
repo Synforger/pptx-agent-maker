@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from dataclasses import astuple
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -921,7 +922,7 @@ class AScaleOfItsOwn(unittest.TestCase):
 
     def test_the_numbers_stay_on_the_bars_and_the_axis_shows_too(self) -> None:
         chart = self.rated()
-        self.assertEqual((1, 5, 1), chart.scale)
+        self.assertEqual((1, 5, 1), astuple(chart.scale))
         self.assertTrue(chart.axis)
         self.assertTrue(chart.series[0].number_format, "the numbers are still on the bars")
 
@@ -947,12 +948,12 @@ class AScaleOfItsOwn(unittest.TestCase):
 
     def test_a_stacked_column_takes_a_scale_from_zero(self) -> None:
         chart = a_chart("stacked", series=(NORTH, SOUTH), scale={"from": 0, "to": 40, "step": 10})
-        self.assertEqual((0, 40, 10), chart.scale)
+        self.assertEqual((0, 40, 10), astuple(chart.scale))
 
     def test_a_percentage_runs_zero_to_a_hundred(self) -> None:
         chart = a_chart(series=({"name": "share", "values": [12.5, 40, 87]},), categories=self.WHO,
                         unit="%", scale={"from": 0, "to": 100, "step": 25})
-        self.assertEqual((0, 100, 25), chart.scale)
+        self.assertEqual((0, 100, 25), astuple(chart.scale))
 
 
 class AScaleIsRefused(unittest.TestCase):

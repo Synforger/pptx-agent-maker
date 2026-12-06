@@ -33,6 +33,7 @@ from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Emu, Pt
 
 from ..layout.parts.elements import Bar, Chart, Diamond, Element, Ellipse, Figure, Fill, Lead, Line, Series, Table, Text, TEXT_INSET_Y, bullet_indent
+from ..layout.parts.scales import Scale
 from ..layout.tokens import DEFAULT, MARK_FACE, Theme
 from .lines import write_line
 
@@ -470,16 +471,11 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
         # 値の軸の側に「項目の軸のいちばん端で交わる」と直に書く
         chart.value_axis._element.find(qn("c:crosses")).set("val", "max")
     if element.scale is not None:
-        low, high, step = element.scale
-        chart.value_axis.minimum_scale = low
-        chart.value_axis.maximum_scale = high
-        chart.value_axis.major_unit = step
+        _scaled(chart.value_axis, chart.category_axis, element.scale)
         chart.value_axis.has_major_gridlines = True
         grid = chart.value_axis.major_gridlines.format.line
         grid.color.rgb = _colour(element.line)
         grid.width = Emu(theme.spacing.hairline)
-        if element.log:
-            _log_values(chart, low)
     elif not element.axis and element.pinned is None:
         _zero_end(chart, element)
     if element.pinned:
@@ -507,8 +503,8 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
             labels.position = where
             if series.label_colour:
                 labels.font.color.rgb = _colour(series.label_colour)
-            if element.log:
-                _inside_ones(drawn, series, element, theme)
+            if element.scale is not None:
+                _inside_the_end(drawn, series, element, theme)
 
 
 def _words(holder, element: Chart, theme: Theme) -> None:
@@ -631,43 +627,39 @@ def _plane(chart, element: Chart) -> None:
     """
     plane = element.plane
     _hold(chart, plane.inner)
-    for axis, (low, high, step) in ((chart.category_axis, plane.x), (chart.value_axis, plane.y)):
-        axis.minimum_scale = low
-        axis.maximum_scale = high
-        axis.major_unit = step
-    if plane.log:
-        _log_base(chart.category_axis)
+    _scaled(chart.category_axis, None, plane.x)
+    _scaled(chart.value_axis, None, plane.y)
     if plane.down:
         chart.value_axis.reverse_order = True
-    if plane.x_format:
-        chart.category_axis.tick_labels.number_format = plane.x_format
-        chart.category_axis.tick_labels.number_format_is_linked = False
 
 
-def _log_base(axis) -> None:
-    """Make an axis a log one, base 10: the base goes at the head of the axis's `c:scaling` (= python-pptx has no door for it)."""
-    scaling = axis._element.find(qn("c:scaling"))
-    scaling.insert(0, scaling.makeelement(qn("c:logBase"), {"val": "10"}))
+def _scaled(axis, cross, scale: Scale) -> None:
+    """Write a scale onto the axis it is: its two ends and the step of its ticks, its base, where `cross` meets it, its numbers' format.
 
-
-def _log_values(chart, low: float) -> None:
-    """The value axis of bars on a log axis: bars stand on its first tick, and its numbers are thousands apart.
-
+    横の軸を対数にするのは、軸の `c:scaling` の頭に底を書くこと (= python-pptx に口が無い)。対数の軸の目盛りの間は、
+    底の倍数 (= 10 なら 10 の累乗ごと)。
     ⚠ **対数の軸に 0 は無い。**項目の軸が値の軸と交わる所の既定 (= `autoZero`) は、対数では 1 (= 10 の 0 乗) の
     所で、軸が 1 以上から始まれば、軸のいちばん小さい値と同じ ― 棒はそこから立つ。1 より小さい値から始まる軸だけ、
     既定だと 1 から下へ垂れるので、最小で交わると書く (= 項目の軸の `c:crosses` が「この軸が、値の軸のどこで
     交わるか」を言う)。⚠ 交わる所を書くと、LibreOffice は 1 より小さい値の棒の数字を軸の側に置く (= 値は組む所が
     1 以上に限るので、書いてよいのは 1 より小さい目盛りの軸だけ)。1 より小さい目盛りは、書式を決めると小数が 0 に丸まるので、そのまま出す。
+    `cross` は、この軸と交わる軸 (= 棒のグラフの項目の軸)。点のグラフは交わる所を書かないので、None を渡す。
     """
-    _log_base(chart.value_axis)
-    if low < 1:
-        chart.category_axis._element.find(qn("c:crosses")).set("val", "min")
-    chart.value_axis.tick_labels.number_format = "#,##0" if low >= 1 else "General"
-    chart.value_axis.tick_labels.number_format_is_linked = False
+    axis.minimum_scale = scale.low
+    axis.maximum_scale = scale.high
+    axis.major_unit = scale.step
+    if scale.base:
+        scaling = axis._element.find(qn("c:scaling"))
+        scaling.insert(0, scaling.makeelement(qn("c:logBase"), {"val": str(scale.base)}))
+    if cross is not None and scale.cross_low():
+        cross._element.find(qn("c:crosses")).set("val", "min")
+    if scale.number_format():
+        axis.tick_labels.number_format = scale.number_format()
+        axis.tick_labels.number_format_is_linked = False
 
 
-def _inside_ones(drawn, series: Series, element: Chart, theme: Theme) -> None:
-    """Put the number of a bar of 1 inside its end, in the colour that reads on the bar (= the rest stay at the end).
+def _inside_the_end(drawn, series: Series, element: Chart, theme: Theme) -> None:
+    """Put the number of a bar the scale asks to inside its end, in the colour that reads on the bar (= the rest stay at the end).
 
     ⚠ **対数の軸の 1 (= log が 0) の棒の数字は、LibreOffice が棒の端でなく軸の側に置き**、項目の名前に重なる。
     その点だけ、数字を棒の端の内側 (= 長さは 1 桁ぶんある) に、点ごとの位置で書く。棒の中の字は、棒の色の上で
@@ -675,7 +667,7 @@ def _inside_ones(drawn, series: Series, element: Chart, theme: Theme) -> None:
     """
     bars = dict(series.points)
     for index, value in enumerate(series.values):
-        if value is None or value > 1:
+        if value is None or not element.scale.inside(value):
             continue
         label = drawn.points[index].data_label
         label.position = XL_LABEL_POSITION.INSIDE_END

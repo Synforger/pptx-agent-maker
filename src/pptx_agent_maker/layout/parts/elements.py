@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..geometry import Rect, pt
+from .scales import Scale
 
 
 @dataclass(frozen=True)
@@ -254,15 +255,11 @@ class Plane:
 
     #: 描く範囲 (= 軸の字や凡例を除いた矩形)。グラフの枠に対する比で x, y, 幅, 高さ
     inner: tuple[float, float, float, float]
-    #: 横の軸と縦の軸の (下限, 上限, 目盛りの間)
-    x: tuple[float, float, float]
-    y: tuple[float, float, float]
-    #: 横の軸を対数 (= 10 の累乗ごとに目盛り) にする
-    log: bool = False
+    #: 横の軸と縦の軸 (= 端から端と目盛りの間、対数か、数字の書式は、軸が持つ)
+    x: Scale
+    y: Scale
     #: 縦の軸を上から数える (= 最初の行が上)。横の軸の字は上に出る
     down: bool = False
-    #: 横の軸の数字の書式 (= 表計算の書式)。空ならそのまま
-    x_format: str = ""
 
 
 #: グラフの描き方 (= 書き出すグラフの種類)。滝グラフは `stacked` で描く
@@ -290,12 +287,9 @@ class Chart(Element):
     #: 横の軸と縦の軸の名前 (= 単位も含む。横棒は値の軸が横)。空なら書かない
     x_title: str = ""
     y_title: str = ""
-    #: 値の軸の (下限, 上限, 目盛りの間)。在れば値の軸と目盛りの線を出す (= 無ければ軸は PowerPoint が決め、
-    #: 目盛りの線は引かない)
-    scale: tuple[float, float, float] | None = None
-    #: 棒の値の軸を対数 (= 底 10。10 の累乗ごとに目盛り) にする。`scale` は (最小の目盛り, 最大の目盛り, 10) で、
-    #: 棒は最小の目盛りから立つ
-    log: bool = False
+    #: 値の軸 (= 端から端と目盛りの間、対数か、数字の書式は、軸が持つ)。在れば値の軸と目盛りの線を出す
+    #: (= 無ければ軸は PowerPoint が決め、目盛りの線は引かない)
+    scale: Scale | None = None
     #: 点のグラフの目盛りの線の色。空なら線は引かない
     grid: str = ""
     #: 点のグラフの描く範囲と軸を道具が決めて書く時の値 (= 無ければ PowerPoint が決める)

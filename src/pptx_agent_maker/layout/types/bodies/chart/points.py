@@ -13,6 +13,7 @@ from pathlib import Path
 from ....geometry import Rect, pt
 from ....parts.elements import Label, Plane, Series
 from ....parts.page import Page, PageFullError
+from ....parts.scales import Linear
 from ...core.read import Spec, only_keys, read_tone
 from ...core.registry import PageTypeError
 from .numbers import decimal_places, highlight_tone, read_cell, read_number, series_colour
@@ -157,14 +158,14 @@ def _points_from_file(spec: Spec, name, what: str):
 ROOM = 0.08
 
 
-def _axis_of(values: list[float]) -> tuple[float, float, float]:
+def _axis_of(values: list[float]) -> Linear:
     """Where an axis runs from and to, and the step of its ticks: the numbers with a little room round them."""
     low, high = min(values), max(values)
     span = (high - low) or abs(high) or 1.0
     low, high = low - span * ROOM, high + span * ROOM
     step = nice_step(high - low)
-    return (round(math.floor(round(low / step, 9)) * step, 10), round(math.ceil(round(high / step, 9)) * step, 10),
-            step)
+    return Linear(round(math.floor(round(low / step, 9)) * step, 10), round(math.ceil(round(high / step, 9)) * step, 10),
+                  step)
 
 
 def hold_plane(page: Page, rect: Rect, points: _Points, what: str) -> Plane:
@@ -177,7 +178,7 @@ def hold_plane(page: Page, rect: Rect, points: _Points, what: str) -> Plane:
     line, pad = theme.line_height(), s.gap_s
     x_axis = _axis_of([x for series in points.series for x in series.xs])
     y_axis = _axis_of([y for series in points.series for y in series.values])
-    ticks = [y_axis[0] + y_axis[2] * index for index in range(round((y_axis[1] - y_axis[0]) / y_axis[2]) + 1)]
+    ticks = [y_axis.low + y_axis.step * index for index in range(round((y_axis.high - y_axis.low) / y_axis.step) + 1)]
     below = line + pad if len(points.series) > 1 else 0
     left = rect.left + pad + line + pad + max(theme.width(f"{tick:g}") for tick in ticks) + pad
     top, right = rect.top + max(pad, line // 2), rect.right - pad
@@ -202,7 +203,6 @@ def label_points(series: tuple[Series, ...], points: _Points, plane: Plane, page
     fx, fy, fw, fh = plane.inner
     inner = Rect(round(rect.left + fx * rect.width), round(rect.top + fy * rect.height),
                  round(fw * rect.width), round(fh * rect.height))
-    (x_low, x_high, _), (y_low, y_high, _) = plane.x, plane.y
     reach = s.bar_pad_y + pt(MARK) // 2                # 点の真ん中から、言葉までの間
     places = (decimal_places(x for one in series for x in one.xs), decimal_places(y for one in series for y in one.values))
     placed, found = [], []
@@ -213,8 +213,8 @@ def label_points(series: tuple[Series, ...], points: _Points, plane: Plane, page
                 continue
             text = f"{name}\n({x:,.{places[0]}f}, {y:,.{places[1]}f})"
             wide, tall = max(theme.width(part, small) for part in text.split("\n")), 2 * line
-            middle_x = inner.left + inner.width * (x - x_low) / (x_high - x_low)
-            middle_y = inner.bottom - inner.height * (y - y_low) / (y_high - y_low)
+            middle_x = inner.left + inner.width * plane.x.place(x)
+            middle_y = inner.bottom - inner.height * plane.y.place(y)
             right = Rect(round(middle_x + reach), round(middle_y - tall / 2), wide, tall)
             left = Rect(round(middle_x - reach - wide), right.top, wide, tall)
             for words, toward_left in ((right, False), (left, True)):
