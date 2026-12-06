@@ -809,6 +809,7 @@ series = [
   値の軸の目盛りの線が 10 の累乗ごとに引かれ、数字を棒に付けたままでも値の軸が出る (= `scale` と同じ)
 - `scale`・`callouts`・`notes`・`bare` とは一緒に書けない (= どれも軸を別に決めるか、軸を出さない)。
   `line` / `stacked` / `waterfall` には書けない。`axis` を書かない棒は今までどおり (= 0 から立つ)
+- `axis = "linear"` は、`scale` と書く既定の軸の名前 (= 書かなくても `scale` だけで線形。`ticks` とは一緒に書けず、`scale` の無い `axis = "linear"` は止まる)
 
 #### 棒だけの小さなグラフ (`bare = true`)
 
