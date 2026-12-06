@@ -136,21 +136,21 @@ def _compose(page: Page, spec: Spec, area: Rect) -> None:
     gridded = _way(spec)
     if legend_cells(spec) > 1:
         raise PageTypeError("compose: two cells hold the legend — `legend = true` is on one cell of a page")
-    seen: list[tuple[str | None, Rect, bool]] = []
+    seen: list[tuple[str | None, Rect, bool, Rect]] = []   # (= id, the cell, holds nothing, where an arrow ends)
     if gridded:
         _grid(page, spec, area, seen)
     else:
         _stack(page, spec, spec.get("rows"), area, "compose", seen)
     named: dict[str, Rect] = {}
-    for name, rect, _blank in seen:
+    for name, _cell, _blank, ends in seen:
         if name is None:
             continue
         if name in named:
             raise PageTypeError(f"compose: two cells have the id {name!r} — an id names one cell")
-        named[name] = rect
+        named[name] = ends
     if spec.get("links") is not None:
-        arrange.links(page, spec, spec.get("links"), named, [rect for _name, rect, _blank in seen],
-                      [rect for _name, rect, blank in seen if blank], "compose")
+        arrange.links(page, spec, spec.get("links"), named, [cell for _name, cell, _blank, _ends in seen],
+                      [cell for _name, cell, blank, _ends in seen if blank], "compose")
 
 
 def _way(spec: Spec) -> bool:
@@ -197,7 +197,7 @@ def _stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list) -> 
         for index, (cell, column, natural) in enumerate(cells, start=1):
             rect = Rect(area.left + column.left, top, column.width, tall)
             at = len(seen)
-            seen.append((str(cell["id"]) if "id" in cell else None, rect, _blank(cell)))
+            seen.append((str(cell["id"]) if "id" in cell else None, rect, _blank(cell), rect))
             try:
                 drawn = _place(page, spec, cell, rect, natural, height is not None, f"{where}: row {number}, cell {index}",
                                seen, by_panel=by_panel)
@@ -209,9 +209,18 @@ def _stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list) -> 
                     f"{reason} (= {where}: row {number} shares the {left_over} EMU the other rows leave of "
                     f"{area.height}, and they take {fixed} — shorter rows beside it give it more)") from reason
             if drawn is not None:
-                # 矢印は描かれた矩形どうしで引く (= 入れ物が字の分の高さで止まる時は、マスより低い)
-                seen[at] = (seen[at][0], drawn, seen[at][2])
+                seen[at] = _drawn(seen[at], drawn, cell)
         top += tall + gap
+
+
+def _drawn(seen: tuple, drawn: Rect, cell: dict) -> tuple:
+    """A cell's entry once its part is drawn in `drawn`, a rect lower than the cell: where an arrow ends is the box drawn.
+
+    矢印は描かれた箱どうしで引く。入れ物が字の分の高さで止まる時は、マスの余りも入れ物の外なので、横切れる空きに戻す。
+    ほかの部品は、マスの余りを矢印が横切らない (= 中身のあるマスは、描いた所の外も塞ぐ)。
+    """
+    name, cell_rect, blank, _ends = seen
+    return (name, drawn if "panel" in cell else cell_rect, blank, drawn)
 
 
 def _grid(page: Page, spec: Spec, area: Rect, seen: list) -> None:
@@ -273,12 +282,12 @@ def _lay(page: Page, spec: Spec, squares: tuple[list[Rect], list[Rect]], backdro
                                 "shrink") from reason
         natural = _natural(page, spec, cell, rect.width, what)
         at = len(seen)
-        seen.append((str(cell["id"]) if "id" in cell else None, rect, _blank(cell)))
+        seen.append((str(cell["id"]) if "id" in cell else None, rect, _blank(cell), rect))
         # 格子のカードは字を箱の上端から置く (= 行をまたぐカードと 1 行のカードで箱の高さが違い、縦の中央に
         # 置くと、同じ行から始まるカードの見出しの上端がずれる)
         drawn = _place(page, spec, cell, rect, natural, True, what, seen, by_panel=True)
         if drawn is not None:
-            seen[at] = (seen[at][0], drawn, seen[at][2])
+            seen[at] = _drawn(seen[at], drawn, cell)
 
 
 def _columns_that_fit(page: Page, spec: Spec, area: Rect, written: list[float], down: list[Rect], backdrops: list,
@@ -664,7 +673,7 @@ def _natural(page: Page, spec: Spec, cell: dict, width: int, what: str) -> int |
 
 def _place(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | None, own_row: bool,
            what: str, seen: list, *, by_panel: bool = False) -> Rect | None:
-    """Put one cell's part in its rect; the rect an enclosure is drawn in when that is not the cell's (= otherwise None).
+    """Put one cell's part in its rect; the box it is drawn in, where an arrow ends (= None when that is the cell itself).
 
     `own_row` は、段が中身の言葉ぶんの高さの段か (= その段のカードは段の高さに揃える)。
     `by_panel` は、同じ段に入れ物が在るか (= カードの字を、入れ物の見出しと同じ上端から置く)。
@@ -673,6 +682,8 @@ def _place(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | None, 
 
     ⚠ **分け合う段が、自分の高さを持つ部品より低ければ止まる。**段の高さに切り詰めて置いていた間は、
     カードの字が箱からはみ出し、文章の枠は字より短かった。入れ子の段と表は、自分で同じことを言う。
+
+    返す矩形は、矢印 (`links`) が付く箱 (= マスより低く描いた部品は、描いた箱。マスの余りに矢印を付けない)。
     """
     part = _part(cell, what)
     if natural is not None and natural > rect.height and part in ("card", "panel", "text", "points", "voices", "tree", "legend"):
@@ -682,33 +693,41 @@ def _place(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | None, 
     fitted = rect if natural is None else _stood(rect, min(natural, rect.height), cell.get("valign", "top"))
     try:
         if part == "card":
-            page.boxes(rect if own_row or page.theme.box_height == "page" else fitted, [_the_card(spec, cell, what)],
-                       top=by_panel)
+            box = rect if own_row or page.theme.box_height == "page" else fitted
+            page.boxes(box, [_the_card(spec, cell, what)], top=by_panel)
+            return box
         elif part == "panel":
             return _panel(page, spec, cell, rect if own_row or page.theme.box_height == "page" else fitted, what, seen)
         elif part == "table":
             rows = _table(spec, cell, what)
             page.table(fitted, rows, shares=_table_columns(cell, rows, what))
+            return fitted
         elif part == "text" and cell.get("role") == "mono":
             page.code(fitted, str(cell["text"]))
+            return fitted
         elif part == "text" and _blank(cell):
             pass                                  # 空のマスは何も描かない (= 高さも無い)
         elif part == "text":
             tone = read_tone(spec, cell, what, "box") if "tone" in cell else None
             page.text(fitted, str(cell["text"]), role=cell.get("role"), tone=tone, align=cell.get("align", "left"))
+            return fitted
         elif part == "legend":
             legend = _legend(page, spec, what)
             page.legend(fitted, legend.names, dotted=legend.dotted, down=True)
+            return fitted
         elif part == "points":
             page.points(fitted, _points(cell, what))
+            return fitted
         elif part == "voices":
             page.voices(fitted, _voices(spec, cell, what))
+            return fitted
         elif part == "rows":
             _stack(page, spec, cell["rows"], rect, what, seen)
         elif part == "ring":
             arrange.ring(page, rect, arrange.ring_cards(spec, cell["ring"], f"{what}, ring"), what)
         elif part == "tree":
             arrange.tree(page, fitted, arrange.tree_root(spec, cell["tree"], f"{what}, tree"), what)
+            return fitted
         elif part == "overlap":
             sets, shared = arrange.overlap_sets(spec, cell["overlap"], f"{what}, overlap")
             arrange.overlap(page, rect, sets, shared, what)
@@ -731,11 +750,13 @@ def _place(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | None, 
             wanted = round(frame.width / aspect) + (
                 s.gap_s + page.theme.caption_height(caption, frame.width) if caption else 0)
             block = min(wanted, frame.height)
-            placed = page.figure(_stood(frame, block, cell.get("valign", "top")), source, aspect, caption=caption)
+            stood = _stood(frame, block, cell.get("valign", "top"))
+            placed = page.figure(stood, source, aspect, caption=caption)
             shares, tone = _guides(spec, cell, what)
             for share in shares:
                 y = placed.top + round(share * placed.height)
                 page.line((placed.left, y), (placed.right, y), tone=tone)
+            return stood
         else:
             if not isinstance(cell[part], dict):
                 raise PageTypeError(f"{what}: `{part}` is a table of that type's own keys")
