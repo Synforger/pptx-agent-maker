@@ -217,5 +217,5 @@ new = "            tall = height + (next(more) if grows else 0)"
 [[mutant]]
 name = "a card in a row that shares the rest stands at its words' height"
 file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = '            page.boxes(rect if own_row or page.theme.box_height == "page" else fitted, [_the_card(spec, cell, what)],'
-new = "            page.boxes(rect if own_row else fitted, [_the_card(spec, cell, what)],"
+old = '            box = rect if own_row or page.theme.box_height == "page" else fitted'
+new = "            box = rect if own_row else fitted"
