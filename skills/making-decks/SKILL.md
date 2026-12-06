@@ -46,6 +46,13 @@ steps for adding a type are in `docs/reference/adding-a-type.ja.md`.
 Use this only when the toolkit cannot be the route. When PowerPoint offers to repair a deck the
 toolkit built, do not follow this section: the method for finding the cause is in `craft.md`.
 
+**Before and after the edit**
+
+- Before touching a page, split the whole request into lines, one change to a line, and show the person
+  a table, page by page, of what will change and what will stay. What the table leaves out is not changed
+- Before handing the deck back, look at every page in the preview and write, against each line of the
+  request, the pages it touched. A line with no page is not done. Send this table with the deck
+
 **Mechanism**
 
 - Write the result as a **new version** of the file. Leave the previous `.pptx` and `.pdf` as they are,
