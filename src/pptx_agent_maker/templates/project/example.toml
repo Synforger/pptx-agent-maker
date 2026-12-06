@@ -52,7 +52,7 @@ kind = "declare"
 type = "chart"
 kicker = "01 | 見本"
 title = "グラフが主役の頁に、表を下から添える"
-chart = { kind = "column", y = "件数", categories = ["前回", "今回"], series = [{ name = "件数", values = [3, 5] }] }
+chart = { kind = "column", x = "回", y = "件数 [件]", unit = "件", categories = ["前回", "今回"], series = [{ name = "件数", values = [3, 5] }] }
 table = [["列", "値"], ["前回", "3"], ["今回", "5"]]
 footer = "出所 (= 社外に出す資料で、数字・引用・他の人の図の出典が要る時だけ置く)"
 why = "表は主役にしない (= 主役は絵かグラフで、表はその数字を添える)"

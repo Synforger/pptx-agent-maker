@@ -163,9 +163,16 @@ def _agenda_cards(page: Page, area: Rect, buckets: list[Chapter], here: frozense
     heights = [theme.wrapped_height(text, max(listing.width - indent - mark - 3 * s.text_inset, 1), size, bold=bold)
                for (_sign, _shade, text, size, _colour, bold, indent, _before), mark in zip(rows, marks)]
     if sum(heights) + sum(row[-1] for row in rows) > listing.height:
+        # 直す側が行を削って数字が動くかを試さずに済むよう、行の数と、折れた行を名指す
+        folded = [f"{text[:20]!r} takes {round(tall / theme.line_height(size))} lines"
+                  for (_sign, _shade, text, size, _colour, _bold, _indent, _before), tall in zip(rows, heights)
+                  if tall > theme.line_height(size)]
         raise PageFullError(
             f"agenda: the list of items needs {sum(heights) + sum(row[-1] for row in rows)} EMU of height and has "
-            f"{listing.height} — fewer items, or two pages; it will not shrink")
+            f"{listing.height} — it holds {len(rows)} lines ({sum(1 for row in rows if row[6] == 0)} chapters and "
+            f"{sum(1 for row in rows if row[6])} items under them)"
+            + (f", and {len(folded)} of them fold: {'; '.join(folded)}" if folded else ", none of them folded")
+            + " — fewer items, or two pages; it will not shrink")
     top = listing.top
     for (sign, shade, text, size, colour, bold, indent, before), mark, tall in zip(rows, marks, heights):
         top += before

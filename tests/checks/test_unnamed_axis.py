@@ -30,21 +30,28 @@ def said(*pages, config=None) -> list[tuple[int, str]]:
     return [(finding.page, finding.check) for finding in found]
 
 
-class TheValueAxis(unittest.TestCase):
-    def test_a_chart_whose_value_axis_has_no_name_is_said(self) -> None:
-        for kind in ("column", "line", "stacked", "bar"):
+class BothAxes(unittest.TestCase):
+    def test_a_chart_with_no_axis_names_is_said_once(self) -> None:
+        for kind in ("column", "line", "stacked", "bar", "waterfall"):
             with self.subTest(kind):
                 self.assertEqual([(1, "unnamed_axis")], said(page({"kind": kind})))
 
     def test_the_value_axis_is_up_on_a_column_and_across_on_a_bar(self) -> None:
-        self.assertEqual([], said(page({"kind": "column", "y": "Count (n)"})))
-        self.assertEqual([(1, "unnamed_axis")], said(page({"kind": "column", "x": "Group"})))
-        self.assertEqual([], said(page({"kind": "bar", "x": "Count (n)"})))
-        self.assertEqual([(1, "unnamed_axis")], said(page({"kind": "bar", "y": "Group"})))
+        self.assertEqual([], said(page({"kind": "column", "y": "Count (n)", "x": "Group"})))
+        self.assertEqual([], said(page({"kind": "bar", "x": "Count (n)", "y": "Group"})))
+        found = unnamed_axis.run(SimpleNamespace(entries=[page({"kind": "bar", "y": "Group"})]), None, {})
+        self.assertIn("the value axis in `x`", found[0].why)
+        self.assertNotIn("category", found[0].why)
 
-    def test_a_waterfall_names_its_value_axis_like_a_column(self) -> None:
-        self.assertEqual([(1, "unnamed_axis")], said(page({"kind": "waterfall"})))
-        self.assertEqual([], said(page({"kind": "waterfall", "y": "Profit (k$)"})))
+    def test_a_category_axis_with_no_name_is_said_too(self) -> None:
+        """A category axis lists names, and the names alone do not say what they are (= class, month)."""
+        for chart, key in (({"kind": "column", "y": "Count (n)"}, "`x`"), ({"kind": "bar", "x": "Count (n)"}, "`y`"),
+                           ({"kind": "waterfall", "y": "Profit (k$)"}, "`x`")):
+            with self.subTest(chart):
+                found = unnamed_axis.run(SimpleNamespace(entries=[page(chart)]), None, {})
+                self.assertEqual(1, len(found))
+                self.assertIn(f"the category axis in {key}", found[0].why)
+                self.assertNotIn("value axis", found[0].why)
 
     def test_charts_with_no_value_axis_to_name_are_not_said(self) -> None:
         self.assertEqual([], said(page({"kind": "column", "bare": True})))
@@ -54,7 +61,7 @@ class TheValueAxis(unittest.TestCase):
     def test_a_chart_in_a_cell_is_said_once_for_each_chart_on_its_page(self) -> None:
         cells = {"type": "compose", "title": "Two charts",
                  "rows": [{"cells": [{"chart": {**COUNTS, "kind": "column"}},
-                                     {"chart": {**COUNTS, "kind": "bar", "x": "Count"}},
+                                     {"chart": {**COUNTS, "kind": "bar", "x": "Count", "y": "Group"}},
                                      {"chart": {**COUNTS, "kind": "line"}}]}]}
         self.assertEqual([(1, "unnamed_axis"), (1, "unnamed_axis")],
                          said(SimpleNamespace(kind="declare", data=cells)))
@@ -63,7 +70,7 @@ class TheValueAxis(unittest.TestCase):
         self.assertEqual([], said(page({"kind": "column"}, kind="copy"), page()))
 
     def test_the_page_is_counted_in_the_order_of_the_manifest(self) -> None:
-        self.assertEqual([(2, "unnamed_axis")], said(page({"kind": "column", "y": "n"}), page({"kind": "column"})))
+        self.assertEqual([(2, "unnamed_axis")], said(page({"kind": "column", "y": "n", "x": "g"}), page({"kind": "column"})))
 
     def test_a_project_may_switch_it_off(self) -> None:
         self.assertEqual([], said(page({"kind": "column"}), config={"unnamed_axis": False}))
