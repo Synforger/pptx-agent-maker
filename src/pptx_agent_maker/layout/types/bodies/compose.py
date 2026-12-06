@@ -216,8 +216,8 @@ def _stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list) -> 
 def _drawn(seen: tuple, drawn: Rect, cell: dict) -> tuple:
     """A cell's entry once its part is drawn in `drawn`, a rect lower than the cell: where an arrow ends is the box drawn.
 
-    矢印は描かれた箱どうしで引く。入れ物が字の分の高さで止まる時は、マスの余りも入れ物の外なので、横切れる空きに戻す。
-    ほかの部品は、マスの余りを矢印が横切らない (= 中身のあるマスは、描いた所の外も塞ぐ)。
+    矢印の端は、どの部品も描いた箱。矢印が通れない所 (= 障害) は、入れ物だけ描いた箱で、ほかの部品はマスのまま
+    (= 中身のあるマスは、描いた所の外も塞ぐ。入れ物の余りは前から空きとして横切れる)。
     """
     name, cell_rect, blank, _ends = seen
     return (name, drawn if "panel" in cell else cell_rect, blank, drawn)

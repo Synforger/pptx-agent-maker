@@ -390,7 +390,7 @@ ICON_FORMATS = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff")
 CARD_KEYS = ("heading", "body", *LOOK_KEYS, "tag", "align")
 #: 箱 (= カード・流れ図と道のりのノード・輪と木の箱) が言葉しか持たない時に、グラフや表や絵を置ける所を言う文
 BOX_HINT = (" A box holds words and an icon, nothing else: a chart, a table or a picture goes in a cell beside it, "
-            "or in a `panel` (= a box that holds any part) that the arrows join like a box.")
+            "or in a `panel` (= a box that holds any part), which `links` join like any box.")
 
 
 def _body(value, what: str) -> tuple[str, bool]:
