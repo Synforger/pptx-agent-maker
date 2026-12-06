@@ -68,7 +68,7 @@ CHART_HINT = (" A chart draws its numbers and its `callouts` and holds nothing e
               "cells beside it, or in a `panel` that holds the chart with them.")
 #: グラフが読むキー
 KEYS = ("kind", "categories", "series", "data", "highlight", "highlight_tone", "unit", "labels", "totals", "callouts", "x", "y",
-        "scale", "bare", "notes", "axis", "ticks")
+        "scale", "bare", "notes", "axis", "ticks", "legend")
 #: 値の軸を対数にできる種類 (= 棒は、軸のいちばん小さい目盛りから立つ)
 LOG = ("bar", "column")
 #: 数字も値の軸も持たない小さな棒 (= `bare`) が書ける種類
@@ -138,6 +138,8 @@ class _Plan:
     highlight_tone: str = ""
     #: 横の軸と縦の軸の名前 (= `x` と `y`。書かなければ空)
     titles: tuple[str, str] = ("", "")
+    #: 凡例を出すか (= `legend`。書かなければ None で、系列が 2 つ以上の時だけ出す)
+    legend: bool | None = None
 
     @property
     def axis(self) -> bool:
@@ -171,6 +173,8 @@ def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str) -> None:
         return
     plan = _read(spec, written, what)
     series, legend = (_waterfall(page, plan, what) if plan.kind == "waterfall" else _plain(page, plan, what))
+    if plan.legend is not None:
+        legend = plan.legend
     _readable(page, plan, rect, legend, what)
     frame, pinned, callouts = (_pointed(page, plan, rect, legend, what) if plan.callouts or plan.notes
                                else (None, None, ()))
@@ -213,6 +217,9 @@ def _read(spec: Spec, written, what: str) -> _Plan:
     if not isinstance(labels, bool):
         raise PageTypeError(f"{what}: `labels` is true or false, not {labels!r}")
     bare = _bare(written, kind, what)
+    legend = written.get("legend")
+    if legend is not None and not isinstance(legend, bool):
+        raise PageTypeError(f"{what}: `legend` is true or false, not {legend!r}")
     totals = written.get("totals", [])
     if kind != "waterfall" and "totals" in written:
         raise PageTypeError(f"{what}: `totals` belongs to a waterfall, and this is a {kind}")
@@ -223,7 +230,7 @@ def _read(spec: Spec, written, what: str) -> _Plan:
     notes = _notes(written.get("notes"), kind, categories, what)
     plan = _Plan(kind, tuple(categories), tuple(series), highlight, unit, labels and not bare,
                  tuple(str(name) for name in totals), callouts, bare=bare, notes=notes,
-                 highlight_tone=_highlight_tone(spec, written, highlight, what), titles=titles)
+                 highlight_tone=_highlight_tone(spec, written, highlight, what), titles=titles, legend=legend)
     if "axis" in written or "ticks" in written:
         return replace(plan, scale=_log_scale(written, plan, what), log=True)
     if "scale" not in written:
