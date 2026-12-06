@@ -61,7 +61,7 @@ rows = [
 # come from a CSV of the page's assets (`data`: the first column is the categories, the first row the
 # series' names), since a hole is only ever words. Change `kind` to bar, line or stacked for another look.
 [parts.chart_card]
-panel = { heading = "{heading}", rows = [ { cells = [ { chart = { kind = "column", data = "{data}", y = "{y}" } } ] } ] }
+panel = { heading = "{heading}", rows = [ { cells = [ { chart = { kind = "column", data = "{data}", x = "{x}", y = "{y}" } } ] } ] }
 
 # A table whose rows each hold a small chart: a name, the bars alone, and a line of words. Each CSV is
 # one row's numbers (first column categories, first row the series' name). For more rows, copy a row.
@@ -82,7 +82,7 @@ title = "{title}"
 grid = { columns = [1, 0.4, 1, 0.4, 1], rows = [1] }
 links = [ { from = "first", to = "second" }, { from = "second", to = "third" } ]
 cells = [
-  { at = [1, 1], id = "first", panel = { heading = "{first}", rows = [ { cells = [ { chart = { kind = "column", data = "{first_data}", y = "{y}" } } ] } ] } },
-  { at = [1, 3], id = "second", panel = { heading = "{second}", rows = [ { cells = [ { chart = { kind = "column", data = "{second_data}", y = "{y}" } } ] } ] } },
-  { at = [1, 5], id = "third", panel = { heading = "{third}", rows = [ { cells = [ { chart = { kind = "column", data = "{third_data}", y = "{y}" } } ] } ] } },
+  { at = [1, 1], id = "first", panel = { heading = "{first}", rows = [ { cells = [ { chart = { kind = "column", data = "{first_data}", x = "{x}", y = "{y}" } } ] } ] } },
+  { at = [1, 3], id = "second", panel = { heading = "{second}", rows = [ { cells = [ { chart = { kind = "column", data = "{second_data}", x = "{x}", y = "{y}" } } ] } ] } },
+  { at = [1, 5], id = "third", panel = { heading = "{third}", rows = [ { cells = [ { chart = { kind = "column", data = "{third_data}", x = "{x}", y = "{y}" } } ] } ] } },
 ]

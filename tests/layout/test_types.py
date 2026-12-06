@@ -668,6 +668,18 @@ class WhatTheTypesRefuse(unittest.TestCase):
             build({**self.CARDS, "buckets": [["しょう 1", items], ["しょう 2", items]]})
         self.assertIn("agenda: the list of items needs", str(stopped.exception))
 
+    def test_cards_that_do_not_fit_say_how_many_lines_and_which_fold(self):
+        """⚠ **足りない高さだけを言っていた。**直す側は行を削っては数字が動くかを試すしかなかった。"""
+        items = [f"こうもく {number}" for number in range(1, 16)]
+        with self.assertRaises(PageFullError) as stopped:
+            build({**self.CARDS, "buckets": [["しょう 1", items], ["しょう 2", items]]})
+        self.assertIn("it holds 32 lines (2 chapters and 30 items under them), none of them folded", str(stopped.exception))
+        long = "ながい こうもく " * 12
+        with self.assertRaises(PageFullError) as stopped:
+            build({**self.CARDS, "buckets": [["しょう 1", [long] + items], ["しょう 2", items]]})
+        said = str(stopped.exception)
+        self.assertRegex(said, r"and 1 of them fold: 'ながい こうもく ながい こうもく なが' takes [2-9] lines")
+
     def test_only_the_agenda_takes_its_looks(self):
         for key, value in (("highlight_tone", "accent"), ("numbers", "circled")):
             with self.subTest(key=key), self.assertRaises(PageTypeError) as refused:

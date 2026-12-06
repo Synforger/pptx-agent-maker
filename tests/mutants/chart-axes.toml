@@ -1,5 +1,5 @@
 # The axes of a chart of categories: their names (`x` across, `y` up), the room a held plot keeps for them,
-# the names of the categories at the outer end below zero, and the check for a value axis with no name.
+# the names of the categories at the outer end below zero, and the check for an axis with no name.
 
 tests = ["tests/layout/test_chart_axes.py", "tests/checks/test_unnamed_axis.py"]
 
@@ -72,8 +72,14 @@ new = "    below = (line + s.gap_s if legend else 0)\n    if plan.kind == \"bar\
 [[mutant]]
 name = "the check reads the value axis of a bar chart up"
 file = "src/pptx_agent_maker/checks/declared/unnamed_axis.py"
-old = "\"bar\": \"x\", \"column\": \"y\""
-new = "\"bar\": \"y\", \"column\": \"y\""
+old = "\"bar\": (\"x\", \"y\")"
+new = "\"bar\": (\"y\", \"x\")"
+
+[[mutant]]
+name = "the check does not read the category axis"
+file = "src/pptx_agent_maker/checks/declared/unnamed_axis.py"
+old = "for axis, key in ((\"value\", value), (\"category\", category))"
+new = "for axis, key in ((\"value\", value),)"
 
 [[mutant]]
 name = "the check says a bare chart with no value axis"
