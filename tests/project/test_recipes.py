@@ -261,6 +261,13 @@ class ExpandingAPart(unittest.TestCase):
         self.assertIn("carries weight", str(raised.exception))
 
 
+def _filling(hole: str) -> str:
+    """What a test puts in a hole of a sample: a picture, a CSV of numbers (= a chart's data) or words."""
+    if hole in ("picture", "map"):
+        return "dot.png"
+    return "parts.csv" if hole == "data" or hole.endswith("_data") else f"Words for {hole}"
+
+
 class TheSampleParts(unittest.TestCase):
     """Every part a new project is handed builds, with its holes filled, and the checks find nothing."""
 
@@ -272,12 +279,12 @@ class TheSampleParts(unittest.TestCase):
         from pptx_agent_maker.write import add_page, aspect, new_deck, save
 
         parts = load_parts(TEMPLATE)
-        self.assertEqual(len(parts), 9)
+        self.assertEqual(len(parts), 11)
         deck = new_deck()
         for name, part in parts.items():
             with self.subTest(name):
                 holes = sorted(set(HOLE.findall(repr(part))))
-                fill = {hole: ("dot.png" if hole in ("picture", "map") else f"Words for {hole}") for hole in holes}
+                fill = {hole: _filling(hole) for hole in holes}
                 cell = {"part": name, "fill": fill}
                 if name in ("named_picture", "map"):
                     cell["marks"] = [{"at": [0.3, 0.4], "text": "Here"}]
@@ -285,6 +292,24 @@ class TheSampleParts(unittest.TestCase):
                 add_page(deck, types.build(page, lambda asset: DATA / asset, aspect).build())
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual([], checks.run_all(save(deck, Path(tmp) / "parts.pptx")))
+
+    def test_the_sample_page_recipe_builds_with_its_holes_filled(self) -> None:
+        from pptx_agent_maker import checks
+        from pptx_agent_maker.layout import types
+        from pptx_agent_maker.project.commands.scaffold import TEMPLATE
+        from pptx_agent_maker.project.files.recipes import HOLE
+        from pptx_agent_maker.write import add_page, aspect, new_deck, save
+
+        samples = recipes.load(TEMPLATE)
+        self.assertEqual(sorted(samples), ["flow_of_panels"])
+        deck = new_deck()
+        for name, recipe in samples.items():
+            with self.subTest(name):
+                fill = {hole: _filling(hole) for hole in sorted(set(HOLE.findall(repr(recipe))))}
+                page = expand(name, {"kind": "recipe", "recipe": name, "fill": fill}, samples)
+                add_page(deck, types.build(page, lambda asset: DATA / asset, aspect).build())
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual([], checks.run_all(save(deck, Path(tmp) / "recipes.pptx")))
 
     def test_a_project_built_from_a_template_with_recipes_keeps_the_samples_it_lacks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -124,8 +124,10 @@ part = "big_number"
 fill = { figure = "98%", meaning = "15 歳の 98% がスマートフォンを持つ" }
 ```
 
-- **新しい案件は見本の部品を 9 つ持って始まる** (= `big_number` `quote` `named_picture` `tree` `cycle` `code`
-  `overlap` `map` `equation`)。案件に合わせて書き換え、使わない物は消してよい。今ある部品は `task types` が出す
+- **新しい案件は見本の部品を 11 持って始まる** (= `big_number` `quote` `named_picture` `tree` `cycle` `code`
+  `overlap` `map` `equation` `chart_card` `table_of_bare_charts`)。頁の見本も 1 つ持つ (= `flow_of_panels`。矢印 `links` は頁の鍵で、
+  部品のマス 1 つには書けないため、部品でなく頁の recipe)。グラフの数は CSV で渡す (= 穴に入るのは言葉だけ)。案件に合わせて
+  書き換え、使わない物は消してよい。今ある部品は `task types` が出す
 - ⚠ **形が足りない時は、道具への依頼の前に部品を 1 つ書く** ― `compose` の素 (= カード・文章の役・絵・表・
   グラフ) と並べ方 (= 段とマス・輪・木・重なり・絵の上の印・マスどうしの線) で組めるなら、それは案件の部品。
   道具への依頼にするのは、素か並べ方そのものが無い時だけ
