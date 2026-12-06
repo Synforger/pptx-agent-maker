@@ -63,6 +63,9 @@ from ..core.registry import PageTypeError, register
 #: グラフの種類。`bar` は横棒、`column` は縦棒、`stacked` は積み上げた縦棒、`waterfall` は滝グラフ、
 #: `scatter` は点 (= 2 つの量の関係)、`strip` は行ごとの点の列 (= 1 件 1 点を、対数の軸に並べる)
 KINDS = ("bar", "column", "line", "stacked", "waterfall", "scatter", "strip")
+#: 知らないキーを書いた時に、グラフが絵や文を持たないことと、それを置ける所を言う文
+CHART_HINT = (" A chart draws its numbers and its `callouts` and holds nothing else: a card, a picture or words go in "
+              "cells beside it, or in a `panel` that holds the chart with them.")
 #: グラフが読むキー
 KEYS = ("kind", "categories", "series", "data", "highlight", "highlight_tone", "unit", "labels", "totals", "callouts", "x", "y",
         "scale", "bare", "notes", "axis", "ticks")
@@ -181,7 +184,7 @@ def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str) -> None:
 
 
 def _read(spec: Spec, written, what: str) -> _Plan:
-    only_keys(written, set(KEYS), what)
+    only_keys(written, set(KEYS), what, CHART_HINT)
     kind = written.get("kind")
     if kind not in KINDS:
         raise PageTypeError(f"{what}: `kind` is one of {', '.join(KINDS)}, not {kind!r}")

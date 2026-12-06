@@ -540,7 +540,8 @@ def _part(cell: dict, what: str) -> str:
             f"{what} holds nothing — give it one of: {', '.join(('rows',) + PARTS + BODIES)}")
     if len(named) > 1:
         raise PageTypeError(
-            f"{what} holds {', '.join(named)} — one part per cell; put the others in cells beside it")
+            f"{what} holds {', '.join(named)} — one part per cell; put the others in cells beside it, "
+            "or stack them in this cell with `rows` (= a part, then the next under it), or in a `panel` that holds them")
     if "legend" in cell and cell["legend"] is not True:
         raise PageTypeError(f"{what}: `legend` is true (= the cell holds the legend of the grounds this page uses), "
                             f"not {cell['legend']!r}")
