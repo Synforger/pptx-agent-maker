@@ -87,7 +87,7 @@ distribute. What a project owns is its look and the order of its pages, and thos
 
 **A project grows its own parts.** A cell it writes again and again — a big figure with its meaning
 under it, a quote, a named picture — is kept once in its `recipes.toml` as `[parts.<name>]` and
-placed with `part = "<name>"` (a new project starts with nine samples to rewrite). A part that turns
+placed with `part = "<name>"` (a new project starts with eleven samples to rewrite). A part that turns
 up in two projects is lifted into the company template (`lift --part`). The toolkit changes only
 when a piece or an arrangement is missing, and those are few, so it stops growing.
 
