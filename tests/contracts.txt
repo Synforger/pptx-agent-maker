@@ -72,6 +72,7 @@ src/pptx_agent_maker/layout   | tests/layout/test_link_routes.py               |
 src/pptx_agent_maker/layout   | tests/layout/test_link_sides.py                | The edges a link is written to leave and enter by, the lines that leave or enter one edge together, and the words on a bent line.
 src/pptx_agent_maker/layout   | tests/layout/test_linked_boxes_diagram.py      | Boxes joined by arrows across rows and columns are a shape diagram; a single row or column of them is not.
 src/pptx_agent_maker/layout   | tests/layout/test_look.py                      | One set of looks for everything shaped like a box: a tone, an icon, a dashed line, a strong edge.
+src/pptx_agent_maker/layout   | tests/layout/test_part_refusals.py            | A part put where it cannot stand is refused with the places it can: a cell beside it, `rows`, a `panel`, a `grid`.
 src/pptx_agent_maker/layout   | tests/layout/test_page.py                      | A declared page cannot place anything outside its frame, and refuses the pages we were told not to make.
 src/pptx_agent_maker/layout   | tests/layout/test_page_look.py                 | Three looks a project picks for its pages: how tall the boxes stand, how a card is painted, how the bands are.
 src/pptx_agent_maker/layout   | tests/layout/test_panel.py                     | A panel: a box in a `compose` cell that holds rows of cells of its own.
