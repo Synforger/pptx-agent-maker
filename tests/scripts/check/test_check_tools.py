@@ -42,7 +42,7 @@ PAGE = """
 kind = "declare"
 type = "chart"
 title = "{title}"
-chart = {{ kind = "column", y = "Count", categories = ["a", "b"], series = [{{ name = "n", values = [1, 2] }}] }}
+chart = {{ kind = "column", x = "Group", y = "Count", categories = ["a", "b"], series = [{{ name = "n", values = [1, 2] }}] }}
 footer = "Source: made up for this test"
 """
 
@@ -52,7 +52,7 @@ CARDS = """
 kind = "declare"
 type = "chart"
 title = "Cards"
-chart = { kind = "column", y = "Count", categories = ["a", "b"], series = [{ name = "n", values = [1, 2] }] }
+chart = { kind = "column", x = "Group", y = "Count", categories = ["a", "b"], series = [{ name = "n", values = [1, 2] }] }
 cards = [{ heading = "One", body = "words", tone = "accent" }]
 footer = "Source: made up for this test"
 """
