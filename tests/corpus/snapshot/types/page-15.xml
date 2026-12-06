@@ -530,9 +530,131 @@
 </a:p>
 </p:txBody>
 </p:sp>
+<p:graphicFrame>
+<p:nvGraphicFramePr>
+<p:cNvPr id="17" name="Table 16"/>
+<p:cNvGraphicFramePr>
+<a:graphicFrameLocks noGrp="1"/>
+</p:cNvGraphicFramePr>
+<p:nvPr/>
+</p:nvGraphicFramePr>
+<p:xfrm>
+<a:off x="8128000" y="1080000"/>
+<a:ext cx="3632000" cy="572400"/>
+</p:xfrm>
+<a:graphic>
+<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">
+<a:tbl>
+<a:tblPr>
+<a:tableStyleId>{2D5ABB26-0587-4C30-8999-92F81FD0307C}</a:tableStyleId>
+</a:tblPr>
+<a:tblGrid>
+<a:gridCol w="1691689"/>
+<a:gridCol w="1940311"/>
+</a:tblGrid>
+<a:tr h="286200">
+<a:tc>
+<a:txBody>
+<a:bodyPr/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1200" b="1">
+<a:solidFill>
+<a:srgbClr val="FFFFFF"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>Part</a:t>
+</a:r>
+</a:p>
+</a:txBody>
+<a:tcPr marT="28800" marB="28800" marL="64800" marR="64800">
+<a:solidFill>
+<a:srgbClr val="1F5FA9"/>
+</a:solidFill>
+</a:tcPr>
+</a:tc>
+<a:tc>
+<a:txBody>
+<a:bodyPr/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1200" b="1">
+<a:solidFill>
+<a:srgbClr val="FFFFFF"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>Is</a:t>
+</a:r>
+</a:p>
+</a:txBody>
+<a:tcPr marT="28800" marB="28800" marL="64800" marR="64800">
+<a:solidFill>
+<a:srgbClr val="1F5FA9"/>
+</a:solidFill>
+</a:tcPr>
+</a:tc>
+</a:tr>
+<a:tr h="286200">
+<a:tc>
+<a:txBody>
+<a:bodyPr/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1200" b="0">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>board</a:t>
+</a:r>
+</a:p>
+</a:txBody>
+<a:tcPr marT="28800" marB="28800" marL="64800" marR="64800">
+<a:solidFill>
+<a:srgbClr val="FFFFFF"/>
+</a:solidFill>
+</a:tcPr>
+</a:tc>
+<a:tc>
+<a:txBody>
+<a:bodyPr/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1200" b="0">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>a table</a:t>
+</a:r>
+</a:p>
+</a:txBody>
+<a:tcPr marT="28800" marB="28800" marL="64800" marR="64800">
+<a:solidFill>
+<a:srgbClr val="FFFFFF"/>
+</a:solidFill>
+</a:tcPr>
+</a:tc>
+</a:tr>
+</a:tbl>
+</a:graphicData>
+</a:graphic>
+</p:graphicFrame>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="17" name="Picture 16"/>
+<p:cNvPr id="18" name="Picture 17"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
@@ -556,7 +678,7 @@
 </p:pic>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="18" name="Picture 17"/>
+<p:cNvPr id="19" name="Picture 18"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
@@ -580,7 +702,7 @@
 </p:pic>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="19" name="Picture 18"/>
+<p:cNvPr id="20" name="Picture 19"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
@@ -604,7 +726,7 @@
 </p:pic>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="20" name="Picture 19"/>
+<p:cNvPr id="21" name="Picture 20"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
@@ -628,7 +750,7 @@
 </p:pic>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="21" name="Picture 20"/>
+<p:cNvPr id="22" name="Picture 21"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
@@ -652,7 +774,7 @@
 </p:pic>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="22" name="Picture 21"/>
+<p:cNvPr id="23" name="Picture 22"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
@@ -676,7 +798,7 @@
 </p:pic>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="23" name="TextBox 22"/>
+<p:cNvPr id="24" name="TextBox 23"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -747,7 +869,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="24" name="Rectangle 23"/>
+<p:cNvPr id="25" name="Rectangle 24"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -779,7 +901,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="25" name="TextBox 24"/>
+<p:cNvPr id="26" name="TextBox 25"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -814,7 +936,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="26" name="TextBox 25"/>
+<p:cNvPr id="27" name="TextBox 26"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -849,7 +971,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="27" name="Rectangle 26"/>
+<p:cNvPr id="28" name="Rectangle 27"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -881,7 +1003,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="28" name="TextBox 27"/>
+<p:cNvPr id="29" name="TextBox 28"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>

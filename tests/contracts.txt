@@ -48,6 +48,7 @@ pyproject.toml                | tests/install/test_install.py                  |
 # --- layout ---
 src/pptx_agent_maker/layout   | tests/layout/test_arrange.py                   | Arrangements a compose cell can hold: a ring, a tree, circles that overlap.
 src/pptx_agent_maker/layout   | tests/layout/test_caption_look.py              | The look of the name under a picture (= `[theme] caption_look`).
+src/pptx_agent_maker/layout   | tests/layout/test_board_cell.py                | A `board` in a compose cell draws its table, like a `table` cell, and refuses the keys a cell does not read.
 src/pptx_agent_maker/layout   | tests/layout/test_card_look.py                 | What a card and a band may be written with: their own sizes, no heading, a tag, a list of bullets.
 src/pptx_agent_maker/layout   | tests/layout/test_card_sizes.py                | The size of a tag, the look of a table a use picks, and the single words of a card standing in the middle of their frame.
 src/pptx_agent_maker/layout   | tests/layout/test_chart.py                     | A chart drawn from its numbers, which a person can still edit.

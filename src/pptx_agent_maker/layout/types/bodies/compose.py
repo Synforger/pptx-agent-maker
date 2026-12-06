@@ -622,6 +622,8 @@ def _tone_of(spec: Spec, cell: dict, part: str, drawn: str, what: str) -> str:
 def _natural(page: Page, spec: Spec, cell: dict, width: int, what: str) -> int | None:
     """How tall a cell is for its own words, or None when it takes whatever room it is given."""
     part = _part(cell, what)
+    if part == "board":
+        return _natural(page, spec, _board_cell(cell, what), width, what)
     theme, s = page.theme, page.theme.spacing
     if part == "card":
         return card_height(page, [_the_card(spec, cell, what)], width, 1)
@@ -687,6 +689,8 @@ def _place(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | None, 
     返す矩形は、矢印 (`links`) が付く箱 (= マスより低く描いた部品は、描いた箱。マスの余りに矢印を付けない)。
     """
     part = _part(cell, what)
+    if part == "board":
+        return _place(page, spec, _board_cell(cell, what), rect, natural, own_row, what, seen, by_panel=by_panel)
     if natural is not None and natural > rect.height and part in ("card", "panel", "text", "points", "voices", "tree", "legend"):
         raise PageFullError(
             f"{what}: this {part} needs {natural} EMU of height and its row has {rect.height} — "
@@ -836,6 +840,19 @@ def _body(page: Page, spec: Spec, name: str, data: dict, rect: Rect, what: str) 
             f"{name}: does not take {', '.join(unknown)} inside a cell (= it reads "
             f"{', '.join(sorted(needs | takes))}; cards, tables and words go in cells of their own)")
     filler(page, Spec(data, spec.asset, spec.aspect, spec.theme), rect)
+
+
+def _board_cell(cell: dict, what: str) -> dict:
+    """The cell a `board` is: its table, laid the way a `table` cell lays it (= the page type draws its table in the band
+    a page keeps for tables, which a cell has no part in, so the type itself draws nothing).
+    """
+    board = cell["board"]
+    if not isinstance(board, dict) or "table" not in board:
+        raise PageTypeError(f"{what}: `board` is a table of that type's own key — `table`")
+    unknown = sorted(board.keys() - {"table"})
+    if unknown:
+        raise PageTypeError(f"{what}: board does not take {', '.join(unknown)} inside a cell (= it reads table)")
+    return {**{key: value for key, value in cell.items() if key != "board"}, "table": board["table"]}
 
 
 def _the_card(spec: Spec, cell: dict, what: str) -> Card:
