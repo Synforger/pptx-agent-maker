@@ -84,13 +84,13 @@ name = "a box on a grid keeps the height of its words and goes up"
 file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
 old = """drawn = _place(page, spec, cell, rect, natural, True, what, seen, by_panel=True)
         if drawn is not None:
-            seen[at] = (seen[at][0], drawn, seen[at][2])
+            seen[at] = _drawn(seen[at], drawn, cell)
 
 
 def _columns_that_fit"""
 new = """drawn = _place(page, spec, cell, rect, natural, False, what, seen, by_panel=True)
         if drawn is not None:
-            seen[at] = (seen[at][0], drawn, seen[at][2])
+            seen[at] = _drawn(seen[at], drawn, cell)
 
 
 def _columns_that_fit"""
@@ -99,12 +99,12 @@ def _columns_that_fit"""
 name = "the backdrops are laid over the boxes"
 file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
 old = """        if drawn is not None:
-            seen[at] = (seen[at][0], drawn, seen[at][2])
+            seen[at] = _drawn(seen[at], drawn, cell)
 
 
 def _columns_that_fit"""
 new = """        if drawn is not None:
-            seen[at] = (seen[at][0], drawn, seen[at][2])
+            seen[at] = _drawn(seen[at], drawn, cell)
     for rect, tone in rects:
         page.backdrop(rect, tone)
 

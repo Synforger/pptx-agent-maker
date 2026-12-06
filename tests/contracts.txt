@@ -48,9 +48,11 @@ pyproject.toml                | tests/install/test_install.py                  |
 # --- layout ---
 src/pptx_agent_maker/layout   | tests/layout/test_arrange.py                   | Arrangements a compose cell can hold: a ring, a tree, circles that overlap.
 src/pptx_agent_maker/layout   | tests/layout/test_caption_look.py              | The look of the name under a picture (= `[theme] caption_look`).
+src/pptx_agent_maker/layout   | tests/layout/test_board_cell.py                | A `board` in a compose cell draws its table, like a `table` cell, and refuses the keys a cell does not read.
 src/pptx_agent_maker/layout   | tests/layout/test_card_look.py                 | What a card and a band may be written with: their own sizes, no heading, a tag, a list of bullets.
 src/pptx_agent_maker/layout   | tests/layout/test_card_sizes.py                | The size of a tag, the look of a table a use picks, and the single words of a card standing in the middle of their frame.
 src/pptx_agent_maker/layout   | tests/layout/test_chart.py                     | A chart drawn from its numbers, which a person can still edit.
+src/pptx_agent_maker/layout   | tests/layout/test_chart_legend.py              | A bar, column, line, stacked or waterfall chart's legend comes with a second series, and `legend` turns it off or on.
 src/pptx_agent_maker/layout   | tests/layout/test_chart_axes.py                | The axes of a chart of categories: their names, and where the names of the categories stand below zero.
 src/pptx_agent_maker/layout   | tests/layout/test_compose.py                   | compose: the body written as rows of cells, one part in each.
 src/pptx_agent_maker/layout   | tests/layout/test_compose_gaps.py              | compose: the gap across a row and the gap between rows, cells of no words, rules over a picture, one `weight`.
@@ -66,11 +68,13 @@ src/pptx_agent_maker/layout   | tests/layout/test_heights.py                   |
 src/pptx_agent_maker/layout   | tests/layout/test_kicker_beside.py             | The small words above a title can stand beside it instead: on the title's own line, in the accent colour.
 src/pptx_agent_maker/layout   | tests/layout/test_leading.py                   | A deck or a use may write the height of a line; the layout counts with it and the writer sets it.
 src/pptx_agent_maker/layout   | tests/layout/test_line_breaks.py               | A line break in a name is a line of its own wherever a name is written, not only in a bar.
+src/pptx_agent_maker/layout   | tests/layout/test_link_ends.py                 | An arrow ends on the box a part is drawn in (a table, a text, a card, a tree, a picture), not on the empty rest of its cell.
 src/pptx_agent_maker/layout   | tests/layout/test_link_lines.py                | A line of a page written into the file: straight, bent at right angles, or hopping over the lines it crosses.
 src/pptx_agent_maker/layout   | tests/layout/test_link_routes.py               | The way an arrow runs between two cells that do not face each other: round the cells, through the gaps between them.
 src/pptx_agent_maker/layout   | tests/layout/test_link_sides.py                | The edges a link is written to leave and enter by, the lines that leave or enter one edge together, and the words on a bent line.
 src/pptx_agent_maker/layout   | tests/layout/test_linked_boxes_diagram.py      | Boxes joined by arrows across rows and columns are a shape diagram; a single row or column of them is not.
 src/pptx_agent_maker/layout   | tests/layout/test_look.py                      | One set of looks for everything shaped like a box: a tone, an icon, a dashed line, a strong edge.
+src/pptx_agent_maker/layout   | tests/layout/test_part_refusals.py            | A part put where it cannot stand is refused with the places it can: a cell beside it, `rows`, a `panel`, a `grid`.
 src/pptx_agent_maker/layout   | tests/layout/test_page.py                      | A declared page cannot place anything outside its frame, and refuses the pages we were told not to make.
 src/pptx_agent_maker/layout   | tests/layout/test_page_look.py                 | Three looks a project picks for its pages: how tall the boxes stand, how a card is painted, how the bands are.
 src/pptx_agent_maker/layout   | tests/layout/test_panel.py                     | A panel: a box in a `compose` cell that holds rows of cells of its own.

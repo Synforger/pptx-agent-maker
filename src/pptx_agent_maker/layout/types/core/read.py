@@ -111,7 +111,8 @@ def read_cell(value, what: str) -> str:
     raise PageTypeError(
         f"{what} is {value!r} — a cell is its words, one mark ({{ harvey = 0 to {len(HARVEY) - 1} }} or "
         f"{{ mark = {' | '.join(repr(name) for name in MARKS)} }}), or its words on a ground as deep as "
-        f"its value ({{ text = …, shade = 0 to {Palette.SHADES} }})")
+        f"its value ({{ text = …, shade = 0 to {Palette.SHADES} }}). A chart or a picture does not stand in a table cell: "
+        "for a table of small charts, lay a `grid` of `text` cells and `bare` charts")
 
 
 def read_band(item: dict, what: str) -> Band:
@@ -387,6 +388,9 @@ ICON_FORMATS = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff")
 #: カードの表に書けるキー (= 見出しと本文、見た目の 4 つ、札と字の寄せ)。箱の形をした物のうち、これを読むのは
 #: カードと流れ図・道のりのノード (= 同じ箱) だけで、棒と矢羽根は `LOOK_KEYS` だけを読む
 CARD_KEYS = ("heading", "body", *LOOK_KEYS, "tag", "align")
+#: 箱 (= カード・流れ図と道のりのノード・輪と木の箱) が言葉しか持たない時に、グラフや表や絵を置ける所を言う文
+BOX_HINT = (" A box holds words and an icon, nothing else: a chart, a table or a picture goes in a cell beside it, "
+            "or in a `panel` (= a box that holds any part), which `links` join like any box.")
 
 
 def _body(value, what: str) -> tuple[str, bool]:
@@ -421,7 +425,7 @@ def read_card(spec: Spec, item, what: str) -> Card:
     書くと「•」の行、`align = "center"` で中央寄せ、`tag = true` で札 (= 見出しだけを 1 行で置く)。
     """
     if isinstance(item, dict):
-        only_keys(item, set(CARD_KEYS), what)
+        only_keys(item, set(CARD_KEYS), what, BOX_HINT)
         heading = str(item.get("heading", ""))
         body, bullets = _body(item.get("body", ""), what)
         align = item.get("align", "left")

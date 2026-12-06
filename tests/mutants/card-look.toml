@@ -265,8 +265,8 @@ new = 'tag = bool(item.get("tag", False))'
 [[mutant]]
 name = "the new keys of a card are refused"
 file = "src/pptx_agent_maker/layout/types/core/read.py"
-old = "only_keys(item, set(CARD_KEYS), what)"
-new = 'only_keys(item, {"heading", "body", *LOOK_KEYS}, what)'
+old = "only_keys(item, set(CARD_KEYS), what, BOX_HINT)"
+new = 'only_keys(item, {"heading", "body", *LOOK_KEYS}, what, BOX_HINT)'
 
 # -- stacking cards (layout/types/core/stack.py) ---------------------------------
 

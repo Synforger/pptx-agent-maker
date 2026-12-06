@@ -26,6 +26,8 @@ from . import arrange
 #: 余った高さを棒へ配る上限 (= 棒 1 段の高さに対する比)。頁の下に空きを残さないために配るが、
 #: 配り切ると 3 本しか無い線表が頁いっぱいの帯になる (= カードに頁の高さを配らないのと同じ理由)
 ROOMY = 1.5
+#: 棒に知らないキーを書いた時に、棒が言葉と絵のアイコンしか持たないことと、グラフや表を置ける所を言う文
+BAR_HINT = " A bar holds words and an icon: a chart or a table goes in a cell beside the timeline in a `compose` page."
 
 
 def _written_lines(text: str) -> int:
@@ -331,7 +333,7 @@ def _read(spec: Spec) -> _Plan:
         bars, marks = [], []
         for number, bar in enumerate(lane.get("bars") or [], start=1):
             what = f"lane {index}, bar {number}"
-            only_keys(bar, {"from", "to", "text", "spans", "id", *LOOK_KEYS}, f"timeline: {what}")
+            only_keys(bar, {"from", "to", "text", "spans", "id", *LOOK_KEYS}, f"timeline: {what}", BAR_HINT)
             start, end = _stretch(bar, count, what)
             reach = _reach(bar, len(lanes) - index + 1, what)
             # 地を書かなかった棒は空のまま持つ (= レーンの色。置くときに決まる)

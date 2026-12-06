@@ -108,8 +108,8 @@ new = "ALL = (long_title, unsourced, section_agenda, untoned_cards)"
 [[mutant]]
 name = "a chart of categories reads the names of its axes and drops them"
 file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "highlight_tone=_highlight_tone(spec, written, highlight, what), titles=titles)"
-new = "highlight_tone=_highlight_tone(spec, written, highlight, what))"
+old = "highlight_tone=_highlight_tone(spec, written, highlight, what), titles=titles, legend=legend)"
+new = "highlight_tone=_highlight_tone(spec, written, highlight, what), legend=legend)"
 
 
 # -- a log value axis on bars and columns (layout/types/bodies/chart.py, write/pptx.py) --------
