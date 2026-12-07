@@ -16,6 +16,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+import pytest
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -30,6 +31,9 @@ from pptx_agent_maker.compare import bake  # noqa: E402
 
 #: 試験の絵の細かさ (= 実際は 200。動いた頁が分かれば足りるので粗く焼いて速くする)
 TEST_DPI = 40
+#: 資料 2 つを LibreOffice で焼いて比べる 1 本の上限 (秒)。単独で 4.5〜9.2 秒かかるので、全体の上限 12 秒
+#: (= `pyproject.toml`) では、同じ機械で別の試験と並んだ時に止まっていなくても切られる。一番遅い 9.2 秒の 3 倍
+COMPARE_LIMIT = 28
 
 COLOURS = [RGBColor(0xC0, 0x30, 0x30), RGBColor(0x30, 0x90, 0x40), RGBColor(0x30, 0x40, 0xC0)]
 
@@ -85,12 +89,14 @@ class ComparingRealDecks(unittest.TestCase):
             code = main(list(argv))
         return code, out.getvalue(), err.getvalue()
 
+    @pytest.mark.timeout(COMPARE_LIMIT)
     def test_the_same_deck_twice_has_no_differing_pixel_on_any_page_and_the_command_ends_with_0(self) -> None:
         code, said, _ = self._run("compare", str(self.before), str(self.before))
         self.assertEqual(code, 0, said)
         self.assertEqual(said.splitlines(), [f"page {number}: 0 px differ (0.0000%)" for number in (1, 2, 3)]
                          + ["changed 0 of 3 pages"])
 
+    @pytest.mark.timeout(COMPARE_LIMIT)
     def test_only_the_page_that_was_changed_has_differing_pixels_and_the_command_ends_with_1(self) -> None:
         code, said, _ = self._run("compare", str(self.before), str(self.after))
         self.assertEqual(code, 1, said)
@@ -100,6 +106,7 @@ class ComparingRealDecks(unittest.TestCase):
         self.assertEqual(lines[2], "page 3: 0 px differ (0.0000%)")
         self.assertEqual(lines[-1], "changed 1 of 3 pages")
 
+    @pytest.mark.timeout(COMPARE_LIMIT)
     def test_words_in_a_typeface_this_machine_lacks_differ_only_on_the_page_that_was_changed(self) -> None:
         code, said, _ = self._run("compare", str(self.worded_before), str(self.worded_after))
         self.assertEqual(code, 1, said)
