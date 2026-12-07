@@ -55,6 +55,9 @@ WORDS_ONLY = {
     "a road alone in a compose": lambda: composed({"roadmap": {"stages": ROAD}}),
 }
 
+#: the shares of one whole (= a pie, or a donut with the same numbers)
+SHARES = {"kind": "pie", "categories": ["A", "B"], "series": [{"name": "share", "values": [3, 1]}]}
+
 #: pages that carry a figure, or that are the agenda
 SHOWN = {
     "the agenda": lambda: page("agenda", buckets=[["One", ["a"]], ["Two", ["b"]]], highlight=1),
@@ -66,6 +69,11 @@ SHOWN = {
     "a flow beside a picture": lambda: composed({"flow": {"stages": STAGES}}, {"figure": PICTURE}),
     "a flow beside a chart": lambda: composed({"flow": {"stages": STAGES}}, {"chart": CHART}),
     "cards beside a chart": lambda: composed({"card": ["Goal", "one"]}, {"chart": CHART}),
+    "cards beside a pie": lambda: composed({"card": ["Goal", "one"]}, {"chart": SHARES}),
+    "cards beside a donut": lambda: composed({"card": ["Goal", "one"]}, {"chart": {**SHARES, "kind": "donut"}}),
+    "cards beside an area": lambda: composed({"card": ["Goal", "one"]}, {"chart": {**CHART, "kind": "area"}}),
+    "cards beside stacked areas": lambda: composed({"card": ["Goal", "one"]},
+                                                   {"chart": {**CHART, "kind": "stacked_area"}}),
     "a picture with cards added": lambda: page("figure", figure=PICTURE, cards=CARDS),
     "cards with a picture of their own": lambda: page("cards", cards=CARDS, figure=PICTURE),
     "a chart with a table added": lambda: page("chart", chart=CHART, table=TABLE),

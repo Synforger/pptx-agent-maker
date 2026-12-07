@@ -371,3 +371,91 @@ unit = " ms"
 x = "Time (ms)"
 categories = ["Parse", "Layout", "Write", "Check"]
 series = [{ name = "Time", values = [1, 2, 6, 30] }]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "Columns and a line: the count of each month on the left axis, its rate on the right"
+footer = "made up for the corpus"
+why = "two amounts of the same months on one chart: columns on the left value axis, a line on the second axis with a unit of its own"
+[pages.chart]
+kind = "column"
+x = "Month"
+y = "Orders (count)"
+y2 = "Return rate (%)"
+categories = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+series = [
+  { name = "Orders", values = [120, 150, 135, 180, 210, 190] },
+  { name = "Return rate", values = [4.5, 3.8, 5.2, 3.1, 2.6, 2.9], kind = "line", on = "y2", unit = "%" },
+]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "Two lines on two axes: the users of each quarter on the left, the money each brings on the right"
+footer = "made up for the corpus"
+why = "a second value axis on a line chart: two lines of different sizes, each read on an axis of its own"
+[pages.chart]
+kind = "line"
+x = "Quarter"
+y = "Users (k)"
+y2 = "Revenue per user ($)"
+categories = ["Q1", "Q2", "Q3", "Q4"]
+series = [
+  { name = "Users", values = [42, 55, 61, 78] },
+  { name = "Revenue per user", values = [9.8, 9.1, 10.4, 11.2], on = "y2" },
+]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A pie: one share of the whole stands out, the rest are greys"
+footer = "made up for the corpus"
+why = "the shares of one whole: names and percentages beside the slices, no legend, the highlighted slice in the accent"
+[pages.chart]
+kind = "pie"
+categories = ["Direct", "Search", "Referral", "Social", "Other"]
+series = [{ name = "Visits", values = [42, 27, 15, 10, 6] }]
+highlight = "Search"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A donut: the first slice leads when no slice is named"
+footer = "made up for the corpus"
+why = "a donut with no highlight: the first slice in the accent, the rest greys, the names and shares on the ring"
+[pages.chart]
+kind = "donut"
+categories = ["Hardware", "Software", "Services"]
+series = [{ name = "Sales", values = [55, 30, 15] }]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "An area: how much was kept each month"
+footer = "made up for the corpus"
+why = "an area chart written the way a line is, one series, the numbers on the points"
+[pages.chart]
+kind = "area"
+x = "Month"
+y = "Stock (t)"
+categories = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+series = [{ name = "Stock", values = [32, 40, 38, 51, 47, 58] }]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "Stacked areas: what each region adds to the whole"
+footer = "made up for the corpus"
+why = "areas stacked, each in its colour, the numbers inside the bands"
+[pages.chart]
+kind = "stacked_area"
+x = "Year"
+y = "Sales (M$)"
+categories = ["2021", "2022", "2023", "2024", "2025"]
+labels = false
+series = [
+  { name = "North", values = [20, 24, 27, 31, 35] },
+  { name = "South", values = [12, 15, 15, 18, 22] },
+  { name = "West", values = [6, 8, 11, 12, 15] },
+]

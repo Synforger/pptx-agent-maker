@@ -18,7 +18,7 @@ from ...core.registry import PageTypeError
 from .plan import Plan
 
 #: 系列が読むキー
-SERIES_KEYS = ("name", "values", "tone", "points")
+SERIES_KEYS = ("name", "values", "tone", "points", "kind", "on", "unit")
 
 #: `highlight` も `tone` も書かない系列の色の役、書いた順 (= 最初の系列が主役で、続きは灰の濃淡)。
 #: 見分けられる灰はこの 2 つまでなので、4 つめからの系列は自分で `tone` を書く
@@ -80,6 +80,24 @@ def read_written(spec: Spec, written: dict, what: str):
         series.append((name, tuple(read_number(value, f"{where} ({name}), value {index}")
                                    for index, value in enumerate(values, start=1)), tone))
     return categories, series
+
+
+def read_unit(written: dict, what: str, fallback: str = "") -> str:
+    """The few characters written after each number (= `unit`), or `fallback` when none is written."""
+    unit = written.get("unit", fallback)
+    if not isinstance(unit, str) or '"' in unit:
+        raise PageTypeError(f"{what}: `unit` is a few characters written after each number "
+                            f"(= with no double quote), not {unit!r}")
+    return unit
+
+
+def read_units(written: dict, unit: str, what: str) -> tuple[str, ...]:
+    """Each series' unit (= its own `unit`, or the chart's), or empty when no series writes one."""
+    listed = written.get("series") if isinstance(written.get("series"), list) else []
+    if not any(isinstance(item, dict) and "unit" in item for item in listed):
+        return ()
+    return tuple(read_unit(item, f"{what}: series {number} ({item.get('name', '')})", unit)
+                 for number, item in enumerate(listed, start=1))
 
 
 def read_file(spec: Spec, name, what: str):
@@ -153,11 +171,18 @@ def decimal_places(values) -> int:
     return max((max(-Decimal(str(value)).normalize().as_tuple().exponent, 0) for value in values), default=0)
 
 
-def value_format(plan: Plan, sign: str = "") -> str:
-    """How a value is printed beside its bar: thousands apart, the places written, then the unit."""
-    places = decimal_places(value for _name, values, _tone in plan.series for value in values)
+def value_format(plan: Plan, sign: str = "", *, index: int | None = None) -> str:
+    """How a value of the series `index` is printed beside its bar: thousands apart, the places written, then the unit.
+
+    桁は同じ値の軸の系列で揃える (= 2 本の値の軸を持つグラフは、件数と率で小数の桁が違う)。単位はその系列の物。
+    `index` を言わなければ、全部の系列の桁とグラフの単位。
+    """
+    second = plan.on_y2[index] if plan.on_y2 and index is not None else False
+    places = decimal_places(value for number, (_name, values, _tone) in enumerate(plan.series)
+                            if (plan.on_y2[number] if plan.on_y2 else False) == second for value in values)
     number = "#,##0" + ("." + "0" * places if places else "")
-    unit = f'"{plan.unit}"' if plan.unit else ""
+    said = plan.unit_of(index)
+    unit = f'"{said}"' if said else ""
     # 符号を自分で書く書式は、正と負の両方に同じ符号を言う (= 棒の向きではなく、増えたか減ったかを書く)
     return f"{sign}{number}{unit};{sign}{number}{unit}" if sign else f"{number}{unit}"
 

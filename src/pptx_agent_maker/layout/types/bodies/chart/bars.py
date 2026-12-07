@@ -1,6 +1,7 @@
-"""Bars, columns, lines, stacked columns and waterfalls: what the manifest wrote, read; and the series, drawn.
+"""Bars, columns, lines, areas, stacked areas, stacked columns and waterfalls: what the manifest wrote, read; and the series, drawn.
 
-Called by `place_chart` for every kind but `scatter` and `strip`.
+Called by `place_chart` for every kind but `scatter` and `strip` (= a pie and a donut are read here too, and drawn by
+`slices`).
 """
 
 from __future__ import annotations
@@ -14,20 +15,25 @@ from ....parts.page import Page, PageFullError
 from ....parts.scales import Measured, Value
 from ...core.read import Spec, only_keys
 from ...core.registry import PageTypeError
-from .numbers import (highlight_tone, plain_number, read_file, read_scale, read_written,
+from .combined import read_combined
+from .numbers import (highlight_tone, plain_number, read_file, read_scale, read_unit, read_units, read_written,
                       series_colour, standing_colour, value_format)
 from .plan import Plan
 from .pointing import read_callouts, read_notes
+from .slices import SLICED, read_slices
 
-#: グラフの種類。`bar` は横棒、`column` は縦棒、`stacked` は積み上げた縦棒、`waterfall` は滝グラフ、
-#: `scatter` は点 (= 2 つの量の関係)、`strip` は行ごとの点の列 (= 1 件 1 点を、対数の軸に並べる)
-KINDS = ("bar", "column", "line", "stacked", "waterfall", "scatter", "strip")
+#: グラフの種類。`bar` は横棒、`column` は縦棒、`line` は折れ線、`area` は面、`stacked_area` は積んだ面、
+#: `stacked` は積み上げた縦棒、`waterfall` は滝グラフ、`pie` と `donut` は内訳の割合、`scatter` は点
+#: (= 2 つの量の関係)、`strip` は行ごとの点の列 (= 1 件 1 点を、対数の軸に並べる)
+KINDS = ("bar", "column", "line", "area", "stacked_area", "stacked", "waterfall", "pie", "donut", "scatter", "strip")
 #: 知らないキーを書いた時に、グラフが絵や文を持たないことと、それを置ける所を言う文
 CHART_HINT = (" A chart draws its numbers and its `callouts` and holds nothing else: a card, a picture or words go in "
-              "cells beside it, or in a `panel` that holds the chart with them.")
+              "cells beside it, or in a `panel` that holds the chart with them. Areas stacked are "
+              "`kind = \"stacked_area\"`; a line goes on the second value axis with `on = \"y2\"` on its series, "
+              "and `y2` names that axis.")
 #: グラフが読むキー
 KEYS = ("kind", "categories", "series", "data", "highlight", "highlight_tone", "unit", "labels", "totals", "callouts", "x", "y",
-        "scale", "bare", "notes", "axis", "ticks", "legend")
+        "scale", "bare", "notes", "axis", "ticks", "legend", "y2")
 #: 数字も値の軸も持たない小さな棒 (= `bare`) が書ける種類
 BARE = ("bar", "column")
 #: `bare` と一緒に書けないキー (= 数字と値の軸に付くもの、どちらも `bare` は出さない)
@@ -39,6 +45,9 @@ def read_plan(spec: Spec, written, what: str) -> Plan:
     kind = written.get("kind")
     if kind not in KINDS:
         raise PageTypeError(f"{what}: `kind` is one of {', '.join(KINDS)}, not {kind!r}")
+    if kind in SLICED:
+        read_slices(written, kind, what)
+    series_kinds, on_y2, y2_title = read_combined(written, kind, what)
     titles = tuple(_axis_name(written, axis, what) for axis in ("x", "y"))
     if "data" in written:
         if "categories" in written or "series" in written:
@@ -56,10 +65,7 @@ def read_plan(spec: Spec, written, what: str) -> Plan:
     highlight = written.get("highlight", "")
     if not isinstance(highlight, str):
         raise PageTypeError(f"{what}: `highlight` is the name of one series or one category, not {highlight!r}")
-    unit = written.get("unit", "")
-    if not isinstance(unit, str) or '"' in unit:
-        raise PageTypeError(f"{what}: `unit` is a few characters written after each number "
-                            f"(= with no double quote), not {unit!r}")
+    unit = read_unit(written, what)
     labels = written.get("labels", True)
     if not isinstance(labels, bool):
         raise PageTypeError(f"{what}: `labels` is true or false, not {labels!r}")
@@ -77,7 +83,9 @@ def read_plan(spec: Spec, written, what: str) -> Plan:
     notes = read_notes(written.get("notes"), kind, categories, what)
     plan = Plan(kind, tuple(categories), tuple(series), highlight, unit, labels and not bare,
                 tuple(str(name) for name in totals), callouts, bare=bare, notes=notes,
-                highlight_tone=highlight_tone(spec, written, highlight, what), titles=titles, legend=legend)
+                highlight_tone=highlight_tone(spec, written, highlight, what), titles=titles, legend=legend,
+                series_kinds=series_kinds, on_y2=on_y2, y2_title=y2_title,
+                units=read_units(written, unit, what))
     measured = Measured(plan.categories, tuple(names),
                         tuple(Value(index, number, value) for number, (_name, numbers, _tone) in enumerate(series)
                               for index, value in enumerate(numbers)),
@@ -139,19 +147,21 @@ def plain(page: Page, plan: Plan, what: str) -> tuple[tuple[Series, ...], bool]:
         one_series = plan.highlight if in_series else None
         one_category = plan.categories.index(plan.highlight) if in_categories else None
 
-    number_format = value_format(plan) if plan.labels else ""
     drawn = []
     for index, (name, values, tone) in enumerate(plan.series):
         colour, edge = series_colour(page, index, name, tone,
                                       (name == one_series) if plan.highlight else None, what, plan.highlight_tone)
-        stacked = plan.kind == "stacked"
+        stacked = plan.kind in ("stacked", "stacked_area")
+        second = plan.on_y2[index] if plan.on_y2 else False
+        number_format = value_format(plan, index=index) if plan.labels else ""
         drawn.append(Series(
             name, values, colour,
             points=((one_category, standing_colour(page, plan.highlight_tone)),) if one_category is not None else (),
             number_format=number_format,
             # 段の中に置く数字は、その段の地の上で読める方の色。段の境は紙の色の細い線で切る
-            label_colour=palette.words_on(colour, page.theme.type.body) if stacked else "",
-            outline=edge or (palette.paper if stacked else "")))
+            label_colour=palette.words_on(colour, page.theme.type.body) if plan.kind == "stacked" else "",
+            outline=edge or (palette.paper if stacked else ""),
+            kind=plan.series_kinds[index] if plan.series_kinds else "", y2=second))
     return tuple(drawn), len(drawn) > 1
 
 
@@ -198,7 +208,7 @@ def waterfall(page: Page, plan: Plan, what: str) -> tuple[tuple[Series, ...], bo
         up.append(tall if value >= 0 else None), down.append(tall if value < 0 else None), total.append(None)
 
     def labelled(sign: str, colour: str) -> dict:
-        return {"number_format": value_format(plan, sign) if plan.labels else "",
+        return {"number_format": value_format(plan, sign, index=0) if plan.labels else "",
                 "label_colour": palette.words_on(colour, page.theme.type.body)}
 
     return (
@@ -227,7 +237,7 @@ def readable(page: Page, plan: Plan, rect: Rect, legend: bool, what: str) -> Non
             raise PageFullError(f"{what}: each of the {len(plan.categories)} bars has {max(slot, 0) / pt(1):.0f} pt, "
                                 f"and its name needs {line / pt(1):.0f} — more room, or fewer bars")
         return
-    if plan.labels and plan.kind in ("column", "line"):
+    if plan.labels and plan.kind in ("column", "line", "area", "stacked_area"):
         plot = rect.height - max(pad, line // 2) - (line + s.gap_s) - below
         if plot <= 0 or (line + s.bar_pad_y) * 2 >= plot:
             raise PageFullError(f"{what}: the numbers on the bars would take half the plot — more room, or "

@@ -54,6 +54,8 @@ src/pptx_agent_maker/layout   | tests/layout/test_card_sizes.py                |
 src/pptx_agent_maker/layout   | tests/layout/test_chart.py                     | A chart drawn from its numbers, which a person can still edit.
 src/pptx_agent_maker/layout   | tests/layout/test_chart_legend.py              | A bar, column, line, stacked or waterfall chart's legend comes with a second series, and `legend` turns it off or on.
 src/pptx_agent_maker/layout   | tests/layout/test_chart_axes.py                | The axes of a chart of categories: their names, and where the names of the categories stand below zero.
+src/pptx_agent_maker/layout   | tests/layout/test_chart_combined.py            | Columns and a line on two value axes: each amount has a named axis, and the file holds both groups on one table of numbers.
+src/pptx_agent_maker/layout   | tests/layout/test_chart_shares.py              | A pie, a donut and areas: at most six slices of one whole, one slice in the accent, and no label position PowerPoint would repair.
 src/pptx_agent_maker/layout   | tests/layout/test_compose.py                   | compose: the body written as rows of cells, one part in each.
 src/pptx_agent_maker/layout   | tests/layout/test_compose_gaps.py              | compose: the gap across a row and the gap between rows, cells of no words, rules over a picture, one `weight`.
 src/pptx_agent_maker/layout   | tests/layout/test_corpus.py                    | The corpus has to use everything a page can be written with.

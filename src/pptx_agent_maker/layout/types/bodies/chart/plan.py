@@ -33,6 +33,23 @@ class Plan:
     titles: tuple[str, str] = ("", "")
     #: 凡例を出すか (= `legend`。書かなければ None で、系列が 2 つ以上の時だけ出す)
     legend: bool | None = None
+    #: 系列ごとの描き方 (= `column` か `line`。書かない系列は空で、グラフの描き方)。どの系列も書かなければ空
+    series_kinds: tuple[str, ...] = ()
+    #: 系列ごとに、右の第 2 の値の軸に載せるか (= `y2 = true`)。どの系列も載せなければ空
+    on_y2: tuple[bool, ...] = ()
+    #: 第 2 の値の軸の名前 (= グラフの `y2`、単位も含む)。軸が無ければ空
+    y2_title: str = ""
+    #: 系列ごとの単位 (= 系列の `unit`、書かなければグラフの `unit`)。どの系列も書かなければ空
+    units: tuple[str, ...] = ()
+
+    def unit_of(self, index: int | None) -> str:
+        """The unit printed after the numbers of one series (= its own, or the chart's); the chart's when None."""
+        return self.units[index] if self.units and index is not None else self.unit
+
+    @property
+    def combined(self) -> bool:
+        """Whether the series are drawn in two ways or on two value axes (= bars and a line, or a second axis)."""
+        return bool(self.series_kinds or self.on_y2)
 
     @property
     def axis(self) -> bool:

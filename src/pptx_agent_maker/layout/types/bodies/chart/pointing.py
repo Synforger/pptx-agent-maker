@@ -24,12 +24,17 @@ WHOLE = ("stacked", "waterfall")
 #: 項目どうしの間 (= 棒 1 本の幅に対する百分率)。PowerPoint の既定と同じ値を、注記を持つグラフには
 #: 書き出す ― 棒の位置を計算するのに、書いていない既定には頼らない
 GAP = 150
+#: 注記を指す点を持たない種類 (= 面は点の印を描かない)
+AREAS = ("area", "stacked_area")
 
 
 def read_callouts(listed, kind: str, categories: list[str], names: list[str], what: str):
     """The callouts as written: each names a category, the series when there are several, and its words."""
     if listed is None:
         return ()
+    if kind in AREAS:
+        raise PageTypeError(f"{what}: `callouts` point at a bar or a point, and an area has neither — "
+                            "say it in the words beside the chart, or draw it as a line")
     if not isinstance(listed, list) or not listed:
         raise PageTypeError(f"{what}: `callouts` is a list of {{ at = …, text = … }}, at least one")
     found = []
@@ -71,10 +76,10 @@ def read_notes(listed, kind: str, categories: list[str], what: str) -> tuple[str
     return tuple(note.strip() for note in listed)
 
 
-def _printed(plan: Plan, value: float) -> str:
-    """A value as it is printed beside its bar (= the same places and unit as `value_format`)."""
+def _printed(plan: Plan, value: float, index: int) -> str:
+    """A value of the series `index` as it is printed beside its bar (= the same places and unit as `value_format`)."""
     places = decimal_places(value for _name, values, _tone in plan.series for value in values)
-    return f"{value:,.{places}f}{plan.unit}"
+    return f"{value:,.{places}f}{plan.unit_of(index)}"
 
 
 def _tops(plan: Plan) -> list[list[tuple[float, float]]]:
@@ -155,7 +160,8 @@ def place_pointed(page: Page, plan: Plan, rect: Rect, legend: bool, what: str):
 
     # 3. 値の軸の端 ― 棒の外に付く数字のぶんを、いちばん遠い棒の先に空ける
     reach = (right - left) if across else (bottom - top)
-    room = (max(theme.width(_printed(plan, value)) for _n, values, _t in plan.series for value in values)
+    room = (max(theme.width(_printed(plan, value, index)) for index, (_n, values, _t) in enumerate(plan.series)
+                   for value in values)
             + s.gap_s if across else line + s.bar_pad_y) if outside else 0
     share = room / reach
     if share >= 0.5:
@@ -193,7 +199,7 @@ def place_pointed(page: Page, plan: Plan, rect: Rect, legend: bool, what: str):
         if across:
             x = inner.left + toward(tip, inner.width)
             y = inner.top + along(category, series, inner.height)
-            clear = (theme.width(_printed(plan, plan.series[series][1][category])) + s.gap_s if outside
+            clear = (theme.width(_printed(plan, plan.series[series][1][category], series)) + s.gap_s if outside
                      else 0) + s.bar_pad_y
             words = Rect(frame.right + s.gap_s, round(y - line / 2), width, line)
             start, end = round(x + clear), words.left - s.bar_pad_y

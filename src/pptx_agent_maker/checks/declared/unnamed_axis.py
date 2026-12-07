@@ -5,7 +5,8 @@
 何の並びかが読めない (= 「クラス」「月」)。
 
 見るのは宣言で組む頁の、項目を持つグラフ (= 頁の直下でも、`compose` のマスの中でも)。点のグラフは 2 つの軸の
-名前が無ければ組めない (= 型が止める)。点の列と、数字も軸も出さない小さな棒 (= `bare`) は軸を持たない。
+名前が無ければ組めない (= 型が止める)。第 2 の値の軸の名前 (= `y2`) も、無ければ型が止める。点の列と、円と
+ドーナツと、数字も軸も出さない小さな棒 (= `bare`) は軸を持たない。
 """
 
 from __future__ import annotations
@@ -15,7 +16,8 @@ from ..finding import Finding
 NAME = "unnamed_axis"
 
 #: 軸の名前を書けるグラフの種類と、(値の軸の名前を書くキー, 項目の軸の名前を書くキー)
-AXES = {"bar": ("x", "y"), "column": ("y", "x"), "line": ("y", "x"), "stacked": ("y", "x"), "waterfall": ("y", "x")}
+AXES = {"bar": ("x", "y"), "column": ("y", "x"), "line": ("y", "x"), "area": ("y", "x"), "stacked_area": ("y", "x"),
+        "stacked": ("y", "x"), "waterfall": ("y", "x")}
 
 
 def _unnamed(written) -> list[tuple[str, list[str]]]:
