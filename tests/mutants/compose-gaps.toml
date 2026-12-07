@@ -8,14 +8,14 @@ tests = ["tests/layout/test_compose_gaps.py", "tests/layout/test_compose.py", "t
 [[mutant]]
 name = "the rows of a page are set apart by the gap across a row"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "    gap = page.theme.spacing.gap_y\n    laid = _measure(page, spec, rows, area.width, where)"
-new = "    gap = page.theme.spacing.gap_x\n    laid = _measure(page, spec, rows, area.width, where)"
+old = "    gap = page.theme.spacing.gap_y\n    laid = _measure(page, spec, rows, area.width, where, fitting=fitting)"
+new = "    gap = page.theme.spacing.gap_x\n    laid = _measure(page, spec, rows, area.width, where, fitting=fitting)"
 
 [[mutant]]
 name = "the rows of a page are set apart by the gap between boxes, not by the gap down"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "    gap = page.theme.spacing.gap_y\n    laid = _measure(page, spec, rows, area.width, where)"
-new = "    gap = page.theme.spacing.gap_m\n    laid = _measure(page, spec, rows, area.width, where)"
+old = "    gap = page.theme.spacing.gap_y\n    laid = _measure(page, spec, rows, area.width, where, fitting=fitting)"
+new = "    gap = page.theme.spacing.gap_m\n    laid = _measure(page, spec, rows, area.width, where, fitting=fitting)"
 
 [[mutant]]
 name = "the cells of a row are set apart by the gap down"
@@ -122,8 +122,8 @@ new = "weights = [1.0 for index, cell in enumerate(cells, start=1)]"
 [[mutant]]
 name = "the rows share the rest equally whatever they weigh"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "read_weight(row, what),"
-new = "1.0,"
+old = "        weight = read_weight(row, what)\n"
+new = "        weight = 1.0\n"
 
 [[mutant]]
 name = "the stages of a road are cut equally whatever they weigh"
@@ -338,8 +338,8 @@ new = "frame = rect.inset(left=inset, right=0)"
 [[mutant]]
 name = "the picture keeps the height of the full cell width"
 file = "src/pptx_agent_maker/layout/types/cells/figure.py"
-old = "wanted = round(frame.width / aspect) + ("
-new = "wanted = round(rect.width / aspect) + ("
+old = "block = min(_wanted(page, frame.width, aspect, caption), frame.height)"
+new = "block = min(_wanted(page, rect.width, aspect, caption), frame.height)"
 
 [[mutant]]
 name = "an inset that leaves no picture goes on"

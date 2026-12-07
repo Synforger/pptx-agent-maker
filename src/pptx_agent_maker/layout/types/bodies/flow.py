@@ -1,12 +1,20 @@
-"""Stages left to right, each holding its nodes — or, turned, stages top to bottom."""
+"""Stages left to right, each holding its nodes — or, turned, stages top to bottom.
+
+ノードは字の下に段 (= `rows`。compose の頁と同じ書き方) を持てる。ノードは自分の中身の高さで積まれ、残りの高さを
+配る先が無いので、中の段は `fitting` で数える (= 絵は幅 ÷ 縦横比。`core/rows.py`)。段に入りきらない時は、幅から
+高さを決めた段だけを、その段の残りまで縮める。幅から高さを決められない部品 (= グラフ・輪・重なり・型) は止める。
+ノードの中の `id` も止める (= 流れ図はノードの中のマスへ矢印を引かない)。
+"""
 
 from __future__ import annotations
 
 from ...geometry import Rect
 from ...parts.page import Page, PageFullError
-from ..core.read import Spec, read_card
+from ..core.frame import legend_cells
+from ..core.read import Spec, read_box
 from ..core.registry import PageTypeError, register
-from ..core.stack import aligned_rows, card_height, fill_stacks, place_stack, spread, stage_stacks
+from ..core.rows import Box, fitted_box_height, place_box
+from ..core.stack import aligned_rows, card_height, fill_stacks, place_stack, spread, stage_stacks, stood
 
 #: 流れの向き。`right` は段を左から右 (= 既定)、`down` は段を上から下
 DIRECTIONS = ("right", "down")
@@ -49,7 +57,9 @@ def _flow(page: Page, spec: Spec, area: Rect) -> None:
     # 揃えるので、列の下端は揃いながら、1 つしかない段が 2 つ分の空きを抱えることもない。
     gap = page.theme.spacing.gap_s
     wide = columns[0].width
-    stacks, stack = stage_stacks(page, spec, stages, wide, aligned, "flow")
+    stacks, stack = stage_stacks(page, spec, stages, wide, aligned, "flow",
+                                 read_node=lambda item, where: _node(spec, item, where),
+                                 node_height=lambda node, width: _node_height(page, spec, node, width))
     stage_size = page.theme.type.stage
     head_height = max(page.theme.wrapped_height(str(stage["name"]), wide, stage_size, bold=True)
                       for stage in stages)
@@ -58,6 +68,9 @@ def _flow(page: Page, spec: Spec, area: Rect) -> None:
         (page.theme.wrapped_height(str(stage["settled"]), wide - 2 * page.theme.spacing.text_inset)
          for stage in stages if stage.get("settled")), default=0)
     wanted = head_height + gap + stack + (gap + settled_height if settled_height else 0)
+    if wanted > area.height and not aligned:
+        stacks, stack = _capped(page, spec, stacks, stack, area.height - (wanted - stack), wide)
+        wanted = head_height + gap + stack + (gap + settled_height if settled_height else 0)
     if wanted > area.height:
         raise PageFullError(
             f"this flow needs {wanted} EMU of height and the body has {area.height} — "
@@ -76,7 +89,7 @@ def _flow(page: Page, spec: Spec, area: Rect) -> None:
             # 向きはノードの並びの高さに置く (= 段の名前の横に浮かせない)
             between = columns[index * 2 - 1]
             page.marker(Rect(between.left, body.top, between.width, body.height), "→")
-        place_stack(page, body, column_nodes)
+        place_stack(page, body, column_nodes, place_node=lambda rect, node: _place_node(page, spec, node, rect))
         if stage.get("settled") and settled_height:
             page.note(after.split_top(settled_height)[0], str(stage["settled"]))
 
@@ -107,11 +120,15 @@ def _down(page: Page, spec: Spec, stages: list, area: Rect) -> None:
 
     rows = []
     for number, stage in enumerate(stages, start=1):
-        nodes = [read_card(spec, node, f"flow: stage {number}, node {index}")
+        nodes = [_node(spec, node, f"flow: stage {number}, node {index}")
                  for index, node in enumerate(stage.get("nodes", []), start=1)]
         if not nodes:
             raise PageTypeError(f"flow: stage {stage['name']!r} has no nodes")
-        tall = card_height(page, nodes, nodes_area.width, len(nodes))
+        if any(node.rows for node in nodes):
+            widths = Rect(0, 0, nodes_area.width, 1).columns(len(nodes), s.gap_m)
+            tall = max(_node_height(page, spec, node, column.width) for node, column in zip(nodes, widths))
+        else:
+            tall = card_height(page, [node.card for node in nodes], nodes_area.width, len(nodes))
         settled = str(stage["settled"]) if stage.get("settled") else ""
         under = theme.wrapped_height(settled, nodes_area.width - 2 * s.text_inset) if settled else 0
         rows.append((str(stage["name"]), nodes, tall, settled, under))
@@ -137,8 +154,71 @@ def _down(page: Page, spec: Spec, stages: list, area: Rect) -> None:
         # ⚠ 段の名前は折り返さない 1 行の名前として置く。列の幅は字の幅ちょうどなので、折り返す枠に
         # 入れると、焼いた絵で 1 文字ずつ縦に折れた
         page.label(Rect(names.left, top, names.width, tall), name, size=theme.type.stage, bold=True)
-        page.boxes(Rect(nodes_area.left, top, nodes_area.width, tall), nodes)
+        across = Rect(nodes_area.left, top, nodes_area.width, tall)
+        if any(node.rows for node in nodes):
+            for node, column in zip(nodes, across.columns(len(nodes), s.gap_m)):
+                _place_node(page, spec, node, column)
+        else:
+            page.boxes(across, [node.card for node in nodes])
         top += tall
         if under:
             page.note(Rect(nodes_area.left, top + gap, nodes_area.width, under), settled)
             top += gap + under
+
+
+def _node(spec: Spec, item, where: str) -> Box:
+    """One node of a flow: its words, and the rows it holds under them (= [] for none).
+
+    ⚠ **ノードの中に凡例のマスを置かない。**頁の凡例の数え方は型の中まで歩かないので、頁の下にも同じ凡例が出て
+    2 度並ぶ。
+    """
+    card, rows = read_box(spec, item, where, holds_rows=True)
+    if rows and legend_cells(Spec({"rows": rows}, spec.asset, spec.aspect, spec.theme)):
+        raise PageTypeError(f"{where}: a legend cell inside a node would list the grounds a second time, under the page "
+                            "too — the legend stands under the page, or in a cell of a compose page")
+    return Box(card, rows, where)
+
+
+def _node_height(page: Page, spec: Spec, node: Box, width: int) -> int:
+    """How tall a node stands at `width`: its words, and its rows counted by what they fit (= never the rest)."""
+    return fitted_box_height(page, spec, node, width)
+
+
+def _capped(page: Page, spec: Spec, stacks: list, stack: int, room: int, wide: int) -> tuple[list, int]:
+    """The stacks of a flow that runs right with each stage taller than `room` brought down to it, as far as they can be.
+
+    縮めるのは、幅から高さを決めた段 (= 中の絵) だけで、縮められる分 (= 箱の高さと、その段に 0 を配った時の高さの差) に
+    比例して分ける。縮めきっても入らない段は、そのまま残す (= 呼ぶ側が止める)。
+    """
+    gap = page.theme.spacing.gap_s
+    capped = []
+    for column in stacks:
+        over = stood([tall for _node, tall in column], gap) - room
+        gives = [tall - _least(page, spec, node, wide) for node, tall in column]
+        if over <= 0 or sum(gives) < over:
+            capped.append(column)
+            continue
+        cuts = [over * give // sum(gives) for give in gives]
+        # 割り切れずに残った分は、縮められる最後の箱が持つ
+        last = max(index for index, give in enumerate(gives) if give)
+        cuts[last] += over - sum(cuts)
+        capped.append([(node, tall - cut) for (node, tall), cut in zip(column, cuts)])
+    return capped, max(stood([tall for _node, tall in column], gap) for column in capped)
+
+
+def _least(page: Page, spec: Spec, node: Box, width: int) -> int:
+    """How low a node may be brought (= its words and the rows of their own height, the rows a picture takes at none)."""
+    return fitted_box_height(page, spec, node, width, least=True)
+
+
+def _place_node(page: Page, spec: Spec, node: Box, rect: Rect) -> None:
+    """Draw one node in `rect`: its box and words, and the rows it holds laid out under them."""
+    if not node.rows:
+        page.boxes(rect, [node.card])
+        return
+    seen: list = []
+    place_box(page, spec, node, rect, seen, fitting=True)
+    named = [name for name, _cell, _blank, _ends in seen if name is not None]
+    if named:
+        raise PageTypeError(f"{node.where}: `id = {named[0]!r}` names a cell an arrow can reach, and a flow draws no "
+                            "arrows to the cells inside its nodes — leave the `id` out")

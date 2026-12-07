@@ -23,8 +23,8 @@ new = "    if False:"
 [[mutant]]
 name = "the nodes of a stage are measured as if each had the whole width"
 file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
-old = "        tall = card_height(page, nodes, nodes_area.width, len(nodes))"
-new = "        tall = card_height(page, nodes, nodes_area.width, 1)"
+old = "            tall = card_height(page, [node.card for node in nodes], nodes_area.width, len(nodes))"
+new = "            tall = card_height(page, [node.card for node in nodes], nodes_area.width, 1)"
 
 [[mutant]]
 name = "the column of names is as wide as the first name"

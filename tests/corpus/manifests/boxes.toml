@@ -1,0 +1,45 @@
+# Boxes that hold rows of cells under their words: a card of a compose cell holds a chart, and a node of a flow holds
+# a picture whose height is taken from its width. A chart or a picture inside a box counts as the figure of the page.
+
+specimen = "specimen.pptx"
+out = "boxes.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "A card holds a chart under its words, and the card beside it keeps to its words"
+condition = "The chart inside the card is the figure of this page"
+conclusion = "A card that holds a chart takes the height its row has left"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+weight = 2
+[pages.rows.cells.card]
+heading = "Orders by quarter"
+body = "Q3 stands out, and Q4 keeps most of it"
+rows = [
+  { cells = [ { chart = { kind = "column", y = "Orders", unit = "k", categories = ["Q1", "Q2", "Q3", "Q4"], series = [{ name = "Orders", values = [12, 15, 21, 18] }], highlight = "Q3" } } ] },
+]
+[[pages.rows.cells]]
+card = { heading = "What it says", body = "The third quarter carried the year; the fourth kept most of what it gained." }
+
+[[pages]]
+kind = "declare"
+type = "flow"
+title = "A flow whose first node shows the part it starts from, under its words"
+conclusion = "The picture in the node is as tall as its width makes it"
+
+[[pages.stages]]
+name = "Start"
+nodes = [
+  { heading = "The part as it arrives", body = "seen from the front", rows = [ { cells = [ { figure = "wide.png", caption = "Front view" } ] } ] },
+]
+
+[[pages.stages]]
+name = "Check"
+nodes = [["Measure", "the three sizes that matter"], ["Sort", "keep, fix, or send back"]]
+settled = "one list a day"
+
+[[pages.stages]]
+name = "Ship"
+nodes = [["Pack", "in the order the list says"]]

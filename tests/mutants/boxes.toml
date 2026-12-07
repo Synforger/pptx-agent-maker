@@ -1,0 +1,95 @@
+# Boxes that hold rows of cells under their words: a card of a compose cell and a node of a flow. The words stand
+# at the top and the rows under them; a node counts a picture by its width and brings it down to what its stage
+# has left; a tag, words on a deep box, and an id or a chart in a node are stopped; the walks go into a card.
+
+tests = ["tests/layout/test_boxes_hold_rows.py", "tests/layout/test_flow.py", "tests/layout/test_flow_down.py", "tests/layout/test_compose.py", "tests/layout/test_panel.py"]
+
+[[mutant]]
+name = "the rows inside a card are not walked"
+file = "src/pptx_agent_maker/layout/types/cells/card.py"
+old = "        rows = card.get(\"rows\") if isinstance(card, dict) else None"
+new = "        rows = None"
+
+[[mutant]]
+name = "the words of a box that holds rows are set in the middle in the outlined look"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "page.boxes(rect, [box.card], top=True, words=words)"
+new = "page.boxes(rect, [box.card], top=False, words=words)"
+
+[[mutant]]
+name = "the rows of a box start right under its words, with no gap"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "under = words + s.gap_s if words else 0"
+new = "under = words if words else 0"
+
+[[mutant]]
+name = "the height of a box that holds rows leaves out the gap under its words"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "(page.theme.spacing.gap_s if words > 2 * page.theme.spacing.pad else 0)"
+new = "0"
+
+[[mutant]]
+name = "words stand straight on a deep box that holds rows"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "if not page.reads_ink(box.card.style):"
+new = "if False:"
+
+[[mutant]]
+name = "a tag holds rows"
+file = "src/pptx_agent_maker/layout/types/core/read.py"
+old = "if card.tag:"
+new = "if False:"
+
+[[mutant]]
+name = "a row in a node shares by its weight, not by what it fits"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "            weight = _fitted_share(page, spec, row, measured, what)\n"
+new = ""
+
+[[mutant]]
+name = "a picture tells no height from its width"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
+old = "return _wanted(page, max(width - 2 * cm(read.get(\"inset\", 0)), 1), aspect, str(read.get(\"caption\", \"\")))"
+new = "return None"
+
+[[mutant]]
+name = "a node too tall for its stage is not brought down"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "    if wanted > area.height and not aligned:"
+new = "    if False:"
+
+[[mutant]]
+name = "an id inside a node is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "    if named:\n        raise PageTypeError(f\"{node.where}: `id"
+new = "    if False:\n        raise PageTypeError(f\"{node.where}: `id"
+
+[[mutant]]
+name = "the nodes of a flow that runs right are drawn as plain cards"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = ", place_node=lambda rect, node: _place_node(page, spec, node, rect))"
+new = ")"
+
+[[mutant]]
+name = "the frame of the words of a box that holds rows runs down over its rows"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "page.boxes(rect, [box.card], top=True, words=words)"
+new = "page.boxes(rect, [box.card], top=True)"
+
+[[mutant]]
+name = "the frame of the words is not stopped at the height it is given"
+file = "src/pptx_agent_maker/layout/parts/page.py"
+old = "            if words is not None:\n                inner = Rect("
+new = "            if False:\n                inner = Rect("
+
+[[mutant]]
+name = "the cards beside a card that holds rows set their words in the middle"
+file = "src/pptx_agent_maker/layout/types/cells/card.py"
+old = "        return bool(read.rows)"
+new = "        return False"
+
+[[mutant]]
+name = "a legend cell inside a node is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "    if rows and legend_cells(Spec("
+new = "    if False and legend_cells(Spec("
