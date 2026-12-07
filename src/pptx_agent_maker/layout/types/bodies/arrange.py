@@ -7,6 +7,11 @@
   置き、隣どうしを矢印でつなぐ (= 最後の箱から最初の箱へも)
 * **木 (`tree`)** ― 親と子 (= 組織、分類、課題の分解)。上から下へ段に分け、子は親の下に並び、親から子へ
   線を引く。葉の数で幅を割る
+
+輪と木の箱は、流れ図のノードと同じに、字の下に段 (= `rows`。compose の頁と同じ書き方) を持てる。箱は自分の中身の
+高さで立ち、残りの高さを配る先が無いので、中の段は `fitting` で数える (= 絵は幅 ÷ 縦横比。幅から高さが決まらない
+部品は名指して止める。`core/rows.py`)。輪の箱は全部が同じ大きさなので、一番高い箱の高さに揃う。箱の中のマスの
+`id` は、頁の矢印 (`links`) が引ける。
 * **重なり (`overlap`)** ― 2 つか 3 つの集まりと、その共通部分 (= ベン図)。円を透かして重ね、重なった所に
   共通の言葉を置く
 * **絵の上の印 (`marks`)** ― 写真や図の 1 点を指して名前を付ける (= 製品の各部、画面の各所)。点の位置だけは
@@ -34,10 +39,11 @@ from dataclasses import dataclass, replace
 from typing import Sequence
 
 from ...geometry import EMU_PER_CM, Rect, pt
-from ...parts.page import Card, Page, PageFullError
-from ..core.read import Spec, read_card, read_edge, read_tone, only_keys
+from ...parts.page import Page, PageFullError
+from ..core.part import LaidCell
+from ..core.read import Spec, read_box, read_edge, read_tone, only_keys
 from ..core.registry import PageTypeError
-from ..core.stack import card_height
+from ..core.rows import Box, fitted_box_height, place_box
 from .link_routes import (MAX_BENDS, SIDES, Attach, NoRoute, Point, Port, Room, Route, RouteSearch, edge_span, hops,
                           middle_ports, positions)
 
@@ -56,7 +62,7 @@ CLEAR = 0.35
 #: 印の名の列が取ってよい幅の上限 (= マスの幅に対する比。左右に列が立っても、絵がマスの 3 分の 1 は残る)
 MARK_COLUMN = 1 / 3
 #: 木の箱の子を持つ側のキー
-TREE_KEYS = ("heading", "body", "tone", "icon", "tentative", "strong", "children")
+TREE_KEYS = ("heading", "body", "tone", "icon", "tentative", "strong", "rows", "children")
 #: マスどうしの線 1 本が読むキー
 LINK_KEYS = ("from", "to", "text", "tone", "tentative", "out", "in")
 #: 結んだ箱が形の図になる線の本数の下限 (= これより少ない線は、箱に添えた矢印)
@@ -68,10 +74,30 @@ SPAN_FOR_A_DIAGRAM = 2
 # -- 輪 ----------------------------------------------------------------------
 
 
-def ring_cards(spec: Spec, items, what: str) -> list[Card]:
+def box_rows(item) -> list:
+    """The rows a box of a ring or a tree holds under its words, as written (= [] for none, or for what is not rows)."""
+    rows = item.get("rows") if isinstance(item, dict) else None
+    return rows if isinstance(rows, list) and rows else []
+
+
+def ring_boxes(spec: Spec, items, what: str) -> list[Box]:
+    """The boxes of a ring, each with the rows it holds under its words."""
     if not isinstance(items, list) or not RING[0] <= len(items) <= RING[1]:
         raise PageTypeError(f"{what}: `ring` is a list of {RING[0]} to {RING[1]} boxes, written like cards")
-    return [read_card(spec, item, f"{what}, box {number}") for number, item in enumerate(items, start=1)]
+    return [_box(spec, item, f"{what}, box {number}") for number, item in enumerate(items, start=1)]
+
+
+def _box(spec: Spec, item, where: str) -> Box:
+    card, rows = read_box(spec, item, where, holds_rows=True)
+    return Box(card, rows, where)
+
+
+def _place(page: Page, spec: Spec, rect: Rect, box: Box, seen: list[LaidCell]) -> None:
+    """Draw one box of a ring or a tree: its words, and the rows it holds laid out under them by what they fit."""
+    if box.rows:
+        place_box(page, spec, box, rect, seen, fitting=True)
+    else:
+        page.boxes(rect, [box.card])
 
 
 def _centres(rect: Rect, count: int, width: int, height: int) -> list[tuple[int, int]]:
@@ -87,27 +113,30 @@ def _apart(boxes: list[Rect], gap: int) -> bool:
                    for i, a in enumerate(boxes) for b in boxes[i + 1:])
 
 
-def ring(page: Page, rect: Rect, cards: list[Card], what: str) -> None:
-    """Boxes round an ellipse, as wide as they can be without touching, joined by arrows in turn."""
+def ring(page: Page, spec: Spec, rect: Rect, boxes_of_ring: list[Box], what: str, seen: list[LaidCell]) -> None:
+    """Boxes round an ellipse, as wide as they can be without touching, joined by arrows in turn.
+
+    箱は全部が同じ大きさで、一番高い箱の高さに揃う (= 中の段は幅から決まる高さで数え、低い箱では同じ比で伸びる)。
+    """
     s = page.theme.spacing
     step = max(s.gap_s // 3, 1)
-    floor = max(page.theme.unbreakable(card.heading, page.theme.type.heading, bold=True) for card in cards) \
-        + 2 * (s.pad + s.text_inset)
+    floor = max(page.theme.unbreakable(box.card.heading, page.theme.type.heading, bold=True)
+                for box in boxes_of_ring) + 2 * (s.pad + s.text_inset)
     width = rect.width // 2
     while width >= floor:
-        height = card_height(page, cards, width, 1)
+        height = max(fitted_box_height(page, spec, box, width) for box in boxes_of_ring)
         if height <= rect.height // 2:
             boxes = [Rect(x - width // 2, y - height // 2, width, height)
-                     for x, y in _centres(rect, len(cards), width, height)]
+                     for x, y in _centres(rect, len(boxes_of_ring), width, height)]
             if _apart(boxes, s.gap_l):
                 break
         width -= step
     else:
         raise PageFullError(
-            f"{what}: {len(cards)} boxes do not go round this cell without touching — give the cell more room, "
-            "shorten the words, or use fewer boxes; nothing will shrink")
-    for box, card in zip(boxes, cards):
-        page.boxes(box, [card])
+            f"{what}: {len(boxes_of_ring)} boxes do not go round this cell without touching — give the cell more "
+            "room, shorten the words, or use fewer boxes; nothing will shrink")
+    for box, held in zip(boxes, boxes_of_ring):
+        _place(page, spec, box, held, seen)
     for number, box in enumerate(boxes):
         after = boxes[(number + 1) % len(boxes)]
         start, end = _between(box, after, s.gap_s)
@@ -140,8 +169,8 @@ def _exit(rect: Rect, dx: float, dy: float) -> float:
 
 
 class _Node:
-    def __init__(self, card: Card, children: list["_Node"]):
-        self.card, self.children = card, children
+    def __init__(self, box: Box, children: list["_Node"]):
+        self.box, self.children = box, children
 
     def leaves(self) -> int:
         return sum(child.leaves() for child in self.children) or 1
@@ -159,43 +188,43 @@ def tree_root(spec: Spec, item, what: str, depth: int = 1) -> _Node:
         raise PageTypeError(f"{what}: `children` is a list of boxes")
     if children and depth >= DEPTH:
         raise PageTypeError(f"{what}: a tree goes {DEPTH} levels deep at most (= the root is the first)")
-    card = read_card(spec, {k: v for k, v in item.items() if k != "children"}, what)
-    return _Node(card, [tree_root(spec, child, f"{what}, child {number}", depth + 1)
+    box = _box(spec, {k: v for k, v in item.items() if k != "children"}, what)
+    return _Node(box, [tree_root(spec, child, f"{what}, child {number}", depth + 1)
                         for number, child in enumerate(children, start=1)])
 
 
-def _tree_plan(page: Page, root: _Node, width: int) -> tuple[int, list[int]]:
-    """The width of one box and the height of each level."""
+def _tree_plan(page: Page, spec: Spec, root: _Node, width: int) -> tuple[int, list[int]]:
+    """The width of one box and the height of each level (= its tallest box, the rows inside by what they fit)."""
     s = page.theme.spacing
     leaves = root.leaves()
     box = (width - s.gap_m * (leaves - 1)) // leaves
-    levels: list[list[Card]] = []
+    levels: list[list[Box]] = []
 
     def walk(node: _Node, depth: int) -> None:
         if len(levels) <= depth:
             levels.append([])
-        levels[depth].append(node.card)
+        levels[depth].append(node.box)
         for child in node.children:
             walk(child, depth + 1)
 
     walk(root, 0)
-    floor = max(page.theme.unbreakable(card.heading, page.theme.type.heading, bold=True)
-                for cards in levels for card in cards) + 2 * (s.pad + s.text_inset)
+    floor = max(page.theme.unbreakable(held.card.heading, page.theme.type.heading, bold=True)
+                for level in levels for held in level) + 2 * (s.pad + s.text_inset)
     if box < floor:
         raise PageFullError(f"{leaves} boxes side by side leave each {box} EMU, narrower than the longest word "
                             "of a heading — fewer leaves, shorter headings, or two pages; nothing will shrink")
-    return box, [card_height(page, cards, box, 1) for cards in levels]
+    return box, [max(fitted_box_height(page, spec, held, box) for held in level) for level in levels]
 
 
-def tree_height(page: Page, root: _Node, width: int) -> int:
-    _box, heights = _tree_plan(page, root, width)
+def tree_height(page: Page, spec: Spec, root: _Node, width: int) -> int:
+    _box, heights = _tree_plan(page, spec, root, width)
     return sum(heights) + page.theme.spacing.gap_l * (len(heights) - 1)
 
 
-def tree(page: Page, rect: Rect, root: _Node, what: str) -> None:
+def tree(page: Page, spec: Spec, rect: Rect, root: _Node, what: str, seen: list[LaidCell]) -> None:
     """Levels top to bottom; each box over the leaves it holds; a line down from parent to children."""
     s = page.theme.spacing
-    box, heights = _tree_plan(page, root, rect.width)
+    box, heights = _tree_plan(page, spec, root, rect.width)
     tops = [rect.top]
     for height in heights[:-1]:
         tops.append(tops[-1] + height + s.gap_l)
@@ -205,7 +234,7 @@ def tree(page: Page, rect: Rect, root: _Node, what: str) -> None:
         left = rect.left + first_leaf * (box + s.gap_m)
         right = rect.left + (first_leaf + span) * (box + s.gap_m) - s.gap_m
         here = Rect(left + (right - left - box) // 2, tops[depth], box, heights[depth])
-        page.boxes(here, [node.card])
+        _place(page, spec, here, node.box, seen)
         if node.children:
             leaf = first_leaf
             bottoms = []

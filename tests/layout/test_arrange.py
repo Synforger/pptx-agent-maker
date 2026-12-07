@@ -155,7 +155,7 @@ class Tree(unittest.TestCase):
         page = compose({"tree": TREE})
         boxes = [e.rect for e in kinds(page, "box")]
         self.assertEqual(max(box.bottom for box in boxes) - min(box.top for box in boxes),
-                         arrange.tree_height(page, arrange.tree_root(None, TREE, "t"), page.body.width))
+                         arrange.tree_height(page, None, arrange.tree_root(None, TREE, "t"), page.body.width))
 
     def test_a_tree_too_deep_or_too_wide_is_refused(self):
         deep = {"heading": "1", "children": [{"heading": "2", "children": [{"heading": "3", "children": [

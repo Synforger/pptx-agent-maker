@@ -167,16 +167,21 @@ def _down(page: Page, spec: Spec, stages: list, area: Rect) -> None:
 
 
 def _node(spec: Spec, item, where: str) -> Box:
-    """One node of a flow: its words, and the rows it holds under them (= [] for none).
-
-    ⚠ **ノードの中に凡例のマスを置かない。**頁の凡例の数え方は型の中まで歩かないので、頁の下にも同じ凡例が出て
-    2 度並ぶ。
-    """
+    """One node of a flow: its words, and the rows it holds under them (= [] for none)."""
     card, rows = read_box(spec, item, where, holds_rows=True)
-    if rows and legend_cells(Spec({"rows": rows}, spec.asset, spec.aspect, spec.theme)):
-        raise PageTypeError(f"{where}: a legend cell inside a node would list the grounds a second time, under the page "
-                            "too — the legend stands under the page, or in a cell of a compose page")
+    no_legend(spec, rows, where, "node")
     return Box(card, rows, where)
+
+
+def no_legend(spec: Spec, rows: list, where: str, box: str) -> None:
+    """Stop a legend cell in the rows a box of a page type holds (= `box` names it: a node, a bar).
+
+    ⚠ **型の箱の中に凡例のマスを置かない。**頁の凡例の数え方は型の中まで歩かないので、頁の下にも同じ凡例が出て
+    2 度並ぶ。呼ぶのは流れ図のノードと線表の棒。
+    """
+    if rows and legend_cells(Spec({"rows": rows}, spec.asset, spec.aspect, spec.theme)):
+        raise PageTypeError(f"{where}: a legend cell inside a {box} would list the grounds a second time, under the page "
+                            "too — the legend stands under the page, or in a cell of a compose page")
 
 
 def _node_height(page: Page, spec: Spec, node: Box, width: int) -> int:

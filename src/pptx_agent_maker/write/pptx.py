@@ -192,6 +192,10 @@ def _bar(slide, element: Bar, theme: Theme) -> None:
     frame.margin_left = frame.margin_right = Emu(theme.spacing.bar_pad_x)
     frame.margin_left = Emu(theme.spacing.bar_pad_x + element.lead)
     frame.margin_top = frame.margin_bottom = Emu(0)
+    if element.words is not None:
+        # 名前の下に段を持つ棒は、名前を上の余白の下から置く (= 段の上に名前が重ならない)
+        frame.vertical_anchor = MSO_ANCHOR.TOP
+        frame.margin_top = Emu(theme.spacing.bar_pad_y)
     if not element.text.strip():
         frame.paragraphs[0].text = ""  # never write an empty run
         return

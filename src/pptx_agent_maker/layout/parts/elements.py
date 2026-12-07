@@ -367,6 +367,8 @@ class Bar(Element):
     heavy: bool = False
     #: 文字の左に空ける幅 (= 名前の前に置いたアイコンのぶん)
     lead: int = 0
+    #: 文字を図形の上端から置く時の、字の帯の高さ (= 上の余白の下から。図形の下に段を持つ棒)。None は縦の真ん中
+    words: int | None = None
 
 
 #: 文字を持つ図形の形。`home` は左が平らで右が尖る矢羽根 (= 道のりの最初の段)、`chevron` は
