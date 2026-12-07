@@ -10,13 +10,16 @@ PDF でも毎回バイトが変わる (= 実測で確認済み)。
 
 from __future__ import annotations
 
+import fcntl
 import os
 import posixpath
 import queue
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import time
 import zipfile
 import zlib
 from collections.abc import Callable
@@ -49,6 +52,23 @@ THUMB_DPI = 64
 # デッキが同時に何本走っていても合計がこの数を超えないよう、pool は 1 つに集約する。
 _RASTER_WORKERS = max(2, min(8, (os.cpu_count() or 4)))
 _RASTER_POOL = ThreadPoolExecutor(max_workers=_RASTER_WORKERS)
+
+# The deadline of one LibreOffice conversion: a floor, and more for each megabyte of the decks it converts.
+# Measured on an 8-core Mac under a load average of 30 to 45, at the scheduling priority a LaunchAgent gets: a
+# 5-page corpus deck (60 kB) took 41 to 89 s, and a 92-page deck of photographs built from the corpus (30 MB)
+# took 238 s (= about 90 s, and 5 s a megabyte). Both are four times that, so a slow but working conversion on a
+# busier machine finishes (= a 27 MB deck is given 900 s), and a stuck one is stopped instead of holding its
+# profile for ever.
+CONVERT_FLOOR_SECONDS = 4 * 90
+CONVERT_SECONDS_PER_MB = 4 * 5
+# How long a stopped conversion is given to end on SIGTERM before SIGKILL (= LibreOffice was seen to ignore SIGTERM).
+STOP_GRACE_SECONDS = 5.0
+# How often a conversion looks again at a profile that a conversion an earlier process left running still holds.
+CLAIM_POLL_SECONDS = 1.0
+# ⚠ **soffice runs under a shell that waits for it.** The lock of the profile is handed to the conversion's
+# processes, and LibreOffice closes the files it inherits (= measured: the lock was free while it converted).
+# The shell keeps it until soffice ends. `; exit $?` keeps the shell from replacing itself with soffice.
+_HOLDER = ("/bin/sh", "-c", '"$@"; exit $?', "soffice-holder")
 
 
 class RenderError(RuntimeError):
@@ -171,6 +191,10 @@ class ProfilePool:
     ただし 1 つのプロファイルを 2 つのプロセスが同時に掴むとロックがぶつかるので、
     同時実行数と同じ数だけ用意して貸し出す。GUI の LibreOffice とも別の場所に
     置く (= 普通に開いている裏で描画が走っても衝突しない)。
+
+    ⚠ **The pool knows only the conversions of its own process.** A conversion that an earlier process left
+    running (= the preview started itself again with `exec`, or was killed) still holds its profile, and a new
+    pool lends that profile at once. `convert_to_pdfs` waits such a conversion out on the profile's lock.
     """
 
     def __init__(self, root: Callable[[], Path], size: int) -> None:
@@ -307,39 +331,121 @@ def prepare_deck(pptx: Path, work_dir: Path) -> Path:
     return pptx
 
 
+def conversion_deadline(decks: list[Path]) -> float:
+    """The seconds one LibreOffice conversion of `decks` is given before it is stopped."""
+    megabytes = sum(deck.stat().st_size for deck in decks if deck.exists()) / 1_000_000
+    return CONVERT_FLOOR_SECONDS + CONVERT_SECONDS_PER_MB * megabytes
+
+
 def convert_to_pdfs(decks: list[Path], work_dir: Path, profile: Path) -> list[Path]:
     """Convert prepared decks in one LibreOffice process; their PDFs in the order given.
 
     ⚠ **PDF は資料の file 名で `work_dir` に並ぶ。**同じ名前の資料は後の物が上書きするので、呼び手が名前を分ける。
+
+    ⚠ **Only one soffice on a profile at a time, across processes.** A second soffice on a profile in use hands
+    its work to the first and ends with 0 and no PDF (= measured), so the conversion holds the profile's lock and
+    waits out one an earlier process left running there. A conversion past `conversion_deadline` is stopped with
+    every process it started, and fails with `RenderError`.
     """
-    result = subprocess.run(
-        [
-            soffice_bin(),
-            "--headless",
-            "--norestore",
-            f"-env:UserInstallation=file://{profile}",
-            "--convert-to",
-            "pdf",
-            "--outdir",
-            str(work_dir),
-            *map(str, decks),
-        ],
-        capture_output=True,
-        text=True,
-        # 1 つのプロファイルは 1 本の変換だけが借りる。その設定と cache もプロファイルごとに分ける
-        env=soffice_environment(profile),
-    )
-    if result.returncode != 0:
-        raise RenderError(
-            f"soffice failed: {result.stderr.strip() or result.stdout.strip()}"
+    deadline = conversion_deadline(decks)
+    lock = _claim(profile)
+    try:
+        process = subprocess.Popen(
+            [*_HOLDER, soffice_bin(), "--headless", "--norestore", f"-env:UserInstallation=file://{profile}",
+             "--convert-to", "pdf", "--outdir", str(work_dir), *map(str, decks)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            # 1 つのプロファイルは 1 本の変換だけが借りる。その設定と cache もプロファイルごとに分ける
+            env=soffice_environment(profile),
+            # A group of its own, so the shell, soffice and whatever soffice starts are stopped together
+            start_new_session=True,
+            pass_fds=(lock,),
         )
+        os.pwrite(lock, f"{process.pid} {time.time() + deadline:.0f}\n".encode(), 0)
+        try:
+            stdout, stderr = process.communicate(timeout=deadline)
+        except subprocess.TimeoutExpired:
+            _stop_group(process.pid, process)
+            raise RenderError(f"soffice did not finish within {deadline:.0f} s and was stopped") from None
+        except BaseException:
+            _stop_group(process.pid, process)
+            raise
+    finally:
+        os.close(lock)
+    said = stderr.strip() or stdout.strip()
+    if process.returncode != 0:
+        raise RenderError(f"soffice failed: {said}")
 
     pdfs = [work_dir / f"{deck.stem}.pdf" for deck in decks]
     for pdf in pdfs:
         # 複数を渡すと、1 本が変換できなくても終わりの code は 0 になりうる
         if not pdf.exists():
-            raise RenderError(f"expected pdf not produced: {pdf}")
+            raise RenderError(f"expected pdf not produced: {pdf}" + (f" (soffice said: {said})" if said else ""))
     return pdfs
+
+
+def _claim(profile: Path) -> int:
+    """The profile's lock, held, once no conversion that an earlier process left running uses the profile.
+
+    The lock file beside the profile holds the process group and the deadline of the conversion that holds it.
+    Such a conversion past its deadline is stopped; one within it is waited for.
+    """
+    profile.parent.mkdir(parents=True, exist_ok=True)
+    lock = os.open(profile.with_name(f"{profile.name}.lock"), os.O_RDWR | os.O_CREAT, 0o600)
+    while True:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except BlockingIOError:
+            pass
+        holder = os.pread(lock, 64, 0).split()
+        # The holder's group cannot have gone while it holds the lock, so the number is not someone else's
+        if len(holder) == 2 and time.time() > int(holder[1]):
+            _stop_group(int(holder[0]))
+        else:
+            time.sleep(CLAIM_POLL_SECONDS)
+    os.ftruncate(lock, 0)
+    return lock
+
+
+#: What `killpg` raises when nothing of the group runs any more. ⚠ **macOS answers a group whose processes have
+#: all ended but are not yet collected with EPERM** (= measured, for signal 0, SIGTERM and SIGKILL alike), not
+#: ESRCH. The groups are sessions this preview started under its own user, so EPERM cannot mean someone else's.
+_GROUP_GONE = (ProcessLookupError, PermissionError)
+
+
+def _stop_group(group: int, leader: subprocess.Popen | None = None) -> None:
+    """Stop every process of `group`: SIGTERM, then SIGKILL to what is left after `STOP_GRACE_SECONDS`."""
+    try:
+        os.killpg(group, signal.SIGTERM)
+        is_running = True
+    except _GROUP_GONE:
+        is_running = False
+    end = time.monotonic() + STOP_GRACE_SECONDS
+    while is_running and time.monotonic() < end:
+        # Collect the shell once it ends, or the group still counts it. A shell left by this process before it
+        # started itself again with `exec` is still its child, though no Popen knows it.
+        if leader is not None:
+            leader.poll()
+        else:
+            try:
+                os.waitpid(group, os.WNOHANG)
+            except ChildProcessError:
+                pass
+        try:
+            os.killpg(group, 0)
+        except _GROUP_GONE:
+            is_running = False
+        else:
+            time.sleep(0.1)
+    if is_running:
+        try:
+            os.killpg(group, signal.SIGKILL)
+        except _GROUP_GONE:
+            pass
+    if leader is not None:
+        leader.communicate()
 
 
 def _slices(total: int, parts: int) -> list[tuple[int, int]]:

@@ -48,6 +48,11 @@ class DeckState:
         self.version = 0
         self._last_mtime = 0.0
         self._pending_mtime: float | None = None
+        # One conversion of this deck at a time, and at most one more asked for while it runs
+        self._turn = threading.Lock()
+        self._is_rendering = False
+        self._is_asked_again = False
+        self._is_rebuild_asked = False
         self.cond = threading.Condition()
         # 前回の実行が焼いた絵はキャッシュに残っている。起動直後から見えるように
         # ここで拾っておく (= 再起動のたびに全頁を焼き直して待つ、が消える)。
@@ -82,21 +87,56 @@ class DeckState:
 
         force は落ち着き待ちを飛ばすだけ (= 起動時と手動)。キャッシュに同じ中身の
         絵があれば描き直さない。rebuild だけがキャッシュを無視して焼き直す。
+
+        ⚠ **One conversion of a deck at a time, whoever asks** (= the watch, a page opened, the refresh button).
+        A request that comes while the deck converts only asks for one more round and returns False at once; the
+        running call draws that round from the deck as it is then. A deck has one conversion running and at most
+        one waiting, however often it is saved or asked for.
         """
         try:
             mtime = self.pptx.stat().st_mtime
         except FileNotFoundError:
             return False
-        if not force:
-            if mtime == self._last_mtime:
-                self._pending_mtime = None
+        with self._turn:
+            if not force:
+                if mtime == self._last_mtime:
+                    self._pending_mtime = None
+                    return False
+                if mtime != self._pending_mtime:
+                    self._pending_mtime = mtime  # 書き込み中かもしれない、次の巡回で確かめる
+                    return False
+            self._last_mtime = mtime
+            self._pending_mtime = None
+            if self._is_rendering:
+                self._is_asked_again = True
+                self._is_rebuild_asked = self._is_rebuild_asked or rebuild
                 return False
-            if mtime != self._pending_mtime:
-                self._pending_mtime = mtime  # 書き込み中かもしれない、次の巡回で確かめる
-                return False
-        self._last_mtime = mtime
-        self._pending_mtime = None
+            self._is_rendering = True
 
+        changed = False
+        try:
+            while True:
+                changed = self._render_round(rebuild) or changed
+                with self._turn:
+                    try:
+                        mtime = self.pptx.stat().st_mtime
+                    except FileNotFoundError:
+                        self._is_asked_again = False
+                    if not self._is_asked_again:
+                        # Let go in the same hold that saw no request, so none comes between and is lost
+                        self._is_rendering = False
+                        self._is_rebuild_asked = False
+                        return changed
+                    rebuild, self._is_asked_again, self._is_rebuild_asked = self._is_rebuild_asked, False, False
+                    self._last_mtime = mtime  # this round reads the deck as it is now
+        except BaseException:
+            with self._turn:
+                self._is_rendering = False
+                self._is_asked_again = self._is_rebuild_asked = False
+            raise
+
+    def _render_round(self, rebuild: bool) -> bool:
+        """Draw the deck once, keep how long it took, and wake the page when something it shows changed."""
         start = time.monotonic()
         changed = self._render_once(rebuild)
         self.last_ms = int((time.monotonic() - start) * 1000)
