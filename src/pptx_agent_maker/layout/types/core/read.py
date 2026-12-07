@@ -388,9 +388,13 @@ ICON_FORMATS = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff")
 #: カードの表に書けるキー (= 見出しと本文、見た目の 4 つ、札と字の寄せ)。箱の形をした物のうち、これを読むのは
 #: カードと流れ図・道のりのノード (= 同じ箱) だけで、棒と矢羽根は `LOOK_KEYS` だけを読む
 CARD_KEYS = ("heading", "body", *LOOK_KEYS, "tag", "align")
-#: 箱 (= カード・流れ図と道のりのノード・輪と木の箱) が言葉しか持たない時に、グラフや表や絵を置ける所を言う文
-BOX_HINT = (" A box holds words and an icon, nothing else: a chart, a table or a picture goes in a cell beside it, "
-            "or in a `panel` (= a box that holds any part), which `links` join like any box.")
+#: 言葉しか持たない箱 (= cards の型のカード・道のりのノード・輪と木の箱) に、グラフや表や絵を置ける所を言う文
+BOX_HINT = (" This box holds words and an icon, nothing else: a chart, a table or a picture goes in a cell beside it, "
+            "or in a box that holds `rows` of any part (= a `panel`, a `card` of a compose cell, a node of a flow), "
+            "which `links` join like any box.")
+#: 中に段を持てる箱 (= compose のマスのカード・流れ図のノード) に、グラフや表や絵を置ける所を言う文
+ROWS_HINT = (" A box holds words, an icon and `rows` under them: a chart, a table or a picture goes in its `rows` "
+             "(= rows of cells, written as on a compose page), in a cell beside it, or in a `panel`.")
 
 
 def _body(value, what: str) -> tuple[str, bool]:
@@ -445,6 +449,32 @@ def read_card(spec: Spec, item, what: str) -> Card:
     raise PageTypeError(
         f"{what} is {item!r} — write it as [\"heading\", \"body\"], or as a table "
         "{ heading = …, body = …, tone = …, icon = … }")
+
+
+def read_box(spec: Spec, item, what: str, *, holds_rows: bool = False) -> tuple[Card, list]:
+    """One box and the rows of cells it holds under its words (= [] when it holds none).
+
+    `holds_rows` の箱 (= compose のマスのカードと流れ図のノード) だけが `rows` を書ける。ほかの箱は `read_card` と
+    同じに読み、`rows` を書けば `BOX_HINT` で止める (= 描かずに黙って落とさない)。中の段は、置く側が段とマスの
+    組み方で読むので、ここでは在ることだけを確かめる。
+
+    ⚠ **札は `rows` を持たない。**札は見出しだけを 1 行で置く箱で、下に段を置く所が無い。
+    """
+    if not holds_rows:
+        return read_card(spec, item, what), []
+    if not isinstance(item, dict):
+        return read_card(spec, item, what), []
+    only_keys(item, {*CARD_KEYS, "rows"}, what, ROWS_HINT)
+    card = read_card(spec, {key: value for key, value in item.items() if key != "rows"}, what)
+    if "rows" not in item:
+        return card, []
+    rows = item["rows"]
+    if not isinstance(rows, list) or not rows:
+        raise PageTypeError(f"{what}: `rows` is the rows of cells the box holds under its words — "
+                            "write at least one [[…rows]] with its cells")
+    if card.tag:
+        raise PageTypeError(f"{what}: a tag is one line of its heading — it holds no `rows`")
+    return card, rows
 
 
 #: 入れ物の表に書けるキー (= 見出し・線・中の段、カードと同じ見た目のうちアイコンを除く 3 つ)。中の段 (= `rows`) は

@@ -24,6 +24,9 @@ class Rows(Part):
     def measure(self, page: Page, spec: Spec, read: list, width: int, what: str) -> int | None:
         return rows_height(page, spec, read, width, what)
 
+    def fit(self, page: Page, spec: Spec, read: list, width: int, what: str) -> int | None:
+        return rows_height(page, spec, read, width, what, fitting=True)
+
     def draw(self, page: Page, spec: Spec, read: list, rect: Rect, what: str, room: Room) -> Rect | None:
         stack(page, spec, read, rect, what, room.seen)
         return None

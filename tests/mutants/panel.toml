@@ -242,8 +242,8 @@ new = "found = \"\""
 [[mutant]]
 name = "a card is not let stand on the deep ground of a panel"
 file = "src/pptx_agent_maker/layout/types/cells/card.py"
-old = "    def own_ground(self, read: BoxCard) -> bool:\n        return True"
-new = "    def own_ground(self, read: BoxCard) -> bool:\n        return False"
+old = "    def own_ground(self, read: Box) -> bool:\n        return True"
+new = "    def own_ground(self, read: Box) -> bool:\n        return False"
 
 [[mutant]]
 name = "the box of code is not let stand on the deep ground of a panel"
@@ -336,8 +336,8 @@ new = 'return Panel(heading.strip(), read_style(spec, item, what, "accent", also
 [[mutant]]
 name = "a card beside a panel sets its words in the middle of its box again"
 file = "src/pptx_agent_maker/layout/types/cells/card.py"
-old = "page.boxes(box, [read], top=room.by_panel)"
-new = "page.boxes(box, [read], top=False)"
+old = "page.boxes(box, [read.card], top=room.by_panel)"
+new = "page.boxes(box, [read.card], top=False)"
 
 [[mutant]]
 name = "an outlined card asked to start at the top still stands in the middle"

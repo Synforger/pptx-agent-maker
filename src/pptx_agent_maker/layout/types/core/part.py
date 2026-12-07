@@ -58,7 +58,7 @@ class Room:
 class Part(Protocol):
     """A thing one cell holds: the key that names it, the keys only it reads, how it is read, measured and drawn.
 
-    口のうち `blank`・`own_ground`・`inner_rows`・`with_inner_rows` と `keys`・`traits` は、書かなければここの物
+    口のうち `fit`・`blank`・`own_ground`・`inner_rows`・`with_inner_rows` と `keys`・`traits` は、書かなければここの物
     (= 空にならない・自分の地を持たない・中に段を持たない) を継ぐ。止める文には、どのマスかの前置き (`what`) を
     付けない (= 組み方が 1 か所で付ける)。
     """
@@ -80,6 +80,14 @@ class Part(Protocol):
 
     def measure(self, page: Page, spec: Spec, read: Any, width: int, what: str) -> int | None:
         """How tall the part is for its own words at `width`; None when it takes whatever height it is given."""
+        return None
+
+    def fit(self, page: Page, spec: Spec, read: Any, width: int, what: str) -> int | None:
+        """The height a part that takes the height it is given asks for at `width`, only when its width decides one.
+
+        渡された高さを使う部品が、幅から決まる高さを持つ時だけ書く (= 絵は幅 ÷ 縦横比)。既定は None。読むのは、
+        残りの高さを配れない箱 (= 流れ図のノード) の中の段だけ。
+        """
         return None
 
     def draw(self, page: Page, spec: Spec, read: Any, rect: Rect, what: str, room: Room) -> Rect | None:

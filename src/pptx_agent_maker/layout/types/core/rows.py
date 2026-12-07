@@ -7,21 +7,27 @@
 部品は前置きを付けない。
 
 呼ぶのは頁の型 `compose` (= `stack`・`lay_grid`) と、中に段を持つ部品 (= `cells/rows.py`・`cells/panel.py` が
-`stack`・`rows_height`・`bare` を、自分の高さで立つ部品が `standing` を)。
+`stack`・`rows_height`・`bare` を、自分の高さで立つ部品が `standing` を)、字の下に段を持つ箱 (= compose のカードと
+流れ図のノードが `Box`・`box_height`・`fitted_box_height`・`place_box` を)。
+
+**残りの高さを配れない箱 (= 流れ図のノード) の中は `fitting` で組む。**渡された高さを使う部品は、幅から決まる高さ
+(= 部品の `fit`。絵は幅 ÷ 縦横比) を取り分の比にして残りを分け合う。箱がちょうどその高さなら、どの部品も自分の
+高さになり、箱が低く詰められた時は、同じ比で縮む。
 """
 
 from __future__ import annotations
 
 import copy
 from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import Iterator
 
 from ...geometry import Rect
-from ...parts.page import Page, PageFullError
+from ...parts.page import Card, Page, PageFullError
 from .part import PARTS, Part, Room, held
 from .read import Spec, only_keys, read_tone, read_weight
 from .registry import PageTypeError
-from .stack import spread
+from .stack import card_height, spread
 
 #: 部品がマスより低い時に、マスの中で縦に置く位置 (= `valign`。書かなければ上端)
 VALIGNS = ("top", "middle", "bottom")
@@ -55,10 +61,20 @@ def cell_keys() -> frozenset[str]:
     return frozenset({*CELL_OWN_KEYS, *PARTS, *(key for part in PARTS.values() for key in part.keys)})
 
 
-def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list) -> None:
-    """Lay rows down inside `area`: natural rows at their own height, the rest sharing what is left."""
+@dataclass(frozen=True)
+class Box:
+    """A box with its words, and the rows of cells it holds under them (= [] for none): a compose card, a flow's node."""
+
+    card: Card
+    rows: list
+    #: 止める文の前置き (= 中の段の場所もここから言う)
+    where: str
+
+
+def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list, *, fitting: bool = False) -> None:
+    """Lay rows down inside `area`: natural rows at their own height, the rest sharing what is left (= `fitting`: by what they fit)."""
     gap = page.theme.spacing.gap_y
-    laid = _measure(page, spec, rows, area.width, where)
+    laid = _measure(page, spec, rows, area.width, where, fitting=fitting)
     fixed = sum(height for _row, _cells, height, _weight, _g in laid if height is not None)
     shares = sum(weight for _row, _cells, height, weight, _g in laid if height is None)
     left_over = area.height - fixed - gap * (len(laid) - 1)
@@ -97,12 +113,61 @@ def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list) -> N
         top += tall + gap
 
 
-def rows_height(page: Page, spec: Spec, rows, width: int, where: str) -> int | None:
-    """How tall rows are for their own words, the gaps between them counted; None when one of them shares the rest."""
+def rows_height(page: Page, spec: Spec, rows, width: int, where: str, *, fitting: bool = False) -> int | None:
+    """How tall rows are for their own words, the gaps between them counted; None when one of them shares the rest.
+
+    `fitting` では None を返さない (= 残りを分け合う段は、部品が幅から決まる高さで数える)。
+    """
+    if fitting:
+        fixed, fitted = _fitted_heights(page, spec, rows, width, where)
+        return fixed + fitted
     laid = _measure(page, spec, rows, width, where)
     if any(height is None for _row, _cells, height, _weight, _g in laid):
         return None
     return sum(height for _r, _c, height, _w, _g in laid) + page.theme.spacing.gap_y * (len(laid) - 1)
+
+
+def box_height(page: Page, spec: Spec, box: Box, width: int) -> int | None:
+    """How tall a box `width` wide stands: its words, and the rows it holds under them; None when a row shares the rest.
+
+    数え方は入れ物と同じ (= 見出しと字の分、間に `gap_s`、中の段の高さ、上下の `pad`)。中の段は箱の内側の幅で割る。
+    """
+    if not box.rows:
+        return card_height(page, [box.card], width, 1)
+    held = rows_height(page, spec, box.rows, max(width - 2 * page.theme.spacing.pad, 1), box.where)
+    return None if held is None else _with_words(page, box, width, held)
+
+
+def fitted_box_height(page: Page, spec: Spec, box: Box, width: int, *, least: bool = False) -> int:
+    """How tall a box that is as tall as what it holds stands (= its rows counted by what they fit).
+
+    `least` は、詰められても取る高さ (= 幅から決まる高さの段に 0 を配った時)。
+    """
+    if not box.rows:
+        return card_height(page, [box.card], width, 1)
+    fixed, fitted = _fitted_heights(page, spec, box.rows, max(width - 2 * page.theme.spacing.pad, 1), box.where)
+    return _with_words(page, box, width, fixed + (0 if least else fitted))
+
+
+def place_box(page: Page, spec: Spec, box: Box, rect: Rect, seen: list, *, fitting: bool = False) -> None:
+    """Draw a box in `rect`, its words from the top (= in every look), and the rows it holds laid out under them.
+
+    ⚠ **濃い地の箱の中へ、字を直に置かない** (= 入れ物と同じ検査。`bare`)。
+    """
+    s = page.theme.spacing
+    if not page.reads_ink(box.card.style):
+        found = bare(spec, box.rows, box.where)
+        if found:
+            raise PageTypeError(
+                f"{box.where}: a {found} stands straight on the ground of this box, which is deep in this look "
+                f"(= tone {box.card.style.tone!r}), and the ink of the body does not read on it — put it in a card, "
+                "give the box a pale tone, or set the deck's `card_look` to \"outlined\"")
+    page.boxes(rect, [box.card], top=True)
+    words = card_height(page, [box.card], rect.width, 1) - 2 * s.pad
+    inner = rect.inset(s.pad)
+    under = words + s.gap_s if words else 0
+    stack(page, spec, box.rows, Rect(inner.left, inner.top + under, inner.width, inner.height - under), box.where, seen,
+          fitting=fitting)
 
 
 def bare(spec: Spec, rows, where: str) -> str:
@@ -426,8 +491,25 @@ def _grows(page: Page, cell: dict) -> bool:
     return part.traits.fills_cell or any(_grows(page, inner) for row in part.inner_rows(cell) for inner in row["cells"])
 
 
-def _measure(page: Page, spec: Spec, rows, width: int, where: str):
-    """Each row with its cells, the row's own height (None = it shares the rest), its share, and whether it grows."""
+def _with_words(page: Page, box: Box, width: int, held: int) -> int:
+    """The height of a box whose rows are `held` tall: its words over them, `gap_s` between, `pad` round both."""
+    words = card_height(page, [box.card], width, 1)
+    return words + (page.theme.spacing.gap_s if words > 2 * page.theme.spacing.pad else 0) + held
+
+
+def _fitted_heights(page: Page, spec: Spec, rows, width: int, where: str) -> tuple[int, int]:
+    """Rows laid by what they fit: the height of the rows of their own height and the gaps, and that of the rest."""
+    laid = _measure(page, spec, rows, width, where, fitting=True)
+    fixed = sum(height for _r, _c, height, _w, _g in laid if height is not None)
+    fitted = sum(weight for _r, _c, height, weight, _g in laid if height is None)
+    return fixed + page.theme.spacing.gap_y * (len(laid) - 1), fitted
+
+
+def _measure(page: Page, spec: Spec, rows, width: int, where: str, *, fitting: bool = False):
+    """Each row with its cells, the row's own height (None = it shares the rest), its share, and whether it grows.
+
+    `fitting` では、残りを分け合う段の取り分は、その段で一番高いマスの高さ (= 渡された高さを使う部品は `fit`)。
+    """
     if not isinstance(rows, list) or not rows:
         raise PageTypeError(f"{where}: `rows` is empty — write at least one [[…rows]] with its cells")
     gap = page.theme.spacing.gap_x
@@ -447,8 +529,35 @@ def _measure(page: Page, spec: Spec, rows, width: int, where: str):
         shares = "weight" in row
         naturals = [natural for _cell, _column, natural in measured]
         height = None if shares or None in naturals else max(naturals)
-        laid.append((row, measured, height, read_weight(row, what), any(_grows(page, cell) for cell in cells)))
+        weight = read_weight(row, what)
+        if fitting and height is None:
+            weight = _fitted_share(page, spec, row, measured, what)
+        laid.append((row, measured, height, weight, any(_grows(page, cell) for cell in cells)))
     return laid
+
+
+def _fitted_share(page: Page, spec: Spec, row: dict, measured: list, what: str) -> int:
+    """The height a row of a box that is as tall as what it holds asks for (= its tallest cell, by `fit` where it has none).
+
+    ⚠ **幅から高さが決まらない部品は止める** (= グラフ・輪・重なり・型。どれだけの高さを取るかが決まらない)。
+    """
+    if "weight" in row:
+        raise PageTypeError(f"{what}: a row in a box that is as tall as what it holds takes its height from its cells "
+                            "— leave `weight` out")
+    heights = []
+    for index, (cell, column, natural) in enumerate(measured, start=1):
+        if natural is None:
+            where = f"{what}, cell {index}"
+            part = _part(cell, where)
+            with _said(where, typed=False):
+                natural = part.fit(page, spec, part.read(spec, cell, where), column.width, where)
+            if natural is None:
+                raise PageTypeError(
+                    f"{where}: the height of this {part.name} cannot be told from its width, and a box that is as tall "
+                    "as what it holds (= a node of a flow) has no rest to give it — put it in a `card` of a compose "
+                    "cell, or in a `panel`")
+        heights.append(natural)
+    return max(heights)
 
 
 def _part(cell: dict, what: str) -> Part:

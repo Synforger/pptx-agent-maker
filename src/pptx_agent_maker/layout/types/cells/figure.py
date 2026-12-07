@@ -49,6 +49,13 @@ class Figure(Part):
         _tone_of(spec, cell, "marks", "the points `marks` draw", what)   # 点の色の誤りも同じ
         return cell
 
+    def fit(self, page: Page, spec: Spec, read: dict, width: int, what: str) -> int | None:
+        # 名の付いた点の絵は、置く側 (= `marked_figure`) が名の分の幅を取るので、幅から高さが決まらない
+        if "marks" in read:
+            return None
+        _source, aspect = Spec({"figure": read["figure"]}, spec.asset, spec.aspect, spec.theme).figure()
+        return _wanted(page, max(width - 2 * cm(read.get("inset", 0)), 1), aspect, str(read.get("caption", "")))
+
     def draw(self, page: Page, spec: Spec, read: dict, rect: Rect, what: str, room: Room) -> Rect | None:
         source, aspect = Spec({"figure": read["figure"]}, spec.asset, spec.aspect, spec.theme).figure()
         caption = str(read.get("caption", ""))
@@ -56,15 +63,12 @@ class Figure(Part):
             arrange.marked_figure(page, rect, source, aspect, arrange.read_marks(read["marks"], what),
                                   caption, what, tone=_tone_of(spec, read, "marks", "the points `marks` draw", what))
             return None
-        s = page.theme.spacing
         inset = cm(read.get("inset", 0))
         if 2 * inset >= rect.width:
             raise PageFullError(f"`inset` leaves {inset} EMU on each side of a cell {rect.width} EMU "
                                 "wide, and no room for the picture — a smaller `inset`, or a wider cell")
         frame = rect.inset(x=inset)
-        wanted = round(frame.width / aspect) + (
-            s.gap_s + page.theme.caption_height(caption, frame.width) if caption else 0)
-        block = min(wanted, frame.height)
+        block = min(_wanted(page, frame.width, aspect, caption), frame.height)
         stood = standing(frame, block, read.get("valign", "top"))
         placed = page.figure(stood, source, aspect, caption=caption)
         shares, tone = _guides(spec, read, what)
@@ -76,6 +80,11 @@ class Figure(Part):
     def own_ground(self, read: dict) -> bool:
         # 名や印の付いた絵は、字を持つので濃い地の上では読めない
         return not ("caption" in read or "marks" in read)
+
+
+def _wanted(page: Page, width: int, aspect: float, caption: str) -> int:
+    """How tall a picture `width` wide stands with its caption under it (= the picture's own height from its shape)."""
+    return round(width / aspect) + (page.theme.spacing.gap_s + page.theme.caption_height(caption, width) if caption else 0)
 
 
 def _guides(spec: Spec, cell: dict, what: str) -> tuple[tuple[float, ...], str]:

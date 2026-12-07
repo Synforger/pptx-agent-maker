@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any, Callable
+
 from ...geometry import Rect
 from ...parts.page import Card, Page, card_text
 from .read import read_card, Spec
@@ -37,7 +39,8 @@ def stood(heights: list[int], gap: int) -> int:
 
 
 def stage_stacks(page: Page, spec: Spec, stages: list, wide: int | list[int], aligned: bool,
-            what: str, bare: bool = False) -> tuple[list[list[tuple[Card, int]]], int]:
+            what: str, bare: bool = False, *, read_node: Callable[[Any, str], Any] | None = None,
+            node_height: Callable[[Any, int], int] | None = None) -> tuple[list[list[tuple[Any, int]]], int]:
     """Each stage's nodes with the height each takes, and how tall the tallest stage stands.
 
     流れ図と道のりが同じ数え方で積む (= 段の下のノードは、どちらでも同じ箱)。`wide` は全部の段が
@@ -46,16 +49,21 @@ def stage_stacks(page: Page, spec: Spec, stages: list, wide: int | list[int], al
     ⚠ **ノードの無い段は、`bare` の型 (= 道のり) にだけ許す。**流れ図の段は中身が要る型なので、
     `bare` を書かない呼び手は今までどおり止まる。許した段の下は空の列で、高さは 0
     (= 全部の段が空なら、積んだ高さも 0)。
+
+    `read_node` (= 書いた物と止める文の前置きからノード) と `node_height` (= ノードと列の幅から高さ) は、ノードが
+    カードより多くを持つ型 (= 中に段を持つ流れ図のノード) が渡す。書かなければ `read_card` と `card_height`。
     """
     gap = page.theme.spacing.gap_s
     widths = wide if isinstance(wide, list) else [wide] * len(stages)
+    read = read_node or (lambda item, where: read_card(spec, item, where))
+    height = node_height or (lambda node, width: card_height(page, [node], width, 1))
     stacks = []
     for number, (stage, width) in enumerate(zip(stages, widths), start=1):
-        nodes = [read_card(spec, node, f"{what}: stage {number}, node {index}")
+        nodes = [read(node, f"{what}: stage {number}, node {index}")
                  for index, node in enumerate(stage.get("nodes", []), start=1)]
         if not nodes and not bare:
             raise PageTypeError(f"{what}: stage {stage['name']!r} has no nodes")
-        stacks.append([(node, card_height(page, [node], width, 1)) for node in nodes])
+        stacks.append([(node, height(node, width)) for node in nodes])
     if aligned:
         # 行ごとに、その行で一番高いノードへ揃える (= 同じ順番のノードが同じ高さに並ぶ)
         rows = [max(column[index][1] for column in stacks if index < len(column))
@@ -109,7 +117,12 @@ def aligned_rows(spec: Spec, what: str) -> bool:
     return aligned
 
 
-def place_stack(page: Page, body: Rect, column: list[tuple[Card, int]]) -> None:
+def place_stack(page: Page, body: Rect, column: list[tuple[Any, int]], *,
+                place_node: Callable[[Rect, Any], None] | None = None) -> None:
+    """The nodes of one stage stacked from the top of `body`, each its height (= `place_node` draws one; a card unsaid)."""
     for node, height in column:
         cell, body = body.split_top(height, gap=page.theme.spacing.gap_s)
-        page.boxes(cell, [node])
+        if place_node is None:
+            page.boxes(cell, [node])
+        else:
+            place_node(cell, node)
