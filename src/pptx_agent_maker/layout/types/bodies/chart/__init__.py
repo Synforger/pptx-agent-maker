@@ -1,8 +1,8 @@
 """A chart drawn from its numbers, which a person can still edit in PowerPoint: `chart`.
 
-**伝えたいことが図を決める。**比べるなら棒、移り変わりなら折れ線、内訳なら積み上げ、増減の積み重ねなら
-滝グラフ、2 つの量の関係なら点 (= 散布図)、区分ごとの分布を 1 件ずつ見せるなら点の列 (= `strip`) ― 7 つで
-足りる。絵で貼ったグラフは、数字が 1 つ変わるたびに描き直しになり、渡した先では誰も直せない。ここで書くグラフは
+**伝えたいことが図を決める。**比べるなら棒、移り変わりなら折れ線 (= 量の積み重なりなら面)、内訳なら積み上げ、
+1 つの全体の割合なら円かドーナツ、増減の積み重ねなら滝グラフ、2 つの量の関係なら点 (= 散布図)、区分ごとの分布を
+1 件ずつ見せるなら点の列 (= `strip`)、同じ項目の 2 つの量なら棒と折れ線を 2 本の値の軸で ― これで足りる。絵で貼ったグラフは、数字が 1 つ変わるたびに描き直しになり、渡した先では誰も直せない。ここで書くグラフは
 数字を deck の中に持ち、PowerPoint の「データの編集」で直せる。
 
 見た目は決まっている (= 頁が選べるのは、どの 1 つを目立たせるかだけ):
@@ -42,7 +42,20 @@
 (= `strip`) は行ごとに点を並べる ― 横は対数の軸、行の名前は左、説明 (= `notes`) は右。名前の付いた散布図と点の列は、
 言葉を点に合わせて置くために、描く範囲と軸を道具が決めて書き出す。
 
-⚠ **組み合わせのグラフ (= 棒と折れ線) は無い。**書き出す口が無く、2 つの読みを 1 枚に載せることにもなる。
+**組み合わせてよいのは、同じ項目について 2 つの量を見せる時だけ (= 量と率・件数と累計)。2 つの量は、それぞれの
+軸に名前と単位を持つ。**縦棒か折れ線のグラフの系列に、描き方 (= `kind = "column"` か `"line"`) と、右の第 2 の
+値の軸に載せるか (= `on = "y2"`。載せられるのは折れ線だけ ― 縦棒を 2 本の軸に載せると重なる) を書く。第 2 の軸の
+名前はグラフの `y2` (= `x`・`y` と同じ読み方)。描き方を混ぜたグラフは第 2 の軸を持ち、第 2 の軸は値の数字を
+付けていても目盛りを出す (= 2 つの尺度を目で分ける)。2 本の軸の範囲は道具が決め、左の軸の系列を描く範囲の
+下の帯に、第 2 の軸の折れ線を上の帯に置く (= 折れ線の数字が棒に重ならない。`bands`)。系列は自分の `unit` を持てる (= 書かなければグラフの
+`unit`)。第 2 の軸を持つグラフは `scale`・`axis`・`ticks`・`callouts`・`notes` を書けない (= どちらの軸の話か
+決まらない)。CSV (= `data`) には描き方と軸を書く所が無いので、組み合わせは manifest に系列を書く。数は 1 つの
+埋め込みの表に全部の系列が入り、PowerPoint で直せる。
+
+円とドーナツ (= `pie`・`donut`) は系列が 1 つで、項目が切れ目。切れ目に項目の名前と割合 (%) が付き (= 円は外、
+ドーナツは輪の上)、凡例は出さない。`highlight` の 1 つ (= 書かなければ最初の切れ目) が差し色で、ほかは灰の濃淡。
+切れ目は 6 つまで (= 7 つ目からは小さい物を「その他」に畳む)。面 (= `area`) は折れ線と同じ書き方で、積んだ面は
+`kind = "stacked_area"`。
 """
 
 from __future__ import annotations
@@ -53,15 +66,17 @@ from ....parts.page import Page
 from ....parts.scales import MOST_TICKS
 from ...core.read import Spec
 from ...core.registry import register
+from .bands import held_bands
 from .bars import KEYS, KINDS, plain, read_plan, readable, waterfall
 from .numbers import SERIES_KEYS
 from .pointing import CALLOUT_KEYS, place_pointed
+from .slices import MOST_SLICES, SLICED, slices
 from .points import MARK, hold_plane, label_points, read_points
 from .strip import RING_OVER, STRIP_MARK, place_strip
 
 #: 外から読まれる名前 (= 一覧の説明と、試験が使う定数)
-__all__ = ("CALLOUT_KEYS", "KEYS", "KINDS", "MARK", "MOST_TICKS", "RING_OVER", "SERIES_KEYS", "STRIP_MARK",
-           "place_chart")
+__all__ = ("CALLOUT_KEYS", "KEYS", "KINDS", "MARK", "MOST_SLICES", "MOST_TICKS", "RING_OVER", "SERIES_KEYS",
+           "STRIP_MARK", "place_chart")
 
 
 @register("chart", needs=["chart"])
@@ -89,6 +104,9 @@ def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str) -> None:
                          grid=page.theme.palette.rule if points.grid else "", plane=plane, **look))
         return
     plan = read_plan(spec, written, what)
+    if plan.kind in SLICED:
+        page.chart(Chart("chart", rect, plan.kind, plan.categories, slices(page, plan, what), **look))
+        return
     series, legend = (waterfall(page, plan, what) if plan.kind == "waterfall" else plain(page, plan, what))
     if plan.legend is not None:
         legend = plan.legend
@@ -97,5 +115,5 @@ def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str) -> None:
                                else (None, None, ()))
     page.chart(Chart(
         "chart", rect, "stacked" if plan.kind == "waterfall" else plan.kind, plan.categories, series,
-        legend=legend, axis=plan.axis, frame=frame, pinned=pinned,
-        callouts=callouts, scale=plan.scale, x_title=plan.titles[0], y_title=plan.titles[1], **look))
+        legend=legend, axis=plan.axis, frame=frame, pinned=pinned, callouts=callouts, scale=plan.scale,
+        x_title=plan.titles[0], y_title=plan.titles[1], y2_title=plan.y2_title, bands=held_bands(plan), **look))

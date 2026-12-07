@@ -32,7 +32,7 @@ def said(*pages, config=None) -> list[tuple[int, str]]:
 
 class BothAxes(unittest.TestCase):
     def test_a_chart_with_no_axis_names_is_said_once(self) -> None:
-        for kind in ("column", "line", "stacked", "bar", "waterfall"):
+        for kind in ("column", "line", "area", "stacked_area", "stacked", "bar", "waterfall"):
             with self.subTest(kind):
                 self.assertEqual([(1, "unnamed_axis")], said(page({"kind": kind})))
 
@@ -57,6 +57,8 @@ class BothAxes(unittest.TestCase):
         self.assertEqual([], said(page({"kind": "column", "bare": True})))
         self.assertEqual([], said(page({"kind": "strip"})))
         self.assertEqual([], said(page({"kind": "scatter"})))
+        self.assertEqual([], said(page({"kind": "pie"})))
+        self.assertEqual([], said(page({"kind": "donut"})))
 
     def test_a_chart_in_a_cell_is_said_once_for_each_chart_on_its_page(self) -> None:
         cells = {"type": "compose", "title": "Two charts",

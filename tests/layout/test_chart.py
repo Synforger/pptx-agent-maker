@@ -162,7 +162,10 @@ class TheListingOfTypes(unittest.TestCase):
     def test_it_says_how_a_chart_is_written(self) -> None:
         said = types.describe()
         self.assertRegex(said, r"chart\s+needs: chart")
-        self.assertIn("kind (bar | column | line | stacked | waterfall | scatter | strip)", said)
+        self.assertIn("kind (bar | column | line | area | stacked_area | stacked | waterfall | pie | donut | scatter | strip)",
+                      said)
+        self.assertIn('on = "y2" (= a line on the second value axis, on the right) }], y2', said)
+        self.assertIn('a pie, a donut: kind = "pie" | "donut", categories (= the slices, at most 6)', said)
         self.assertIn('a strip:     kind = "strip", axis = "log", ticks = [1, 10, 100, …]', said)
         self.assertIn('a scatter:   kind = "scatter", x, y', said)
         self.assertIn('points = [[x, y] or [x, y, "its name"], …]', said)
@@ -267,7 +270,7 @@ class WhatIsRefused(unittest.TestCase):
             self.assertIn(word, str(raised.exception))
 
     def test_a_kind_nobody_knows(self) -> None:
-        self.refused({"kind": "pie"}, "`kind` is one of bar, column, line, stacked, waterfall")
+        self.refused({"kind": "radar"}, "`kind` is one of bar, column, line, area, stacked_area, stacked, waterfall")
 
     def test_a_key_nobody_reads(self) -> None:
         self.refused({"colour": "red"}, "chart does not take colour")
@@ -317,7 +320,7 @@ class WhatIsRefused(unittest.TestCase):
     def test_a_chart_laid_into_a_cell_names_its_cell(self) -> None:
         with self.assertRaises(PageTypeError) as raised:
             build({"type": "compose", "title": "t",
-                   "rows": [{"cells": [{"card": ["a", "b"]}, {"chart": {"kind": "pie"}}]}]})
+                   "rows": [{"cells": [{"card": ["a", "b"]}, {"chart": {"kind": "radar"}}]}]})
         self.assertIn("compose: row 1, cell 2, chart: `kind`", str(raised.exception))
 
 

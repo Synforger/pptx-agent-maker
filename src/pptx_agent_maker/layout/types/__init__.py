@@ -148,11 +148,15 @@ def describe() -> str:
         lines.append(f"  {name:<12} needs: {needed:<10} also reads: {own:<10}"
                      f"{'' if figure else '  (may carry no picture: the agenda)'}")
     lines.append(f"  on any type: {', '.join(sorted(EXTRA_KEYS))}")
-    lines.append(f"  a chart: kind ({' | '.join(chart.KINDS)}), categories, series = [{{ name, values, tone }}] "
+    lines.append(f"  a chart: kind ({' | '.join(chart.KINDS)}), categories, series = [{{ name, values, tone, unit }}] "
                  'or data = "x.csv", highlight, unit, labels, totals (= of a waterfall), '
                  "callouts = [{ at, series, text }], bare (= bars alone: no numbers, no value axis), "
                  "notes (= a bar chart's one line under each name), "
                  'axis = "log", ticks = [1, 10, 100, …] (= a bar chart on a log axis: the bars stand on the first tick)')
+    lines.append('  columns and a line: kind = "column" or "line", series = [{ name, values, kind = "column" | "line", '
+                 'on = "y2" (= a line on the second value axis, on the right) }], y2 (= the name of that axis), x, y')
+    lines.append(f'  a pie, a donut: kind = "pie" | "donut", categories (= the slices, at most {chart.MOST_SLICES}), '
+                 "series = [one { name, values }] or data, highlight, highlight_tone")
     lines.append('  a scatter:   kind = "scatter", x, y (= the names of its axes), '
                  'series = [{ name, points = [[x, y] or [x, y, "its name"], …], tone }] or data = "x.csv", '
                  "highlight, grid")

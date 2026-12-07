@@ -96,6 +96,16 @@ class NamedAxes(unittest.TestCase):
         self.assertRegex(axis(written(a_chart(x="Quarter"))[0], "valAx"), r'<c:delete(/>| val="1"/>)',
                          "a name on the other axis does not bring the value axis back")
 
+    def test_on_a_bar_chart_the_name_across_keeps_the_value_axis_and_the_name_up_does_not(self) -> None:
+        """⚠ 横棒の値の軸は `x`。軸の物は呼ぶたびに作り直されるので、物どうしの `is` で比べると常に偽になり、
+        横棒も `y` (= 項目の軸の名前) で値の軸を残すかを決めていた ― `x` だけの横棒は、値の軸ごと名前が消えた。"""
+        value = axis(written(a_chart("bar", x="Sales (units)"))[0], "valAx")
+        self.assertIn('<c:delete val="0"/>', value)
+        self.assertIn('<c:tickLblPos val="none"/>', value)
+        self.assertEqual("Sales (units)", title_of(written(a_chart("bar", x="Sales (units)"))[0], "valAx"))
+        self.assertRegex(axis(written(a_chart("bar", y="Quarter"))[0], "valAx"), r'<c:delete(/>| val="1"/>)',
+                         "a name on the axis of the bars' names does not bring the value axis back")
+
     def test_with_the_numbers_on_the_axis_it_prints_them_beside_its_name(self) -> None:
         value = axis(written(a_chart(y="Sales (units)", labels=False))[0], "valAx")
         self.assertIn('<c:delete val="0"/>', value)
