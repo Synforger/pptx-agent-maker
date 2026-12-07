@@ -155,8 +155,8 @@ new = "    holder = slide"
 [[mutant]]
 name = "the chart is written over the band its words stand in"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "    frame = element.frame or element.rect"
-new = "    frame = element.rect"
+old = "    frame = element.frame or element.rect\n    chart = holder.shapes.add_chart("
+new = "    frame = element.rect\n    chart = holder.shapes.add_chart("
 
 [[mutant]]
 name = "the plot is left for PowerPoint to place"
@@ -173,7 +173,7 @@ new = "(\"layoutTarget\", \"outer\")"
 [[mutant]]
 name = "the top of the value axis is left for PowerPoint to choose"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "    chart.value_axis.maximum_scale = pinned.high\n"
+old = "    primary(chart).maximum_scale = pinned.high\n"
 new = ""
 
 [[mutant]]
@@ -191,5 +191,5 @@ new = ""
 [[mutant]]
 name = "the value axis of a bar chart runs across the top"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "        chart.value_axis._element.find(qn(\"c:crosses\")).set(\"val\", \"max\")\n"
+old = "        primary(chart)._element.find(qn(\"c:crosses\")).set(\"val\", \"max\")\n"
 new = ""

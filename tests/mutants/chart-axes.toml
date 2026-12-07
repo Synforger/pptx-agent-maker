@@ -18,20 +18,20 @@ new = "if any(value >= 0 for series in element.series"
 [[mutant]]
 name = "a named value axis stays hidden with the numbers on the bars"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "    chart.value_axis.visible = element.axis or bool(named)\n"
-new = "    chart.value_axis.visible = element.axis\n"
+old = "    primary(chart).visible = element.axis or bool(named)\n"
+new = "    primary(chart).visible = element.axis\n"
 
 [[mutant]]
 name = "a value axis kept for its name prints its numbers too"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "        chart.value_axis.tick_label_position = XL_TICK_LABEL_POSITION.NONE\n"
+old = "        primary(chart).tick_label_position = XL_TICK_LABEL_POSITION.NONE\n"
 new = "        pass\n"
 
 [[mutant]]
 name = "on a bar chart x names the axis of the categories"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "across, up = ((chart.value_axis, chart.category_axis) if element.plot == \"bar\""
-new = "across, up = ((chart.category_axis, chart.value_axis) if element.plot == \"bar\""
+old = "across, up = ((primary(chart), chart.category_axis) if element.plot == \"bar\""
+new = "across, up = ((chart.category_axis, primary(chart)) if element.plot == \"bar\""
 
 [[mutant]]
 name = "a chart of categories writes no name on its axes"
@@ -114,8 +114,8 @@ new = "ALL = (long_title, unsourced, section_agenda, untoned_cards)"
 [[mutant]]
 name = "a chart of categories reads the names of its axes and drops them"
 file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
-old = "highlight_tone=highlight_tone(spec, written, highlight, what), titles=titles, legend=legend)"
-new = "highlight_tone=highlight_tone(spec, written, highlight, what), legend=legend)"
+old = "highlight_tone=highlight_tone(spec, written, highlight, what), titles=titles, legend=legend,"
+new = "highlight_tone=highlight_tone(spec, written, highlight, what), legend=legend,"
 
 
 # -- a log value axis on bars and columns (layout/types/bodies/chart.py, write/pptx.py) --------
@@ -285,8 +285,8 @@ new = "series.colour"
 [[mutant]]
 name = "the number inside a bar has no format of its own"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "{\"formatCode\": series.number_format, \"sourceLinked\": \"0\"}"
-new = "{\"formatCode\": \"General\", \"sourceLinked\": \"0\"}"
+old = "        next(child for child in found if child.tag in (qn(\"c:spPr\"), qn(\"c:txPr\"))).addprevious(\n            found.makeelement(qn(\"c:numFmt\"), {\"formatCode\": series.number_format, \"sourceLinked\": \"0\"}))"
+new = "        next(child for child in found if child.tag in (qn(\"c:spPr\"), qn(\"c:txPr\"))).addprevious(\n            found.makeelement(qn(\"c:numFmt\"), {\"formatCode\": \"General\", \"sourceLinked\": \"0\"}))"
 
 [[mutant]]
 name = "a chart that is not on a log axis moves the numbers of its bars of one"
