@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import sys
 import threading
+import traceback
 import webbrowser
 from pathlib import Path
 
@@ -21,21 +22,9 @@ from .state import DeckSet, watch
 
 def serve(deckset: DeckSet, port: int, no_open: bool) -> int:
     what = f"folder {deckset.source}" if deckset.is_folder else deckset.source.name
-    print(f"scanning {deckset.source} ...")
-    deckset.rescan_and_rerender(force=True)  # 起動時は落ち着くのを待たず即描く
-
-    names = deckset.deck_names()
-    print(f"found {len(names)} deck(s): {', '.join(names) or '(none yet)'}")
-    for name in names:
-        deck = deckset.deck(name)
-        if deck is not None and deck.error:
-            print(f"warning: {name}: {deck.error}", file=sys.stderr)
-
-    server = QuietThreadingHTTPServer(("127.0.0.1", port), make_handler(deckset))
+    server = start(deckset, port)
     _host, bound_port = server.server_address
     url = f"http://127.0.0.1:{bound_port}/"
-
-    threading.Thread(target=watch, args=(deckset,), daemon=True).start()
 
     print(f"pptx-live-preview serving {what}")
     print(f"  open: {url}")
@@ -50,6 +39,34 @@ def serve(deckset: DeckSet, port: int, no_open: bool) -> int:
     finally:
         server.shutdown()
     return 0
+
+
+def start(deckset: DeckSet, port: int) -> QuietThreadingHTTPServer:
+    """Take the port first, then draw the decks and watch them behind it.
+
+    ⚠ **The page answers before the first drawing ends.** A start redraws every deck that changed since the last
+    one, and a large deck on a busy machine takes minutes (= up to the conversion's deadline): drawing first left
+    the port closed that long, and the page behind the proxy said 502. The page shows each deck as it is drawn.
+    """
+    server = QuietThreadingHTTPServer(("127.0.0.1", port), make_handler(deckset))
+    threading.Thread(target=_first_drawing, args=(deckset,), daemon=True).start()
+    return server
+
+
+def _first_drawing(deckset: DeckSet) -> None:
+    """Draw every deck at once (= not waiting for a save to settle), say which failed, then watch them."""
+    print(f"scanning {deckset.source} ...")
+    try:
+        deckset.rescan_and_rerender(force=True)
+    except Exception:  # the watch draws again; a failed first round must not leave the decks unwatched
+        traceback.print_exc()
+    names = deckset.deck_names()
+    print(f"found {len(names)} deck(s): {', '.join(names) or '(none yet)'}")
+    for name in names:
+        deck = deckset.deck(name)
+        if deck is not None and deck.error:
+            print(f"warning: {name}: {deck.error}", file=sys.stderr)
+    watch(deckset)
 
 
 def main(argv=None) -> int:
