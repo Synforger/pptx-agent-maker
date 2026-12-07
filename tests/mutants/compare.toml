@@ -110,8 +110,8 @@ new = "pages_after, pages_before = bake_decks([before, after], Path(scratch))"
 [[mutant]]
 name = "a deck that gave no PDF is not said, since LibreOffice ended with 0"
 file = "preview/src/pptx_live_preview/render.py"
-old = "        if not pdf.exists():\n            raise RenderError(f\"expected pdf not produced: {pdf}\")"
-new = "        if False:\n            raise RenderError(f\"expected pdf not produced: {pdf}\")"
+old = "        if not pdf.exists():\n            raise RenderError(f\"expected pdf not produced: {pdf}\" +"
+new = "        if False:\n            raise RenderError(f\"expected pdf not produced: {pdf}\" +"
 
 [[mutant]]
 name = "the command ends with 0 although a page changed"
