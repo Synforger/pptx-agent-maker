@@ -1,0 +1,106 @@
+# A grid in a cell of the page's grid (no room kept a second time, two deep at most, its cells walked for the legend),
+# and backdrops over rows of a page written in rows (the rows they cover kept off their edges, the room counted in the
+# height, one backdrop a row, and the two ways to write a backdrop kept apart).
+
+tests = ["tests/layout/test_grid_inside.py", "tests/layout/test_grid.py"]
+
+# -- a grid in a cell --
+
+[[mutant]]
+name = "a grid in a cell keeps room round its cells a second time"
+file = "src/pptx_agent_maker/layout/types/cells/grid.py"
+old = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, (0, on_backdrop),"
+new = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, (on_backdrop, on_backdrop),"
+
+[[mutant]]
+name = "the backdrops of a grid in a cell are left out"
+file = "src/pptx_agent_maker/layout/types/cells/grid.py"
+old = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, (0, on_backdrop),"
+new = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], None, rect, what, (0, on_backdrop),"
+
+[[mutant]]
+name = "what a cell of a grid in a cell says does not name the outer cell"
+file = "src/pptx_agent_maker/layout/types/cells/grid.py"
+old = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, (0, on_backdrop),"
+new = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, \"compose\", (0, on_backdrop),"
+
+[[mutant]]
+name = "a cell on a backdrop of a grid in a cell keeps no room off the backdrop's edges"
+file = "src/pptx_agent_maker/layout/types/cells/grid.py"
+old = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, (0, on_backdrop),"
+new = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, (0, 0),"
+
+[[mutant]]
+name = "every cell of a grid keeps the room of a cell on a backdrop"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    return on_backdrop if _squares(first, last) & backed else bare"
+new = "    return on_backdrop"
+
+[[mutant]]
+name = "grids nest three deep"
+file = "src/pptx_agent_maker/layout/types/cells/grid.py"
+old = "        if any(isinstance(inner, dict) and \"grid\" in inner for inner in cells):"
+new = "        if False:"
+
+[[mutant]]
+name = "the cells of a grid in a cell are not walked for the legend"
+file = "src/pptx_agent_maker/layout/types/cells/grid.py"
+old = "        return [[{\"cells\": cells}]] if isinstance(cells, list) and cells else []"
+new = "        return []"
+
+[[mutant]]
+name = "a grid stands in a cell of rows"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "            _off_the_grid(cell, f\"{what}, cell {index}\")"
+new = "            pass"
+
+[[mutant]]
+name = "a grid is laid over a part"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    _off_the_grid(layer, where)"
+new = "    pass"
+
+# -- backdrops over rows --
+
+[[mutant]]
+name = "the rows a backdrop covers are not kept off its sides"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        side = by if number in narrow else 0"
+new = "        side = 0"
+
+[[mutant]]
+name = "the rows a backdrop covers are not kept off its top"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = """            grounds.append((top, starts[number]))
+            top += by"""
+new = """            grounds.append((top, starts[number]))"""
+
+[[mutant]]
+name = "the room kept round the rows a backdrop covers is not counted in the height"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    fixed = sum(height for _row, _cells, height, _weight, _g in laid if height is not None) + 2 * by * len(bands)"
+new = "    fixed = sum(height for _row, _cells, height, _weight, _g in laid if height is not None)"
+
+[[mutant]]
+name = "two backdrops may cover one row"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "            if row in covered:"
+new = "            if False:"
+
+[[mutant]]
+name = "a backdrop may cover rows the page does not have"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "not 1 <= ends[0] <= ends[1] <= count:"
+new = "not 1 <= ends[0]:"
+
+[[mutant]]
+name = "a backdrop of squares is taken on a page of rows"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        only_keys(backdrop, set(BAND_KEYS), what,"
+new = "        only_keys(backdrop, {*BAND_KEYS, \"at\", \"span\"}, what,"
+
+[[mutant]]
+name = "a page of rows does not hand its backdrops to the rows"
+file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+old = "        stack(page, spec, spec.get(\"rows\"), area, \"compose\", seen, backdrops=spec.get(\"backdrops\"))"
+new = "        stack(page, spec, spec.get(\"rows\"), area, \"compose\", seen)"

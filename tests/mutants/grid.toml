@@ -14,8 +14,8 @@ new = "            rect = _frame(across, down, first, last)"
 [[mutant]]
 name = "the room kept round a cell is the small gap, not half the gap between boxes"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "    inset = round(s.gap_m * GRID_INSET)"
-new = "    inset = round(s.gap_s * GRID_INSET)"
+old = "    inset = round(page.theme.spacing.gap_m * GRID_INSET)\n    lay_cells("
+new = "    inset = round(page.theme.spacing.gap_s * GRID_INSET)\n    lay_cells("
 
 [[mutant]]
 name = "the room kept is taken off the left and the right only"
@@ -52,8 +52,8 @@ new = "down = area.rows(heights, gap=s.gap_x)"
 [[mutant]]
 name = "the columns and the rows of a grid are read the wrong way round"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = '    widths, heights = _read_grid(spec.get("grid"), where)'
-new = '    heights, widths = _read_grid(spec.get("grid"), where)'
+old = '    widths, heights = _read_grid(grid, where)'
+new = '    heights, widths = _read_grid(grid, where)'
 
 [[mutant]]
 name = "a cell that spans covers only its first square"
@@ -128,13 +128,13 @@ new = 'BACKDROP_TONE = "tint"'
 [[mutant]]
 name = "a backdrop does not read its tone"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "read_tone(spec, backdrop, what, BACKDROP_TONE)))"
-new = "BACKDROP_TONE))"
+old = "_frame(across, down, first, last), read_tone(spec, backdrop, what, BACKDROP_TONE)))"
+new = "_frame(across, down, first, last), BACKDROP_TONE))"
 
 [[mutant]]
 name = "two backdrops may cover the same square"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = """        _cover(covered, first, last, what)
+old = """        _cover(covered, first, last, what, where)
         rects.append("""
 new = "        rects.append("
 
@@ -153,8 +153,8 @@ new = "    if False:"
 [[mutant]]
 name = "cells may be written with no grid"
 file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "        if key in spec.data and not grid:"
-new = "        if False:"
+old = "    if \"cells\" in spec.data and not grid:"
+new = "    if False:"
 
 [[mutant]]
 name = "a grid may have no cells written"
@@ -289,8 +289,8 @@ new = "drawn = place_cell(page, spec, cell, rect, natural, True, what, seen)"
 [[mutant]]
 name = "the words a grid stops with leave out the columns that fit"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = '''        raise PageFullError(f"{reason}{_columns_that_fit(page, spec, area, widths, down, backdrops, cells, inset)}") from reason'''
-new = '''        raise PageFullError(f"{reason}") from reason'''
+old = '''            f"{reason}{_columns_that_fit(page, spec, area, widths, down, backdrops, cells, insets, where)}") from reason'''
+new = '''            f"{reason}") from reason'''
 
 [[mutant]]
 name = "a grid with more cells than the search may try is searched anyway"

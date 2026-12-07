@@ -10,6 +10,7 @@ from .body import Body
 from .card import Card
 from .chart import Chart
 from .figure import Figure
+from .grid import Grid
 from .legend import Legend
 from .overlap import Overlap
 from .panel import Panel
@@ -41,3 +42,4 @@ register(Body("roadmap"))
 register(Body("timeline"))
 register(Board())
 register(Body("agenda"))
+register(Grid())
