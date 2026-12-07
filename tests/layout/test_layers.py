@@ -24,7 +24,7 @@ from pptx_agent_maker.layout.parts.page import Page, PageFullError  # noqa: E402
 from pptx_agent_maker.layout.tokens import DEFAULT  # noqa: E402
 from pptx_agent_maker.layout.types.core.read import Spec  # noqa: E402
 from pptx_agent_maker.layout.types.core.registry import PageTypeError  # noqa: E402
-from pptx_agent_maker.layout.types.core.rows import LAYER_WIDTH, cell_height  # noqa: E402
+from pptx_agent_maker.layout.types.core.rows import cell_height  # noqa: E402
 from pptx_agent_maker.write import add_page, new_deck, save  # noqa: E402
 
 #: 下に敷くカード (= 字の多い、背の高いカード。重ねる物が入る広さを持つ)
@@ -66,12 +66,22 @@ class WhereALayerStands(unittest.TestCase):
 
     def test_a_layer_that_says_no_width_takes_its_share_of_the_width(self):
         built = over_card(note([0.1, 0.1]))
-        self.assertEqual(round(box_of(built, "Under").rect.width * LAYER_WIDTH), over_box(built).rect.width)
+        # 約束の値 (= 描いた枠の幅の 0.3)。定数と比べると、定数を変えても通る
+        self.assertEqual(round(box_of(built, "Under").rect.width * 0.3), over_box(built).rect.width)
 
     def test_over_a_picture_the_corner_is_the_picture_s_not_its_cell_s(self):
         built = compose({"figure": "wide.png", "layers": [note([0, 0])]})
         picture = next(element for element in built.build() if element.kind == "figure")
         self.assertEqual((picture.rect.left, picture.rect.top), (over_box(built).rect.left, over_box(built).rect.top))
+
+    def test_over_a_table_lower_than_its_cell_the_share_is_of_the_table(self):
+        # 表は自分の高さで描かれ、隣の背の高いカードの段より低い (= 描いた枠はマスより低い)
+        table = [["Item", "Count"], *[[f"row {number}", str(number)] for number in range(1, 9)]]
+        beside = {"card": UNDER | {"body": "words beside the table\n" * 10}}
+        built = build({"type": "compose", "title": "A page",
+                       "rows": [{"cells": [{"table": table, "layers": [note([0.55, 0.5], width=0.4)]}, beside]}, PICTURE]})
+        drawn = next(element for element in built.build() if element.kind == "table").rect
+        self.assertEqual(drawn.top + round(drawn.height * 0.5), over_box(built).rect.top)
 
     def test_the_frame_of_a_part_that_drew_none_is_its_cell(self):
         # 入れ子の段は自分では何も描かない (= 描いた枠を返さない)。枠はマスで、マスの左上は中の最初のカードの左上

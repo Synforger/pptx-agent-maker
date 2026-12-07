@@ -15,7 +15,7 @@
 src/pptx_agent_maker/checks   | tests/checks/test_avoided_words.py             | A word the project has said not to use is stopped wherever it stands on a page.
 src/pptx_agent_maker/checks   | tests/checks/test_broken_words.py              | broken_words: a word wider than the room its box has for words is told, since it breaks in the middle.
 src/pptx_agent_maker/checks   | tests/checks/test_checks.py                    | Each check must fire on a deck that is actually broken, and stay quiet on a good one.
-src/pptx_agent_maker/checks   | tests/checks/test_overlap.py                   | Things printed on top of each other — and the far larger number that only look it.
+src/pptx_agent_maker/checks   | tests/checks/test_overlap.py                   | Things printed on top of each other — and the far larger number that only look it; a part laid over another is not counted with what is under it.
 src/pptx_agent_maker/checks   | tests/checks/test_page_numbers.py              | A report names a page the way the person reading the deck counts it.
 src/pptx_agent_maker/checks   | tests/checks/test_readable_colours.py          | Words reach the contrast floor on every ground the toolkit paints, and a template's brand pairs pass by name.
 src/pptx_agent_maker/checks   | tests/checks/test_section_agenda.py            | A deck has an agenda page, and a long chapter of several parts comes back to its agenda at the head of each part.
@@ -73,6 +73,7 @@ src/pptx_agent_maker/layout   | tests/layout/test_heights.py                   |
 src/pptx_agent_maker/layout   | tests/layout/test_kicker_beside.py             | The small words above a title can stand beside it instead: on the title's own line, in the accent colour.
 src/pptx_agent_maker/layout   | tests/layout/test_leading.py                   | A deck or a use may write the height of a line; the layout counts with it and the writer sets it.
 src/pptx_agent_maker/layout   | tests/layout/test_line_breaks.py               | A line break in a name is a line of its own wherever a name is written, not only in a bar.
+src/pptx_agent_maker/layout   | tests/layout/test_layers.py                    | Parts laid over the part of a cell (`layers`): where they stand on the frame it drew, how tall they are, what is refused, and the tag they carry.
 src/pptx_agent_maker/layout   | tests/layout/test_link_ends.py                 | An arrow ends on the box a part is drawn in (a table, a text, a card, a tree, a picture), not on the empty rest of its cell.
 src/pptx_agent_maker/layout   | tests/layout/test_link_lines.py                | A line of a page written into the file: straight, bent at right angles, or hopping over the lines it crosses.
 src/pptx_agent_maker/layout   | tests/layout/test_link_routes.py               | The way an arrow runs between two cells that do not face each other: round the cells, through the gaps between them.

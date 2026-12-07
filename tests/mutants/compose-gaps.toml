@@ -158,8 +158,8 @@ new = ""
 [[mutant]]
 name = "a cell may not say valign"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "CELL_OWN_KEYS = (\"valign\", \"id\")"
-new = "CELL_OWN_KEYS = (\"id\",)"
+old = "CELL_OWN_KEYS = (\"valign\", \"id\", \"layers\")"
+new = "CELL_OWN_KEYS = (\"id\", \"layers\")"
 
 [[mutant]]
 name = "the gaps across and down do not follow the scale"

@@ -34,7 +34,7 @@ condition = "The warning is words over words, and the check does not count the p
 text = "Visitors who came with children stayed forty minutes longer on average, and most of them named the hands-on room as the reason. Visitors who came alone stayed about as long as last year."
 role = "statement"
 layers = [
-  { at = [0.62, 0.55], width = 0.36, text = "Small sample: 41 families", role = "note" },
+  { at = [0.74, 0.8], width = 0.26, text = "Small sample: 41 families", role = "label" },
 ]
 [[pages.rows]]
 weight = 1
