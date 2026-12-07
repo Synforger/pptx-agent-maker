@@ -195,7 +195,8 @@ class ProfilePool:
 
     ⚠ **The pool knows only the conversions of its own process.** A conversion that an earlier process left
     running (= the preview started itself again with `exec`, or was killed) still holds its profile, and a new
-    pool lends that profile at once. `convert_to_pdfs` waits such a conversion out on the profile's lock.
+    pool lends that profile at once. `convert_to_pdfs` stops such a conversion on the profile's lock when its
+    starter has ended or its deadline has passed, and waits for it otherwise.
     """
 
     def __init__(self, root: Callable[[], Path], size: int) -> None:
@@ -399,7 +400,13 @@ def _claim(profile: Path) -> int:
     """The profile's lock, held, once no conversion that an earlier process left running uses the profile.
 
     The lock file beside the profile holds the process group and the deadline of the conversion that holds it.
-    Such a conversion past its deadline is stopped; one within it is waited for.
+    Such a conversion is stopped when it is past its deadline or the process that started it has ended, and
+    waited for otherwise.
+
+    ⚠ **A conversion whose starter has ended draws for no one.** The preview is restarted by launchd (= SIGTERM to
+    its own group) each time the platform's update pulls the toolkit, and a conversion runs in a session of its own,
+    so it outlives the preview; its PDF goes to a work folder nobody reads. Waiting it out held the profile for up
+    to the deadline (= 900 s for a 27 MB deck) while the deck that leased it stood still.
     """
     profile.parent.mkdir(parents=True, exist_ok=True)
     lock = os.open(profile.with_name(f"{profile.name}.lock"), os.O_RDWR | os.O_CREAT, 0o600)
@@ -411,12 +418,18 @@ def _claim(profile: Path) -> int:
             pass
         holder = os.pread(lock, 64, 0).split()
         # The holder's group cannot have gone while it holds the lock, so the number is not someone else's
-        if len(holder) == 2 and time.time() > int(holder[1]):
+        if len(holder) == 2 and (time.time() > int(holder[1]) or _orphaned(int(holder[0]))):
             _stop_groups([(int(holder[0]), None)])
         else:
             time.sleep(CLAIM_POLL_SECONDS)
     os.ftruncate(lock, 0)
     return lock
+
+
+def _orphaned(group: int) -> bool:
+    """Whether the shell that leads a conversion's group was left by the process that started it (= init took it)."""
+    found = subprocess.run(["ps", "-o", "ppid=", "-p", str(group)], capture_output=True, text=True).stdout.strip()
+    return found == "1"
 
 
 #: What `killpg` raises when nothing of the group runs any more. ⚠ **macOS answers a group whose processes have
