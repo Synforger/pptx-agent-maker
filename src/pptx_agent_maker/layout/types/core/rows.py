@@ -14,6 +14,11 @@
 `cell_fit` (幅から決まる高さ)・`place_cell` (矩形に置く) を呼ぶ。どれも止める文の前置きと型の変換をここで付ける。
 後から描く部品は、描いた枠を `drawn_frame` で id から引き、自分の描く要素に `tagged` で印を付ける (= 書き出しが図形の名前に書き、検査が読む)。
 
+**マスは部品の上に別の部品を重ねられる (= `layers`)。**重ねる部品は、下の部品が描いた枠 (= 描いた枠が無い部品は
+マス) の中に、その枠に対する割合で置く (= `at` は `[横, 縦]` で左上が 0、右下が 1。幅は `width`、高さは部品が測る
+か、幅から決まるか、`height`)。枠の外へ出る物と、重ねる物どうしの重なりは止める。重ねた部品は入れ子にしない
+(= 中に `layers` を持てない)。描いた要素には印 `layer` が付き、重なりの検査はその組を数えない。
+
 **残りの高さを配れない箱 (= 流れ図のノード) の中は `fitting` で組む。**渡された高さを使う部品は、幅から決まる高さ
 (= 部品の `fit`。絵は幅 ÷ 縦横比) を取り分の比にして残りを分け合う。箱がちょうどその高さなら、どの部品も自分の
 高さになり、箱が低く詰められた時は、同じ比で縮む。
@@ -23,9 +28,11 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import math
 import re
 from contextlib import contextmanager
 from dataclasses import dataclass
+from numbers import Real
 from typing import Iterator
 
 from ...geometry import Rect
@@ -37,8 +44,15 @@ from .stack import card_height, spread
 
 #: 部品がマスより低い時に、マスの中で縦に置く位置 (= `valign`。書かなければ上端)
 VALIGNS = ("top", "middle", "bottom")
-#: 部品のほかにマスが書けるキー (= 矢印の名前と縦の位置。段のマスは `weight` を、格子のマスは `at`・`span` を書き足せる)
-CELL_OWN_KEYS = ("valign", "id")
+#: 部品のほかにマスが書けるキー (= 矢印の名前と縦の位置と重ねる部品。段のマスは `weight` を、格子のマスは `at`・`span` を
+#: 書き足せる)
+CELL_OWN_KEYS = ("valign", "id", "layers")
+#: 重ねる部品が、部品のほかに書けるキー (= 置く所・幅・高さと矢印の名前)
+LAYER_KEYS = ("at", "width", "height", "id")
+#: 重ねる部品の幅を書かない時の、下の部品が描いた枠の幅に対する割合
+LAYER_WIDTH = 0.3
+#: 重ねた部品の要素に付ける印 (= 重なりの検査が、下の部品との重なりを数えない)
+LAYER_TAG = "layer"
 #: 格子の頁の `grid` が読むキー (= 列と行の幅と高さの比)
 GRID_KEYS = ("columns", "rows")
 #: 格子のマスの中身を、覆う範囲の四方から内側へ寄せる幅 (= 使い方の `gap_m` に対する比。隣り合う箱の間は、この幅の
@@ -129,6 +143,8 @@ def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list[LaidC
                     f"{area.height}, and they take {fixed} — shorter rows beside it give it more)") from reason
             if drawn is not None:
                 seen[at] = _drawn(seen[at], drawn, cell)
+            if "layers" in cell:
+                _lay_layers(page, spec, cell, seen[at].drawn, what, seen)
 
 
 def rows_height(page: Page, spec: Spec, rows, width: int, where: str, *, fitting: bool = False) -> int | None:
@@ -388,6 +404,101 @@ def _lay(page: Page, spec: Spec, squares: tuple[list[Rect], list[Rect]], backdro
         drawn = place_cell(page, spec, cell, rect, natural, True, what, seen, by_panel=True)
         if drawn is not None:
             seen[at] = _drawn(seen[at], drawn, cell)
+        if "layers" in cell:
+            _lay_layers(page, spec, cell, seen[at].drawn, what, seen)
+
+
+def _lay_layers(page: Page, spec: Spec, cell: dict, frame: Rect, what: str, seen: list[LaidCell]) -> None:
+    """Lay the parts a cell writes in `layers` over `frame`, the box its own part drew, each tagged `layer`.
+
+    重ねる部品は書いた順に置き、`id` を書いた物は頁のマスの並びに足す (= 矢印が付く)。
+
+    ⚠ **下の部品が描いた枠の外へ出さない。重ねる物どうしを重ねない。**出れば、どれがどれだけ出るかを言って止める
+    (= 縮めない)。重ねる物どうしの重なりは、どちらが上かを書く人が決められないので止める。
+    """
+    placed: list[tuple[str, Rect]] = []
+    for number, layer in enumerate(_listed(cell["layers"], "layers", what), start=1):
+        where = f"{what}, layer {number}"
+        part, rect, natural = _layer(page, spec, layer, frame, where)
+        for other, taken in placed:
+            if rect.overlaps(taken):
+                raise PageTypeError(f"{where} lies over {other} — the parts laid over one part stand side by side, "
+                                    "not on each other; move `at`, or make them narrower or lower")
+        placed.append((f"layer {number}", rect))
+        at = len(seen)
+        seen.append(LaidCell(str(layer["id"]) if "id" in layer else None, rect, _blank(spec, layer, where), rect))
+        with tagged(page, LAYER_TAG):
+            drawn = place_cell(page, spec, layer, rect, natural, True, where, seen)
+        if drawn is not None:
+            seen[at] = _drawn(seen[at], drawn, layer)
+
+
+def _layer(page: Page, spec: Spec, layer, frame: Rect, where: str) -> tuple[Part, Rect, int | None]:
+    """The part one layer holds, the rect it stands in over `frame`, and the height it measured (= None when it has none).
+
+    高さは、部品が字の分を測る (`measure`) → 幅から決まる (`fit`) → 書いた `height` (= 枠の高さに対する割合) の順。
+    前の 2 つが値を返す部品に `height` を書けば止め、どれも無ければ `height` を求める。
+    """
+    if not isinstance(layer, dict):
+        raise PageTypeError(f"{where}: a layer is a table, as in {{ at = [0.6, 0.1], card = {{ heading = \"…\" }} }}")
+    if _holds_layers(layer):
+        raise PageTypeError(f"{where}: a part laid over another holds no `layers` of its own, however deep — lay them "
+                            "over the part under it instead")
+    only_keys(layer, {*LAYER_KEYS, *PARTS, *(key for part in PARTS.values() for key in part.keys)}, where)
+    part = cell_part(layer, where)
+    if part.name == "legend":
+        raise PageTypeError(f"{where}: the legend stands in a cell of its own (= `legend = true`), not over a part")
+    across, down = _layer_at(layer, where)
+    width = round(frame.width * _layer_share(layer, "width", LAYER_WIDTH, where))
+    natural = cell_height(page, spec, layer, width, where)
+    told = natural if natural is not None else cell_fit(page, spec, layer, width, where)
+    if "height" in layer and told is not None:
+        raise PageTypeError(f"{where}: this {part.name} is {told} EMU tall at the width it is given (= its words or "
+                            "its width tell its height) — leave `height` out")
+    if told is None and "height" not in layer:
+        raise PageTypeError(f"{where} has no `height` — a {part.name} takes the height it is given; write its share "
+                            "of the height of the part under it, as in height = 0.4")
+    height = told if told is not None else round(frame.height * _layer_share(layer, "height", None, where))
+    rect = Rect(frame.left + round(frame.width * across), frame.top + round(frame.height * down), width, height)
+    if not frame.contains(rect):
+        out = [f"{past} EMU past the {edge}" for past, edge in ((rect.right - frame.right, "right edge"),
+                                                                 (rect.bottom - frame.bottom, "bottom")) if past > 0]
+        raise PageFullError(f"{where}: this {part.name} runs {' and '.join(out)} of the part under it "
+                            f"({frame.width} x {frame.height} EMU) — move `at` up or left, or make it narrower; "
+                            "nothing will shrink")
+    return part, rect, natural
+
+
+def _layer_at(layer: dict, where: str) -> tuple[float, float]:
+    """Where a layer's top left corner stands on the part under it: `at = [across, down]`, each from 0 to 1."""
+    means = ("where its top left corner stands on the part under it, [across, down] from 0 to 1, like a figure's "
+             "marks — not a grid cell's [row, column]: as in at = [0.6, 0.1]")
+    if "at" not in layer:
+        raise PageTypeError(f"{where} has no `at` — it is {means}")
+    written = layer["at"]
+    if (not isinstance(written, list) or len(written) != 2
+            or any(isinstance(number, bool) or not isinstance(number, Real) or not math.isfinite(number)
+                   or not 0 <= number <= 1 for number in written)):
+        raise PageTypeError(f"{where}: `at` is {means}, not {written!r}")
+    return float(written[0]), float(written[1])
+
+
+def _layer_share(layer: dict, key: str, unsaid: float | None, where: str) -> float:
+    """A share of the frame of the part under a layer (= `width`, `height`): a number above 0, up to 1."""
+    value = layer.get(key, unsaid)
+    if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value) or not 0 < value <= 1:
+        raise PageTypeError(f"{where}: `{key}` is a share of the {key} of the part under it, above 0 and up to 1, "
+                            f"as in {key} = 0.3, not {value!r}")
+    return float(value)
+
+
+def _holds_layers(cell: dict) -> bool:
+    """Whether a cell writes `layers`, on itself or on any cell in the rows inside its part, however deep."""
+    if "layers" in cell:
+        return True
+    return any(_holds_layers(inner) for part in PARTS.values() if part.name in cell
+               for rows in part.inner_rows(cell) for row in rows if isinstance(row, dict)
+               for inner in (row.get("cells") if isinstance(row.get("cells"), list) else []) if isinstance(inner, dict))
 
 
 def _columns_that_fit(page: Page, spec: Spec, area: Rect, written: list[float], down: list[Rect], backdrops: list,

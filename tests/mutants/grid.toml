@@ -85,31 +85,39 @@ file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = """drawn = place_cell(page, spec, cell, rect, natural, True, what, seen, by_panel=True)
         if drawn is not None:
             seen[at] = _drawn(seen[at], drawn, cell)
+        if "layers" in cell:
+            _lay_layers(page, spec, cell, seen[at].drawn, what, seen)
 
 
-def _columns_that_fit"""
+def _lay_layers("""
 new = """drawn = place_cell(page, spec, cell, rect, natural, False, what, seen, by_panel=True)
         if drawn is not None:
             seen[at] = _drawn(seen[at], drawn, cell)
+        if "layers" in cell:
+            _lay_layers(page, spec, cell, seen[at].drawn, what, seen)
 
 
-def _columns_that_fit"""
+def _lay_layers("""
 
 [[mutant]]
 name = "the backdrops are laid over the boxes"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = """        if drawn is not None:
             seen[at] = _drawn(seen[at], drawn, cell)
+        if "layers" in cell:
+            _lay_layers(page, spec, cell, seen[at].drawn, what, seen)
 
 
-def _columns_that_fit"""
+def _lay_layers("""
 new = """        if drawn is not None:
             seen[at] = _drawn(seen[at], drawn, cell)
+        if "layers" in cell:
+            _lay_layers(page, spec, cell, seen[at].drawn, what, seen)
     for rect, tone in rects:
         page.backdrop(rect, tone)
 
 
-def _columns_that_fit"""
+def _lay_layers("""
 
 [[mutant]]
 name = "a backdrop that says no tone is a deeper ground"

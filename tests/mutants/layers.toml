@@ -1,0 +1,107 @@
+# Parts laid over the part of a cell (`layers`): where they stand on the frame the part under them drew, how tall they
+# are, what is refused, the tag they carry, the arrow that ends on one, and the overlap check that leaves the pair of a
+# layer and what is under it out.
+
+tests = ["tests/layout/test_layers.py", "tests/checks/test_overlap.py"]
+
+# -- where a layer stands --
+
+[[mutant]]
+name = "a layer that says no width takes half the width"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "LAYER_WIDTH = 0.3"
+new = "LAYER_WIDTH = 0.5"
+
+[[mutant]]
+name = "at is read as [down, across], the order of a grid cell"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "rect = Rect(frame.left + round(frame.width * across), frame.top + round(frame.height * down), width, height)"
+new = "rect = Rect(frame.left + round(frame.width * down), frame.top + round(frame.height * across), width, height)"
+
+[[mutant]]
+name = "a layer stands on the cell, not on the frame its part drew"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = """            if "layers" in cell:
+                _lay_layers(page, spec, cell, seen[at].drawn, what, seen)"""
+new = """            if "layers" in cell:
+                _lay_layers(page, spec, cell, seen[at].rect, what, seen)"""
+
+[[mutant]]
+name = "at beyond 0 to 1 is taken"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "                   or not 0 <= number <= 1 for number in written)):"
+new = "                   for number in written)):"
+
+# -- how tall a layer is --
+
+[[mutant]]
+name = "a height is taken on a part whose words tell its height"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if \"height\" in layer and told is not None:"
+new = "    if False:"
+
+[[mutant]]
+name = "a part that takes the height it is given is not asked for one"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if told is None and \"height\" not in layer:"
+new = "    if False:"
+
+# -- what is refused --
+
+[[mutant]]
+name = "a layer runs out of the part under it"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if not frame.contains(rect):"
+new = "    if False:"
+
+[[mutant]]
+name = "two layers stand on one another"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "            if rect.overlaps(taken):"
+new = "            if False:"
+
+[[mutant]]
+name = "layers deep inside a layer are taken"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if _holds_layers(layer):"
+new = "    if \"layers\" in layer:"
+
+[[mutant]]
+name = "the legend is laid over a part"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if part.name == \"legend\":"
+new = "    if False:"
+
+# -- what a layer carries --
+
+[[mutant]]
+name = "a layer carries another tag than the one the overlap check reads"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "LAYER_TAG = \"layer\""
+new = "LAYER_TAG = \"laid\""
+
+[[mutant]]
+name = "the id of a layer is not among the cells an arrow can reach"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        seen.append(LaidCell(str(layer[\"id\"]) if \"id\" in layer else None, rect, _blank(spec, layer, where), rect))"
+new = "        seen.append(LaidCell(None, rect, _blank(spec, layer, where), rect))"
+
+# -- the overlap check --
+
+[[mutant]]
+name = "the overlap check counts a layer with what is under it"
+file = "src/pptx_agent_maker/checks/rules/overlap.py"
+old = "                if shape is other or over != other_over:"
+new = "                if shape is other:"
+
+[[mutant]]
+name = "the overlap check leaves out two layers on one another too"
+file = "src/pptx_agent_maker/checks/rules/overlap.py"
+old = "                if shape is other or over != other_over:"
+new = "                if shape is other or over or other_over:"
+
+[[mutant]]
+name = "the overlap check reads a shape of another tag as a layer"
+file = "src/pptx_agent_maker/checks/rules/overlap.py"
+old = "    return tag is not None and tag[0] == LAYER"
+new = "    return tag is not None"
