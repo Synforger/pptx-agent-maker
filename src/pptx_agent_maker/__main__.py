@@ -64,14 +64,22 @@ def _restart_when_changed(started: str) -> None:
     ⚠ **常駐は起動した時の道具のまま走り続ける。**checkout が進んでも、走っている process は古い道具で
     案件を読み、新しい欄を書いた案件を断る。人が画面を開くまで誰も気づかないので、自分で起動し直す
     (= 同じ process の番号のまま入れ替わる。launchd の下でも端末から起動した時でも同じに効く)。
+
+    ⚠ **Stop the conversions before `exec`.** `exec` leaves the LibreOffice it was running: it holds its profile,
+    runs on with no one to wait for it, its shell stays a zombie and its work folder stays behind. The decks it
+    was drawing are drawn again by the new start.
     """
+    _use_checkout_preview()
+    from pptx_live_preview.render import conversions_stopped
+
     seen = started
     while True:
         time.sleep(RESTART_POLL_S)
         now = _fingerprint()
         if now != started and now == seen:
             print("the toolkit changed on disk; starting the preview again with it", file=sys.stderr, flush=True)
-            os.execv(sys.executable, sys.orig_argv)
+            with conversions_stopped():
+                os.execv(sys.executable, sys.orig_argv)
         seen = now
 
 

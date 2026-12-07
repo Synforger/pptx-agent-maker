@@ -26,6 +26,7 @@ from pptx import Presentation  # noqa: E402
 from pptx_agent_maker.project.files.places import PlacesError, default_places_file, load  # noqa: E402
 from pptx_live_preview.cache import cache_root  # noqa: E402
 from pptx_live_preview.platform_root import ROOT_VARIABLE, tool_folder  # noqa: E402
+from pptx_live_preview import render  # noqa: E402
 from pptx_live_preview.render import page_count, to_pdf, xdg_environment  # noqa: E402
 
 SCENARIO = REPO / "tests" / "support" / "platform_root_scenario.py"
@@ -135,8 +136,21 @@ class TheCommandsItStarts(Machine):
             asked.append((Path(command[0]).name, options.get("env")))
             return subprocess.CompletedProcess(command, 0, stdout="Pages: 1\n", stderr="")
 
+        class Started:
+            """LibreOffice as the conversion starts it: under the shell that holds the profile's lock."""
+
+            returncode = 0
+
+            def __init__(self, command, **options):
+                self.pid = 999_999
+                asked.append((Path(command[len(render._HOLDER)]).name, options.get("env")))
+
+            def communicate(self, timeout=None):
+                return "", ""
+
         profile = cache_root() / "_libreoffice" / "profile-0"
         with mock.patch("pptx_live_preview.render.subprocess.run", run), \
+                mock.patch("pptx_live_preview.render.subprocess.Popen", Started), \
                 mock.patch("pptx_live_preview.render.soffice_bin", return_value="soffice"), \
                 mock.patch("pptx_live_preview.render.pdfinfo_bin", return_value="pdfinfo"):
             (self.dir / "work").mkdir()

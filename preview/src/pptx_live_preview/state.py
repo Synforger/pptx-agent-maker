@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import secrets
+import shutil
 import threading
 import traceback
 import unicodedata
@@ -32,6 +35,48 @@ MAX_RENDER_WORKERS = 4
 # (= 使い回さないと 1 本ごとに初期化の分だけ遅い、理由は render.ProfilePool)。
 PROFILES = ProfilePool(lambda: private_cache_root() / "_libreoffice", MAX_RENDER_WORKERS)
 
+#: Where decks are converted: under the cache, a folder a conversion, named after the process and this start of it.
+#: ⚠ **`exec` and SIGKILL run no clean-up**, so the folder of a conversion they cut off stays (= a copy of the deck
+#: and its PDF, tens of MB); a start removes the ones no running start uses (`work_root`).
+WORK_FOLDER = "_work"
+_THIS_START = secrets.token_hex(4)
+_WORK_NAME = re.compile(r"work-(\d+)-([0-9a-f]+)-")
+_swept: set[Path] = set()
+_sweep_lock = threading.Lock()
+
+
+def work_root() -> Path:
+    """The folder conversions work in, rid of what earlier starts left there the first time it is asked for."""
+    root = private_cache_root() / WORK_FOLDER
+    with _sweep_lock:
+        if root not in _swept:
+            root.mkdir(parents=True, exist_ok=True)
+            for folder in root.iterdir():
+                if folder.is_dir() and _is_left(folder.name):
+                    shutil.rmtree(folder, ignore_errors=True)
+            _swept.add(root)
+    return root
+
+
+def _is_left(name: str) -> bool:
+    """Whether a work folder belongs to a start that runs no more (= a name of another form is left alone).
+
+    ⚠ **The same process number can be an earlier start of this process**, which replaced itself with `exec`.
+    """
+    found = _WORK_NAME.match(name)
+    if found is None:
+        return False
+    pid, start = int(found.group(1)), found.group(2)
+    if pid == os.getpid():
+        return start != _THIS_START
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    except PermissionError:  # a process of another user runs under that number
+        return False
+    return False
+
 
 class DeckState:
     """Render state for one .pptx (mtime-watched, rerendered only on change)."""
@@ -48,6 +93,11 @@ class DeckState:
         self.version = 0
         self._last_mtime = 0.0
         self._pending_mtime: float | None = None
+        # One conversion of this deck at a time, and at most one more asked for while it runs
+        self._turn = threading.Lock()
+        self._is_rendering = False
+        self._is_asked_again = False
+        self._is_rebuild_asked = False
         self.cond = threading.Condition()
         # 前回の実行が焼いた絵はキャッシュに残っている。起動直後から見えるように
         # ここで拾っておく (= 再起動のたびに全頁を焼き直して待つ、が消える)。
@@ -82,21 +132,56 @@ class DeckState:
 
         force は落ち着き待ちを飛ばすだけ (= 起動時と手動)。キャッシュに同じ中身の
         絵があれば描き直さない。rebuild だけがキャッシュを無視して焼き直す。
+
+        ⚠ **One conversion of a deck at a time, whoever asks** (= the watch, a page opened, the refresh button).
+        A request that comes while the deck converts only asks for one more round and returns False at once; the
+        running call draws that round from the deck as it is then. A deck has one conversion running and at most
+        one waiting, however often it is saved or asked for.
         """
         try:
             mtime = self.pptx.stat().st_mtime
         except FileNotFoundError:
             return False
-        if not force:
-            if mtime == self._last_mtime:
-                self._pending_mtime = None
+        with self._turn:
+            if not force:
+                if mtime == self._last_mtime:
+                    self._pending_mtime = None
+                    return False
+                if mtime != self._pending_mtime:
+                    self._pending_mtime = mtime  # 書き込み中かもしれない、次の巡回で確かめる
+                    return False
+            self._last_mtime = mtime
+            self._pending_mtime = None
+            if self._is_rendering:
+                self._is_asked_again = True
+                self._is_rebuild_asked = self._is_rebuild_asked or rebuild
                 return False
-            if mtime != self._pending_mtime:
-                self._pending_mtime = mtime  # 書き込み中かもしれない、次の巡回で確かめる
-                return False
-        self._last_mtime = mtime
-        self._pending_mtime = None
+            self._is_rendering = True
 
+        changed = False
+        try:
+            while True:
+                changed = self._render_round(rebuild) or changed
+                with self._turn:
+                    try:
+                        mtime = self.pptx.stat().st_mtime
+                    except FileNotFoundError:
+                        self._is_asked_again = False
+                    if not self._is_asked_again:
+                        # Let go in the same hold that saw no request, so none comes between and is lost
+                        self._is_rendering = False
+                        self._is_rebuild_asked = False
+                        return changed
+                    rebuild, self._is_asked_again, self._is_rebuild_asked = self._is_rebuild_asked, False, False
+                    self._last_mtime = mtime  # this round reads the deck as it is now
+        except BaseException:
+            with self._turn:
+                self._is_rendering = False
+                self._is_asked_again = self._is_rebuild_asked = False
+            raise
+
+    def _render_round(self, rebuild: bool) -> bool:
+        """Draw the deck once, keep how long it took, and wake the page when something it shows changed."""
         start = time.monotonic()
         changed = self._render_once(rebuild)
         self.last_ms = int((time.monotonic() - start) * 1000)
@@ -120,7 +205,7 @@ class DeckState:
         if not rebuild and self.cache.matches_source(source):
             return self._clear_error()
 
-        with TemporaryDirectory(prefix="pptx-live-work-") as tmp:
+        with TemporaryDirectory(prefix=f"work-{os.getpid()}-{_THIS_START}-", dir=work_root()) as tmp:
             work = Path(tmp)
             try:
                 if self.is_album:
