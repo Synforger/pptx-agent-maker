@@ -73,7 +73,7 @@ def _columns(page: Page, spec: Spec, target: str, rect: Rect, seen: list[LaidCel
     return value_columns(page, spec, table, drawn_frame(seen, target), f"{what}: `align_to` {target!r}")
 
 
-def _cell_named(written, target: str) -> dict | None:
+def _cell_named(written: object, target: str) -> dict | None:
     """The cell of the page as written whose `id` is `target` (= None when there is none)."""
     if isinstance(written, dict):
         if written.get("id") == target and any(name in written for name in PARTS):

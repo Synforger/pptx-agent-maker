@@ -26,7 +26,7 @@ KINDS = ("column", "line")
 REFUSED = ("y", "callouts", "notes", "scale", "axis", "ticks", "y2")
 
 
-def place_aligned(page: Page, spec: Spec, written, rect: Rect, columns: list[tuple[int, int]], what: str,
+def place_aligned(page: Page, spec: Spec, written: object, rect: Rect, columns: list[tuple[int, int]], what: str,
                   look: dict) -> None:
     """Draw a chart in `rect` with one category over each of `columns` (= (left, width) of a table's value columns)."""
     if isinstance(written, dict):

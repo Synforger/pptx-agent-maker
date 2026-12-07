@@ -21,7 +21,7 @@ from typing import NamedTuple
 from ...geometry import Rect
 from ...parts.elements import Chart, Fill, Text
 from ...parts.page import Held, Page
-from ...tokens import contrast, reading_floor
+from ...tokens import Theme, contrast, reading_floor
 from ..bodies.chart.bars import read_plan
 from ..core.part import PARTS, Part, PartTraits, Room
 from ..core.read import Spec, only_keys, read_table, read_table_columns
@@ -118,7 +118,7 @@ def value_columns(page: Page, spec: Spec, cell: dict, frame: Rect, what: str) ->
     return [(frame.left + sum(widths[:index]), widths[index]) for index in range(1, len(widths))]
 
 
-def _shares(theme, read: TableRead, width: int) -> tuple[float, ...] | None:
+def _shares(theme: Theme, read: TableRead, width: int) -> tuple[float, ...] | None:
     """The shares the table is laid out by: as written, or, for a table a chart aligns to, its value columns alike.
 
     比を書いていない揃えの相手は、字の量で割った幅の見出しの列をそのままに、残りを等分する (= その幅を比にして
@@ -129,7 +129,7 @@ def _shares(theme, read: TableRead, width: int) -> tuple[float, ...] | None:
     return tuple(float(each) for each in theme.even_values(theme.column_widths(read.rows, width)))
 
 
-def _aligned_to(written, cell_id: str) -> bool:
+def _aligned_to(written: object, cell_id: str) -> bool:
     """Whether a chart anywhere in the page as written aligns to the cell named `cell_id` (= `align_to`)."""
     if isinstance(written, dict):
         if "chart" in written and written.get("align_to") == cell_id:
@@ -145,7 +145,7 @@ def _where(what: str, row: int, column: int) -> str:
     return f"{what}: table: row {row + 1}, column {column + 1}"
 
 
-def _names_part(value) -> bool:
+def _names_part(value: object) -> bool:
     """Whether a cell as written holds a part (= a dict naming one; `{ text = … }` is words, not the `text` part)."""
     return isinstance(value, dict) and any(name in value for name in PARTS if name != WORDS)
 
