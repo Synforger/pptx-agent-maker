@@ -197,6 +197,8 @@ class Table(Element):
     bands: dict[int, tuple[str, str]] = field(default_factory=dict)
     #: 行ごとの高さ (= セルが部品を持つ表だけが書く。空なら、どの行も 1 段の高さで書き、PowerPoint が字の折れで伸ばす)
     heights: tuple[int, ...] = ()
+    #: 値の列 (= 見出しの列を除く列) の字を中央に寄せる (= グラフの棒を揃えた表。棒と数字が縦に並ぶ)。偽なら左寄せ
+    centre_values: bool = False
 
 
 @dataclass(frozen=True)

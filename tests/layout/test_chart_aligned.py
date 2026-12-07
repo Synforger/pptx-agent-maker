@@ -106,6 +106,25 @@ class TheBarsStandOverTheColumns(unittest.TestCase):
         self.assertEqual(chart.y_title, "")
 
 
+class ThePlotLeavesNoRoomForNames(unittest.TestCase):
+
+    def plot(self, chart) -> tuple[float, float, Chart]:
+        drawn = next(element for element in page(chart).build() if isinstance(element, Chart))
+        _x, y, _w, h = drawn.pinned.inner
+        return drawn.rect.top + y * drawn.rect.height, drawn.rect.top + (y + h) * drawn.rect.height, drawn
+
+    def test_the_plot_stands_a_small_gap_inside_its_cell_above_and_below(self) -> None:
+        top, bottom, chart = self.plot(COLUMN)
+        gap = DEFAULT.spacing.gap_s
+        self.assertAlmostEqual(top, chart.rect.top + gap, delta=1)
+        self.assertAlmostEqual(bottom, chart.rect.bottom - gap, delta=1)
+
+    def test_a_name_of_the_across_axis_takes_its_line_under_the_plot(self) -> None:
+        _top, bottom, chart = self.plot({**COLUMN, "x": "Quarter"})
+        gap, line = DEFAULT.spacing.gap_s, DEFAULT.line_height()
+        self.assertAlmostEqual(bottom, chart.rect.bottom - gap - line - gap, delta=1)
+
+
 class TheDeckHoldsThePlot(unittest.TestCase):
 
     def test_in_the_deck_each_bar_stands_within_a_twentieth_of_its_column_and_the_axis_crosses_between(self) -> None:
@@ -128,6 +147,26 @@ class TheDeckHoldsThePlot(unittest.TestCase):
             bar = left + width * (index + 0.5) / (len(heading) - 1)
             with self.subTest(column=cell.words):
                 self.assertLessEqual(abs(bar - (cell.left + cell.width / 2)), cell.width * SHIFT_SHARE)
+
+
+class TheNumbersStandUnderTheBars(unittest.TestCase):
+
+    def cells(self, built) -> list:
+        folder = Path(tempfile.mkdtemp())
+        deck = new_deck()
+        add_page(deck, built.build())
+        (slide,) = read(save(deck, folder / "deck.pptx"))
+        return next(table_cells(shape) for shape in slide.shapes() if table_cells(shape))
+
+    def test_the_value_columns_of_the_table_a_chart_aligns_to_are_centred(self) -> None:
+        for cell in self.cells(page()):
+            with self.subTest(row=cell.row, column=cell.column):
+                self.assertEqual('algn="ctr"' in cell.xml, cell.column > 0)
+
+    def test_a_table_no_chart_aligns_to_keeps_its_words_to_the_left(self) -> None:
+        built = build({"type": "compose", "title": "x", "rows": [
+            {"cells": [{"chart": COLUMN}]}, {"cells": [{"table": TABLE, "id": "orders"}]}]})
+        self.assertFalse(any('algn="ctr"' in cell.xml for cell in self.cells(built)))
 
 
 class WhereAChartCannotAlign(unittest.TestCase):

@@ -2,8 +2,8 @@
 
 縦棒か折れ線のグラフの項目を、すぐ上か下の段の表の値の列 (= 見出しの列を除く列) の中心に揃える。数字・項目の
 名前・値の軸は表が持つので、グラフは出さない。描く範囲は道具が決めて書き出す: 横は値の列の左端から右端 (= 項目は
-描く範囲を等分し、`crossBetween = between` で区間の真ん中に立つので、等しい幅の列の中心に来る)、縦は注記を持つ
-グラフと同じ見積もり (= `pointing.upright`)。
+描く範囲を等分し、`crossBetween = between` で区間の真ん中に立つので、等しい幅の列の中心に来る)、縦はマスの枠から
+`gap_s` だけ内側 (= 項目の名前と棒の外の数字の行を取らない。表との間に空きを残さない)。
 
 呼ぶのは `place_chart` (= マスの `align_to` を、組み方 `cells/chart.py` が列の位置にして渡す)。
 """
@@ -18,7 +18,7 @@ from ....parts.page import Page, PageFullError
 from ...core.read import Spec
 from ...core.registry import PageTypeError
 from .bars import plain, read_plan
-from .pointing import GAP, tops, upright, value_ends
+from .pointing import GAP, tops, value_ends
 
 #: 表の列に揃えられるグラフの種類 (= 項目が横に並ぶ物)
 KINDS = ("column", "line")
@@ -58,7 +58,8 @@ def place_aligned(page: Page, spec: Spec, written: object, rect: Rect, columns: 
     plan = dataclasses.replace(plan, labels=False)
     series, _legend = plain(page, plan, what)
     s, line = page.theme.spacing, page.theme.line_height()
-    top, bottom = upright(page, rect, line + s.gap_s if plan.titles[0] else 0)
+    # 項目の名前も棒の外の数字も出さないので、上下はマスの枠から `gap_s` だけ内側 (= 横の軸の名前だけは下に 1 行)
+    top, bottom = rect.top + s.gap_s, rect.bottom - s.gap_s - (line + s.gap_s if plan.titles[0] else 0)
     if bottom - top <= 0:
         raise PageFullError(f"{what}: the chart has no room left for its bars under its cell's padding — give its "
                             "row more height")

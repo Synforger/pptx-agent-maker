@@ -65,5 +65,5 @@ new = "if not isinstance(level, int) or not 0 <= level <= Palette.SHADES:"
 [[mutant]]
 name = "only the first line of a cell is set in the page's type"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "    for paragraph in cell.text_frame.paragraphs:\n        paragraph.alignment = PP_ALIGN.LEFT"
-new = "    for paragraph in cell.text_frame.paragraphs[:1]:\n        paragraph.alignment = PP_ALIGN.LEFT"
+old = "    for paragraph in cell.text_frame.paragraphs:\n        paragraph.alignment = PP_ALIGN.CENTER if centre else PP_ALIGN.LEFT"
+new = "    for paragraph in cell.text_frame.paragraphs[:1]:\n        paragraph.alignment = PP_ALIGN.CENTER if centre else PP_ALIGN.LEFT"

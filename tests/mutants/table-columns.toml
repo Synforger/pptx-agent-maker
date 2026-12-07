@@ -30,8 +30,8 @@ new = "theme.column_widths(rows, width)"
 [[mutant]]
 name = "a table in a cell is placed at the widths of its words, not the ratio"
 file = "src/pptx_agent_maker/layout/types/cells/table.py"
-old = "page.laid_table(room.stood, read.rows, shares=shares, held=heights or None)"
-new = "page.laid_table(room.stood, read.rows, held=heights or None)"
+old = "page.laid_table(room.stood, read.rows, shares=shares, held=heights or None, centre_values=read.even)"
+new = "page.laid_table(room.stood, read.rows, held=heights or None, centre_values=read.even)"
 
 [[mutant]]
 name = "a table in a cell is counted at the widths of its words, not the ratio"

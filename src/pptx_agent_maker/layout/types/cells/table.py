@@ -95,7 +95,7 @@ class Table(Part):
         shares = _shares(page.theme, read, room.stood.width)
         widths = page.theme.column_widths(read.rows, room.stood.width, shares)
         heights = _held_heights(page, spec, read, widths, what)
-        laid = page.laid_table(room.stood, read.rows, shares=shares, held=heights or None)
+        laid = page.laid_table(room.stood, read.rows, shares=shares, held=heights or None, centre_values=read.even)
         for (r, c), part_cell in read.held.items():
             where = _where(what, r, c)
             inner = laid.cell(r, c).inset(x=s.cell_pad_x, y=s.cell_pad_y)

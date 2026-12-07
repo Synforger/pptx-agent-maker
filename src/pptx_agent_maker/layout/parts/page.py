@@ -740,7 +740,7 @@ class Page:
 
     def laid_table(self, rect: Rect, rows: list[list[str]], *, header: bool = True,
                    highlight: dict[tuple[int, int], str] | None = None, shares: Sequence[float] | None = None,
-                   held: Mapping[tuple[int, int], int] | None = None) -> LaidTable:
+                   held: Mapping[tuple[int, int], int] | None = None, centre_values: bool = False) -> LaidTable:
         """A small table, and where its cells stand and what ground each row has. Empty cells are refused: write a dash if there is no value.
 
         セルは言葉か、状態の印 (= `Mark`) か、地の濃さを言った言葉 (= `Shade`。値の大小を地の濃さで見せる) か、
@@ -749,6 +749,7 @@ class Page:
 
         列の幅は字の量で決まる。`shares` を渡すと、その比で割る (= 別の表と列を揃える)。`held` は部品を持つ
         セルの部品の高さ (= (行, 列) は 0 から。セルの上下の余白を除く)。渡すと、表は行ごとの高さで書かれる。
+        `centre_values` は、値の列 (= 見出しの列を除く列) の字を中央に寄せる (= グラフの棒を揃えた表)。
 
         ⚠ **表の高さは行数が決める。**渡した枠は上限であって指示ではなく、行が
         入り切らなければ PowerPoint は枠を下へ伸ばす (= 頁から溢れる)。ここで
@@ -784,7 +785,7 @@ class Page:
         self.elements.append(
             Table("table", placed, tuple(tuple(str(c) for c in row) for row in rows),
                   header, highlight or {}, tuple(widths), marks, shades, bands,
-                  tuple(heights) if held else ())
+                  tuple(heights) if held else (), centre_values)
         )
         return LaidTable(placed, tuple(widths), tuple(heights), self._row_grounds(rows, bands, header))
 

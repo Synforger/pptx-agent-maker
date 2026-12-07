@@ -915,7 +915,8 @@ def _table(slide, element: Table, theme: Theme) -> None:
             # 字は地の上で読める方の色 (= 見出し行の地は案件の差し色。薄い差し色に白い字を決め打つと
             # 読めない見出しになった)
             ink = theme.palette.words_on(ground, theme.type.body, heading)
-            _cell_words(cell, theme, bold=heading, colour=element.highlight.get((r, c)) or ink, mark=mark)
+            _cell_words(cell, theme, bold=heading, colour=element.highlight.get((r, c)) or ink, mark=mark,
+                        centre=element.centre_values and c > 0)
 
 
 def _pad(cell, theme: Theme) -> None:
@@ -925,11 +926,11 @@ def _pad(cell, theme: Theme) -> None:
     cell.margin_right = Emu(theme.spacing.cell_pad_x)
 
 
-def _cell_words(cell, theme: Theme, *, bold: bool, colour: str, mark: bool = False) -> None:
+def _cell_words(cell, theme: Theme, *, bold: bool, colour: str, mark: bool = False, centre: bool = False) -> None:
     # ⚠ **セルの文の行は、全部同じに書く。**改行を含む文は行ごとに別の段落になる。最初の段落にだけ
     # 大きさ・色・書体を付けていた間は、改行の後の行が pptx の既定の大きさ (= 18pt) で出た
     for paragraph in cell.text_frame.paragraphs:
-        paragraph.alignment = PP_ALIGN.LEFT
+        paragraph.alignment = PP_ALIGN.CENTER if centre else PP_ALIGN.LEFT
         _leaded(paragraph, theme.type.body, theme)
         for run in paragraph.runs:
             run.font.size = Pt(theme.type.body)

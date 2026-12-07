@@ -117,7 +117,7 @@ def upright(page: Page, frame: Rect, below: int) -> tuple[int, int]:
     """The top and the bottom of the plot of an upright chart (= columns or lines) in its `frame`.
 
     上は余白か字の半行の大きい方 (= 棒の外に付く数字が枠で切れない)、下は項目の名前の 1 行と、その下の `below`
-    (= 凡例と横の軸の名前の行)。注記を持つグラフと、表の列に揃えたグラフ (= `aligned`) が同じ見積もりを使う。
+    (= 凡例と横の軸の名前の行)。
     """
     s, line = page.theme.spacing, page.theme.line_height()
     return frame.top + max(s.gap_s, line // 2), frame.bottom - (line + s.gap_s) - below

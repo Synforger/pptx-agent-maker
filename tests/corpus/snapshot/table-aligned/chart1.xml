@@ -10,9 +10,9 @@
 <c:xMode val="edge"/>
 <c:yMode val="edge"/>
 <c:x val="0.305772"/>
-<c:y val="0.037798"/>
+<c:y val="0.035714"/>
 <c:w val="0.694228"/>
-<c:h val="0.850893"/>
+<c:h val="0.928571"/>
 </c:manualLayout>
 </c:layout>
 <c:barChart>
