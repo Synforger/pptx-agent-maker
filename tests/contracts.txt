@@ -51,6 +51,7 @@ src/pptx_agent_maker/layout   | tests/layout/test_caption_look.py              |
 src/pptx_agent_maker/layout   | tests/layout/test_board_cell.py                | A `board` in a compose cell draws its table, like a `table` cell, and refuses the keys a cell does not read.
 src/pptx_agent_maker/layout   | tests/layout/test_card_look.py                 | What a card and a band may be written with: their own sizes, no heading, a tag, a list of bullets.
 src/pptx_agent_maker/layout   | tests/layout/test_card_sizes.py                | The size of a tag, the look of a table a use picks, and the single words of a card standing in the middle of their frame.
+src/pptx_agent_maker/layout   | tests/layout/test_cell_parts.py                | A part a compose cell holds is added by one class and one line that registers it, and the rows inside it are walked.
 src/pptx_agent_maker/layout   | tests/layout/test_chart.py                     | A chart drawn from its numbers, which a person can still edit.
 src/pptx_agent_maker/layout   | tests/layout/test_chart_legend.py              | A bar, column, line, stacked or waterfall chart's legend comes with a second series, and `legend` turns it off or on.
 src/pptx_agent_maker/layout   | tests/layout/test_chart_axes.py                | The axes of a chart of categories: their names, and where the names of the categories stand below zero.

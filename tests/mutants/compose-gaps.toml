@@ -7,127 +7,121 @@ tests = ["tests/layout/test_compose_gaps.py", "tests/layout/test_compose.py", "t
 
 [[mutant]]
 name = "the rows of a page are set apart by the gap across a row"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "    gap = page.theme.spacing.gap_y\n    laid = _measure(page, spec, rows, area.width, where)"
 new = "    gap = page.theme.spacing.gap_x\n    laid = _measure(page, spec, rows, area.width, where)"
 
 [[mutant]]
 name = "the rows of a page are set apart by the gap between boxes, not by the gap down"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "    gap = page.theme.spacing.gap_y\n    laid = _measure(page, spec, rows, area.width, where)"
 new = "    gap = page.theme.spacing.gap_m\n    laid = _measure(page, spec, rows, area.width, where)"
 
 [[mutant]]
 name = "the cells of a row are set apart by the gap down"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "    gap = page.theme.spacing.gap_x\n    laid = []"
 new = "    gap = page.theme.spacing.gap_y\n    laid = []"
 
 [[mutant]]
 name = "the cells of a row are set apart by the gap between boxes, not by the gap across"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "    gap = page.theme.spacing.gap_x\n    laid = []"
 new = "    gap = page.theme.spacing.gap_m\n    laid = []"
 
 [[mutant]]
-name = "a panel counts the gap across between its rows"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "(sum(height for _r, _c, height, _w, _g in laid) + s.gap_y * (len(laid) - 1)"
-new = "(sum(height for _r, _c, height, _w, _g in laid) + s.gap_x * (len(laid) - 1)"
-
-[[mutant]]
-name = "rows nested in a cell are counted with the gap across between them"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "return sum(height for _r, _c, height, _w, _g in laid) + s.gap_y * (len(laid) - 1)"
-new = "return sum(height for _r, _c, height, _w, _g in laid) + s.gap_x * (len(laid) - 1)"
+name = "rows inside a cell or a panel are counted with the gap across between them"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "return sum(height for _r, _c, height, _w, _g in laid) + page.theme.spacing.gap_y * (len(laid) - 1)"
+new = "return sum(height for _r, _c, height, _w, _g in laid) + page.theme.spacing.gap_x * (len(laid) - 1)"
 
 [[mutant]]
 name = "a cell of no words takes a line of height"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "if part == \"text\" and _blank(cell):\n        return 0"
-new = "if part == \"text\" and False:\n        return 0"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "if self.blank(read):\n            return 0"
+new = "if False:\n            return 0"
 
 [[mutant]]
 name = "a cell of no words is drawn as an empty text"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "elif part == \"text\" and _blank(cell):\n            pass"
-new = "elif part == \"text\" and False:\n            pass"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "if self.blank(read):\n            return None"
+new = "if False:\n            return None"
 
 [[mutant]]
 name = "the rules are measured on the cell, not on the picture"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "y = placed.top + round(share * placed.height)"
 new = "y = rect.top + round(share * rect.height)"
 
 [[mutant]]
 name = "the rules run the width of the cell, not of the picture"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "page.line((placed.left, y), (placed.right, y), tone=tone)"
 new = "page.line((rect.left, y), (rect.right, y), tone=tone)"
 
 [[mutant]]
 name = "the rules are drawn from the bottom of the picture up"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "y = placed.top + round(share * placed.height)"
 new = "y = placed.bottom - round(share * placed.height)"
 
 [[mutant]]
 name = "the rules are drawn without the colour asked for"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "page.line((placed.left, y), (placed.right, y), tone=tone)"
 new = "page.line((placed.left, y), (placed.right, y))"
 
 [[mutant]]
 name = "the rules are drawn in the band colour unless asked otherwise"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "cell.get(key, \"accent\")"
 new = "cell.get(key, \"band\")"
 
 [[mutant]]
 name = "a rule at the very top or bottom of the picture is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "or not 0 < value < 1:"
 new = "or not 0 <= value <= 1:"
 
 [[mutant]]
 name = "a rule that is a string is let through to fail on its own"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "isinstance(value, bool) or not isinstance(value, Real) or not 0 < value < 1"
 new = "isinstance(value, bool) or not 0 < value < 1"
 
 [[mutant]]
 name = "an empty list of rules is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "if not isinstance(listed, list) or not listed:\n        raise PageTypeError(f\"{what}: `guides`"
-new = "if not isinstance(listed, list):\n        raise PageTypeError(f\"{what}: `guides`"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
+old = "if not isinstance(listed, list) or not listed:\n        raise PageTypeError(\"`guides`"
+new = "if not isinstance(listed, list):\n        raise PageTypeError(\"`guides`"
 
 [[mutant]]
 name = "a tone for rules that are not there is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "    if key in cell and part not in cell:\n        raise"
 new = "    if False:\n        raise"
 
 [[mutant]]
 name = "rules are let through on a cell that holds no figure"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "if key in cell and named[0] != \"figure\":"
-new = "if False and key in cell and named[0] != \"figure\":"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "if key in cell and other is not part:"
+new = "if key in cell and other is not part and key not in (\"mark_tone\", \"guides\", \"guide_tone\", \"inset\"):"
 
 [[mutant]]
 name = "rules and marks are let through together"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "if \"guides\" in cell and \"marks\" in cell:"
 new = "if False and \"guides\" in cell and \"marks\" in cell:"
 
 [[mutant]]
 name = "the cells of a row are cut equally whatever they weigh"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "weights = [read_weight(cell, f\"{what}, cell {index}\") for index, cell in enumerate(cells, start=1)]"
 new = "weights = [1.0 for index, cell in enumerate(cells, start=1)]"
 
 [[mutant]]
 name = "the rows share the rest equally whatever they weigh"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "read_weight(row, what),"
 new = "1.0,"
 
@@ -157,15 +151,15 @@ new = "    gap_y: int = cm(0.5)\n"
 
 [[mutant]]
 name = "a cell may not say guides"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "\"marks\", \"mark_tone\", \"guides\", \"guide_tone\", \"valign\", \"inset\", \"id\","
-new = "\"marks\", \"mark_tone\", \"valign\", \"inset\", \"id\","
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
+old = "        \"guides\": \"belongs to a figure\",\n"
+new = ""
 
 [[mutant]]
 name = "a cell may not say valign"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "\"guide_tone\", \"valign\", \"inset\", \"id\","
-new = "\"guide_tone\", \"id\","
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "CELL_OWN_KEYS = (\"valign\", \"id\")"
+new = "CELL_OWN_KEYS = (\"id\",)"
 
 [[mutant]]
 name = "the gaps across and down do not follow the scale"
@@ -235,121 +229,121 @@ new = "self._remaining.height - height - self.theme.spacing.gap_m)"
 
 [[mutant]]
 name = "a part lower than its cell stands at the top whatever it asks"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "rect.top + {\"top\": 0, \"middle\": spare // 2, \"bottom\": spare}[valign]"
 new = "rect.top"
 
 [[mutant]]
 name = "a picture asked to stand in the middle stands at the bottom"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "\"middle\": spare // 2, \"bottom\": spare}"
 new = "\"middle\": spare, \"bottom\": spare}"
 
 [[mutant]]
 name = "a picture asked to stand at the bottom stands in the middle"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "\"middle\": spare // 2, \"bottom\": spare}"
 new = "\"middle\": spare // 2, \"bottom\": spare // 2}"
 
 [[mutant]]
 name = "a picture asked for no place stands in the middle"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "_stood(frame, block, cell.get(\"valign\", \"top\"))"
-new = "_stood(frame, block, cell.get(\"valign\", \"middle\"))"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
+old = "standing(frame, block, read.get(\"valign\", \"top\"))"
+new = "standing(frame, block, read.get(\"valign\", \"middle\"))"
 
 [[mutant]]
 name = "words asked for no place stand in the middle"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "min(natural, rect.height), cell.get(\"valign\", \"top\"))"
 new = "min(natural, rect.height), cell.get(\"valign\", \"middle\"))"
 
 [[mutant]]
 name = "words stand at the top whatever they ask"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "min(natural, rect.height), cell.get(\"valign\", \"top\"))"
 new = "min(natural, rect.height), \"top\")"
 
 [[mutant]]
 name = "a card may ask for a place it cannot move to"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "if named[0] not in VALIGN_PARTS:"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "if not part.traits.keeps_height:"
 new = "if False:"
 
 [[mutant]]
 name = "words may not ask for a place"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "VALIGN_PARTS = (\"text\", "
-new = "VALIGN_PARTS = ("
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "traits = PartTraits(keeps_height=True, stops_short=True, narrows=True)"
+new = "traits = PartTraits(stops_short=True, narrows=True)"
 
 [[mutant]]
-name = "a table and points may not ask for a place"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "\"table\", \"points\", \"voices\""
-new = "\"voices\""
+name = "a table may not ask for a place"
+file = "src/pptx_agent_maker/layout/types/cells/table.py"
+old = "traits = PartTraits(keeps_height=True)"
+new = "traits = PartTraits()"
 
 [[mutant]]
 name = "a place that is none of the three is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "if cell[\"valign\"] not in VALIGNS:"
 new = "if False:"
 
 [[mutant]]
 name = "a place for a figure that holds marks is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "if key in cell and \"marks\" in cell:"
 new = "if False:"
 
 [[mutant]]
 name = "a cell may not say inset"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "\"valign\", \"inset\", \"id\","
-new = "\"valign\", \"id\","
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
+old = "        \"inset\": \"belongs to a figure\",\n"
+new = ""
 
 [[mutant]]
 name = "inset may stand on a cell that holds no figure"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "for key in (\"mark_tone\", \"guides\", \"guide_tone\", \"inset\"):"
-new = "for key in (\"mark_tone\", \"guides\", \"guide_tone\"):"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "if key in cell and other is not part:"
+new = "if key in cell and other is not part and key != \"inset\":"
 
 [[mutant]]
 name = "an inset below 0 is taken"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "or not isinstance(inset, Real) or inset < 0:"
 new = "or not isinstance(inset, Real) or inset < -1:"
 
 [[mutant]]
 name = "an inset written as words is taken"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "if isinstance(inset, bool) or not isinstance(inset, Real) or inset < 0:"
 new = "if isinstance(inset, bool) or inset < 0 if isinstance(inset, Real) else False:"
 
 [[mutant]]
 name = "a figure with marks may say inset"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "for key in (\"valign\", \"inset\"):"
 new = "for key in (\"valign\",):"
 
 [[mutant]]
 name = "the inset is left out of the picture"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "frame = rect.inset(x=inset)"
 new = "frame = rect"
 
 [[mutant]]
 name = "the inset is taken on the left only"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "frame = rect.inset(x=inset)"
 new = "frame = rect.inset(left=inset, right=0)"
 
 [[mutant]]
 name = "the picture keeps the height of the full cell width"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "wanted = round(frame.width / aspect) + ("
 new = "wanted = round(rect.width / aspect) + ("
 
 [[mutant]]
 name = "an inset that leaves no picture goes on"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "if 2 * inset >= rect.width:"
 new = "if False:"
 
@@ -361,6 +355,6 @@ new = "dot, dot), \"accent\")"
 
 [[mutant]]
 name = "the tone of the points is read only where there are points"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "        _tone_of(spec, cell, \"marks\", \"the points `marks` draw\", what)   # 点の色の誤りも同じ\n"
 new = ""

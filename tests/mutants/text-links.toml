@@ -37,9 +37,9 @@ new = '{"note": p.muted}.get(role, p.ink)'
 
 [[mutant]]
 name = "the height of a text is counted at the body size whatever its role"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'size, bold = page.text_face(cell.get("role"))'
-new = 'size, bold = page.text_face(None)'
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "page.text_face(read.get(\"role\"))"
+new = "page.text_face(None)"
 
 [[mutant]]
 name = "a display is no longer placed as a display"
@@ -49,17 +49,17 @@ new = '"text"'
 
 [[mutant]]
 name = "a role that is not one is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "if cell[\"role\"] not in ROLES:"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "if \"role\" in cell and cell[\"role\"] not in ROLES:"
 new = "if False:"
 
 # -- the tone of a text --
 
 [[mutant]]
 name = "the tone of a text is not read"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'tone = read_tone(spec, cell, what, "box") if "tone" in cell else None'
-new = 'tone = None'
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "tone = read_tone(spec, read, what, \"box\") if \"tone\" in read else None"
+new = "tone = None"
 
 [[mutant]]
 name = "a tone is not a colour of the words"
@@ -81,27 +81,27 @@ new = "        return tone not in LIGHT"
 
 [[mutant]]
 name = "a tone is read for a mono text"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'if key in cell and (named[0] != "text" or cell.get("role") == "mono"):'
-new = 'if key in cell and named[0] != "text":'
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "if key in cell and cell.get(\"role\") == \"mono\":"
+new = "if False:"
 
 [[mutant]]
 name = "a tone or an alignment is let onto a part that is not a text"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'if key in cell and (named[0] != "text" or cell.get("role") == "mono"):'
-new = 'if key in cell and cell.get("role") == "mono":'
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "if key in cell and other is not part:"
+new = "if key in cell and other is not part and key not in (\"tone\", \"align\"):"
 
 # -- the alignment of a text --
 
 [[mutant]]
 name = "an alignment is not read"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'align=cell.get("align", "left")'
-new = 'align="left"'
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "align=read.get(\"align\", \"left\")"
+new = "align=\"left\""
 
 [[mutant]]
 name = "an alignment that is not one is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
 old = 'if "align" in cell and cell["align"] not in CARD_ALIGNS:'
 new = 'if False:'
 
@@ -203,15 +203,15 @@ new = "if other not in (link.first, link.second)"
 
 [[mutant]]
 name = "nothing counts as an empty cell"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'return "text" in cell and cell.get("role") != "mono" and not str(cell["text"]).strip()'
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "return read.get(\"role\") != \"mono\" and not str(read[\"text\"]).strip()"
 new = "return False"
 
 [[mutant]]
 name = "a box of code with no lines counts as an empty cell"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'return "text" in cell and cell.get("role") != "mono" and not str(cell["text"]).strip()'
-new = 'return "text" in cell and not str(cell["text"]).strip()'
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "return read.get(\"role\") != \"mono\" and not str(read[\"text\"]).strip()"
+new = "return not str(read[\"text\"]).strip()"
 
 # -- one rule for the colour of a tone --
 

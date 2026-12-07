@@ -34,6 +34,6 @@ new = 'caption, size, p.muted, bold=bold,'
 
 [[mutant]]
 name = "a cell keeps room for its picture's name in the size of a caption"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "s.gap_s + page.theme.caption_height(caption, frame.width) if caption else 0)"
 new = "s.gap_s + page.theme.wrapped_height(caption, max(frame.width - 2 * s.text_inset, 1), page.theme.type.caption) if caption else 0)"

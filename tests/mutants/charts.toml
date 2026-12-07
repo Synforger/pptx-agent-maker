@@ -326,9 +326,9 @@ new = "        if default or f'PartName=\"/{name}\"' in text:"
 
 [[mutant]]
 name = "a chart in a cell of a compose is not placed"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "            place_chart(page, spec, cell[\"chart\"], rect, f\"{what}, chart\")"
-new = "            pass"
+file = "src/pptx_agent_maker/layout/types/cells/chart.py"
+old = "        place_chart(page, spec, read, rect, f\"{what}, chart\")"
+new = "        pass"
 
 [[mutant]]
 name = "a series on a light ground is drawn with no edge"
