@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from ...geometry import Rect
 from ...parts.page import Page, PageFullError
+from ..core.frame import legend_cells
 from ..core.read import Spec, read_box
 from ..core.registry import PageTypeError, register
 from ..core.rows import Box, fitted_box_height, place_box
@@ -166,8 +167,15 @@ def _down(page: Page, spec: Spec, stages: list, area: Rect) -> None:
 
 
 def _node(spec: Spec, item, where: str) -> Box:
-    """One node of a flow: its words, and the rows it holds under them (= [] for none)."""
+    """One node of a flow: its words, and the rows it holds under them (= [] for none).
+
+    ⚠ **ノードの中に凡例のマスを置かない。**頁の凡例の数え方は型の中まで歩かないので、頁の下にも同じ凡例が出て
+    2 度並ぶ。
+    """
     card, rows = read_box(spec, item, where, holds_rows=True)
+    if rows and legend_cells(Spec({"rows": rows}, spec.asset, spec.aspect, spec.theme)):
+        raise PageTypeError(f"{where}: a legend cell inside a node would list the grounds a second time, under the page "
+                            "too — the legend stands under the page, or in a cell of a compose page")
     return Box(card, rows, where)
 
 

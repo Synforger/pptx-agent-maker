@@ -9,8 +9,11 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+
+from pptx import Presentation
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
@@ -24,6 +27,7 @@ from pptx_agent_maker.layout.types.core import frame  # noqa: E402
 from pptx_agent_maker.layout.types.core.read import Spec  # noqa: E402
 from pptx_agent_maker.layout.types.core.registry import PageTypeError  # noqa: E402
 from pptx_agent_maker.project.files.recipes import expand_parts  # noqa: E402
+from pptx_agent_maker.write import add_page, new_deck, save  # noqa: E402
 
 S = DEFAULT.spacing
 GROUNDS = {"Deep": "8B1E3F", "Pale": "EAF0F8"}
@@ -92,6 +96,23 @@ class ACardHoldsRowsUnderItsWords(unittest.TestCase):
         page = compose([row(card("Holder", "", rows=[row({"text": "Inside"})])), PICTURE], OUTLINED)
         self.assertEqual(box_round(page, "Holder").top + S.pad, named(page, "Holder").rect.top)
         self.assertFalse(named(page, "Holder").middle)
+
+    def test_the_frame_of_its_words_ends_above_its_rows_in_the_written_deck(self):
+        page = compose([row(card("Holder", "its words", rows=[row({"chart": CHART})]))])
+        with tempfile.TemporaryDirectory() as tmp:
+            deck = new_deck(DEFAULT)
+            add_page(deck, page.build(), DEFAULT)
+            slide = Presentation(save(deck, Path(tmp) / "boxes.pptx")).slides[0]
+            words = next(shape for shape in slide.shapes if shape.has_text_frame and shape.text_frame.text == "its words")
+            chart = next(shape for shape in slide.shapes if shape.has_chart)
+        self.assertLessEqual(words.top + words.height, chart.top)
+
+    def test_the_cards_beside_it_set_their_words_from_the_top_in_the_outlined_look(self):
+        page = compose([row(card("Holder", "", rows=[row({"text": "Inside"})]), card("Beside", "words")), PICTURE],
+                       OUTLINED)
+        beside = named(page, "Beside")
+        self.assertFalse(beside.middle)
+        self.assertEqual(box_round(page, "Beside").top + S.pad, beside.rect.top)
 
     def test_a_card_inside_a_card_and_cells_beside_each_other(self):
         page = compose([row(card("Holder", "", rows=[row(card("Left", ""), card("Right", ""))])), PICTURE])
@@ -172,6 +193,12 @@ class ANodeOfAFlowHoldsRows(unittest.TestCase):
         with self.assertRaises(PageTypeError) as raised:
             flow(stage("One", node), stage("Two", ["Next", "step"]))
         self.assertIn("the height of this chart cannot be told from its width", str(raised.exception))
+
+    def test_a_legend_cell_in_a_node_is_refused(self):
+        node = {"heading": "Seen", "rows": [row({"legend": True})]}
+        with self.assertRaises(PageTypeError) as raised:
+            flow(stage("One", node), stage("Two", ["Next", {"heading": "step", "rows": [row({"figure": WIDE})]}]))
+        self.assertIn("the legend stands under the page, or in a cell of a compose page", str(raised.exception))
 
     def test_an_id_in_a_node_is_refused(self):
         node = {"heading": "Seen", "rows": [row({"figure": WIDE, "id": "pic"})]}

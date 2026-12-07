@@ -92,8 +92,9 @@ def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list, *, f
             tall = int(left_over * weight / shares)
         else:
             tall = height + (next(more) if grows and not shares else 0)
-        # 入れ物と並ぶカードは、字を入れ物の見出しと同じ上端から置く (= 見出しどうしが同じ高さに並ぶ)
-        by_panel = any(held(cell).traits.aligns_beside for cell, _column, _natural in cells)
+        # 入れ物 (= と段を持つカード) と並ぶカードは、字をその見出しと同じ上端から置く (= 見出しどうしが同じ高さに並ぶ)
+        by_panel = any(_aligns_beside(spec, cell, f"{where}: row {number}, cell {index}")
+                       for index, (cell, _column, _natural) in enumerate(cells, start=1))
         for index, (cell, column, natural) in enumerate(cells, start=1):
             rect = Rect(area.left + column.left, top, column.width, tall)
             what = f"{where}: row {number}, cell {index}"
@@ -162,8 +163,8 @@ def place_box(page: Page, spec: Spec, box: Box, rect: Rect, seen: list, *, fitti
                 f"{box.where}: a {found} stands straight on the ground of this box, which is deep in this look "
                 f"(= tone {box.card.style.tone!r}), and the ink of the body does not read on it — put it in a card, "
                 "give the box a pale tone, or set the deck's `card_look` to \"outlined\"")
-    page.boxes(rect, [box.card], top=True)
     words = card_height(page, [box.card], rect.width, 1) - 2 * s.pad
+    page.boxes(rect, [box.card], top=True, words=words)
     inner = rect.inset(s.pad)
     under = words + s.gap_s if words else 0
     stack(page, spec, box.rows, Rect(inner.left, inner.top + under, inner.width, inner.height - under), box.where, seen,
@@ -472,6 +473,12 @@ def _frame(across: list[Rect], down: list[Rect], first: tuple[int, int], last: t
     """The rect from the top left of the first square to the bottom right of the last (= the gaps between them included)."""
     left, top = across[first[1]].left, down[first[0]].top
     return Rect(left, top, across[last[1]].right - left, down[last[0]].bottom - top)
+
+
+def _aligns_beside(spec: Spec, cell: dict, what: str) -> bool:
+    """Whether the cards beside a cell set their words from the top (= its part says so, by what it holds)."""
+    part = held(cell)
+    return part.aligns_beside(part.read(spec, cell, what))
 
 
 def _blank(spec: Spec, cell: dict, what: str) -> bool:

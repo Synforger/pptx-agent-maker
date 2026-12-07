@@ -58,9 +58,9 @@ class Room:
 class Part(Protocol):
     """A thing one cell holds: the key that names it, the keys only it reads, how it is read, measured and drawn.
 
-    口のうち `fit`・`blank`・`own_ground`・`inner_rows`・`with_inner_rows` と `keys`・`traits` は、書かなければここの物
-    (= 空にならない・自分の地を持たない・中に段を持たない) を継ぐ。止める文には、どのマスかの前置き (`what`) を
-    付けない (= 組み方が 1 か所で付ける)。
+    口のうち `fit`・`aligns_beside`・`blank`・`own_ground`・`inner_rows`・`with_inner_rows` と `keys`・`traits` は、
+    書かなければここの物 (= 空にならない・自分の地を持たない・中に段を持たない) を継ぐ。止める文には、どのマスかの
+    前置き (`what`) を付けない (= 組み方が 1 か所で付ける)。
     """
 
     #: 宣言の鍵 (= マスに `card = …` と書く名前)
@@ -93,6 +93,13 @@ class Part(Protocol):
     def draw(self, page: Page, spec: Spec, read: Any, rect: Rect, what: str, room: Room) -> Rect | None:
         """Draw the part in its cell `rect`; the box drawn, where an arrow ends (= None when that is the cell itself)."""
         ...
+
+    def aligns_beside(self, read: Any) -> bool:
+        """Whether the cards beside this part in its row set their words from the top, level with its heading.
+
+        既定は性質の `aligns_beside` (= 入れ物は常に)。中身で決まる部品 (= 段を持つ時だけ字を上に置くカード) が書く。
+        """
+        return self.traits.aligns_beside
 
     def blank(self, read: Any) -> bool:
         """Whether the cell holds nothing to see (= space a link may cross, and words may stand over)."""

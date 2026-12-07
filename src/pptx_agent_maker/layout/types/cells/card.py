@@ -42,6 +42,10 @@ class Card(Part):
     def own_ground(self, read: Box) -> bool:
         return True
 
+    def aligns_beside(self, read: Box) -> bool:
+        # 段を持つカードは字を上から置くので、並ぶカードの字もその見出しと同じ上端に揃える
+        return bool(read.rows)
+
     def inner_rows(self, cell: dict) -> list:
         card = cell.get("card")
         rows = card.get("rows") if isinstance(card, dict) else None

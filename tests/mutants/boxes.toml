@@ -13,8 +13,8 @@ new = "        rows = None"
 [[mutant]]
 name = "the words of a box that holds rows are set in the middle in the outlined look"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "page.boxes(rect, [box.card], top=True)"
-new = "page.boxes(rect, [box.card], top=False)"
+old = "page.boxes(rect, [box.card], top=True, words=words)"
+new = "page.boxes(rect, [box.card], top=False, words=words)"
 
 [[mutant]]
 name = "the rows of a box start right under its words, with no gap"
@@ -69,3 +69,27 @@ name = "the nodes of a flow that runs right are drawn as plain cards"
 file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
 old = ", place_node=lambda rect, node: _place_node(page, spec, node, rect))"
 new = ")"
+
+[[mutant]]
+name = "the frame of the words of a box that holds rows runs down over its rows"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "page.boxes(rect, [box.card], top=True, words=words)"
+new = "page.boxes(rect, [box.card], top=True)"
+
+[[mutant]]
+name = "the frame of the words is not stopped at the height it is given"
+file = "src/pptx_agent_maker/layout/parts/page.py"
+old = "            if words is not None:\n                inner = Rect("
+new = "            if False:\n                inner = Rect("
+
+[[mutant]]
+name = "the cards beside a card that holds rows set their words in the middle"
+file = "src/pptx_agent_maker/layout/types/cells/card.py"
+old = "        return bool(read.rows)"
+new = "        return False"
+
+[[mutant]]
+name = "a legend cell inside a node is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "    if rows and legend_cells(Spec("
+new = "    if False and legend_cells(Spec("

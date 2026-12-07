@@ -523,7 +523,8 @@ class Page:
             self.elements.append(Text("label", Rect(x + key + s.gap_s, y, wide - key - s.gap_s, line),
                                       label, t.body, p.ink))
 
-    def boxes(self, rect: Rect, cards: list[Card], *, gap: int | None = None, top: bool = False) -> None:
+    def boxes(self, rect: Rect, cards: list[Card], *, gap: int | None = None, top: bool = False,
+              words: int | None = None) -> None:
         """Cards side by side inside an area you already divided off.
 
         地の色は箱ごとの `tone` (= `TONES`)。薄い地の箱は枠を持つ (= `ground`)。アイコンの
@@ -531,6 +532,8 @@ class Page:
         地ではなく枠と見出しの字で色を言い、角を丸め、字を縦の中央に置く (= `outlined_look`)。
         `top` は、どの資料でも字を箱の中の上端から置く (= 入れ物の見出しと同じ式。入れ物と並ぶカードの見出しが
         入れ物の見出しと同じ高さに並ぶ。札は 1 行なので中央のまま)。
+        `words` は、字の枠を箱の内側の上端からその高さで止める (= 字の下に段を持つ箱。書かなければ内側の下端まで)。
+        枠が下端まで伸びると、PowerPoint で下の段のグラフを押した時に字の枠が選ばれる。
 
         見出しも本文も省ける (= 本文だけのカード、空のカード)。`align = "center"` は字を中央寄せにし、
         本文の各行を「•」の行にもできる。札 (= `tag`) は薄い灰の地に、色の役の色の枠と太字を 1 行で置く。
@@ -563,6 +566,8 @@ class Page:
                 square = Rect(inner.left, inner.top, s.icon, s.icon)
                 self.elements.append(Figure("icon", square.fit(aspect), Path(source), aspect))
                 inner = inner.inset(left=s.icon + s.gap_s)
+            if words is not None:
+                inner = Rect(inner.left, inner.top, inner.width, min(words, inner.height))
             head_ink = ink if head_ink is None else head_ink
             align = "center" if said.tag else said.align
             head_tall, body_tall = card_text(self.theme, said, max(inner.width - 2 * s.text_inset, 1))
