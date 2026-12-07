@@ -51,7 +51,9 @@
   またぐどの行の箱とも向き合うので、矢印が引ける。隣り合う箱の間は、その幅の 2 つ分と列や行の間)
 * 背景は `[[backdrops]]` (= `at`・`span`・`tone`)。覆う範囲いっぱいの地 (= 内側に寄せない) を、マスより下の層に敷く。
   背景どうしは重ねられない
-* `rows` と `grid` は同じ頁に書けない。`cells` と `backdrops` は `grid` と対で書く
+* 格子のマスは、中に格子を持てる (= `grid` と `cells` と任意の `backdrops`。`cells/grid.py`)。入れ子は 2 段まで
+* `rows` と `grid` は同じ頁に書けない。`cells` は `grid` と対で書く。`backdrops` は格子の頁では `at`・`span` で
+  覆う範囲を、段の頁では `from`・`to` で覆う段を書く (= 段の頁の背景は `core/rows.py` の `stack`)
 * マスの中身が入らずに止まる時は、止まる文の終わりに**入る `columns` の比を 1 組**添える (= `columns = [1.2, 1, 0.8] fits`)。
   書いた比に近く、頁の写しで組み直して入ることを確かめた物だけを言う。見つからない時は、そう言う (= 行・字・中身の側を直す)
 
@@ -91,7 +93,7 @@ def _compose(page: Page, spec: Spec, area: Rect) -> None:
     if gridded:
         lay_grid(page, spec, area, seen)
     else:
-        stack(page, spec, spec.get("rows"), area, "compose", seen)
+        stack(page, spec, spec.get("rows"), area, "compose", seen, backdrops=spec.get("backdrops"))
     named: dict[str, Rect] = {}
     for name, _cell, _blank, ends in seen:
         if name is None:
@@ -110,10 +112,9 @@ def _way(spec: Spec) -> bool:
     if rows and grid:
         raise PageTypeError("compose: `rows` and `grid` are two ways to lay out the body — a page writes one: "
                             "rows of cells, or cells on a grid")
-    for key in ("cells", "backdrops"):
-        if key in spec.data and not grid:
-            raise PageTypeError(f"compose: `{key}` are placed on a grid — write `grid = {{ columns = [1, 1], "
-                                "rows = [1, 1] }`, or write the body as rows")
+    if "cells" in spec.data and not grid:
+        raise PageTypeError("compose: `cells` are placed on a grid — write `grid = { columns = [1, 1], "
+                            "rows = [1, 1] }`, or write the body as rows")
     if grid and "cells" not in spec.data:
         raise PageTypeError("compose: `grid` is filled by `cells` — write [[cells]], each with its `at` (= [row, column])")
     if not rows and not grid:

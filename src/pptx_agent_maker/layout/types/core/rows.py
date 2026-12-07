@@ -19,6 +19,10 @@
 か、幅から決まるか、`height`)。枠の外へ出る物と、重ねる物どうしの重なりは止める。重ねた部品は入れ子にしない
 (= 中に `layers` を持てない)。描いた要素には印 `layer` が付き、重なりの検査はその組を数えない。
 
+**格子は入れ子にできる (= 格子のマスの部品 `grid`。`cells/grid.py`)。**格子の組み方 (`lay_cells`) は、格子・マス・背景・
+枠・場所の名前・寄せ幅を引数で受ける。中の格子は寄せ幅 0 で割る (= 外のマスが既に寄せている)。段の頁は、段を
+覆う背景 (`backdrops` の `from`・`to`) を持てる (= `stack` の `backdrops`)。
+
 **残りの高さを配れない箱 (= 流れ図のノード) の中は `fitting` で組む。**渡された高さを使う部品は、幅から決まる高さ
 (= 部品の `fit`。絵は幅 ÷ 縦横比) を取り分の比にして残りを分け合う。箱がちょうどその高さなら、どの部品も自分の
 高さになり、箱が低く詰められた時は、同じ比で縮む。
@@ -70,8 +74,10 @@ GRID_SEARCH_MARGINS = (0.0, 0.005, 0.01, 0.02)
 #: 今の幅で入るマスを、探す時にどこまで狭めてよいか (= 書いた幅に対する比)。入るというだけで狭めると、隣のマスに
 #: 幅を渡して 0.2 のような列になる。これより狭くしないと入らない頁は「入る比が無い」と言う
 GRID_KEEP_SHARE = 0.5
-#: 背景が読むキー (= 覆う範囲と、地の色の役)
+#: 格子の背景が読むキー (= 覆う範囲と、地の色の役)
 BACKDROP_KEYS = ("at", "span", "tone")
+#: 段の背景が読むキー (= 覆う最初と最後の段の番号。1 から、両端を含む。線表の帯と同じ言い方)
+BAND_KEYS = ("from", "to", "tone")
 #: 背景が地の色を言わない時の役 (= 薄い地。箱が載る背景なので、意味を持たない地)
 BACKDROP_TONE = "band"
 #: 図形の印に書ける形 (= 小文字の語を `-` でつなぐ。書き出しが図形の名前の `:` で区切って書くので、`:` を含まない)
@@ -93,11 +99,20 @@ class Box:
     where: str
 
 
-def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list[LaidCell], *, fitting: bool = False) -> None:
-    """Lay rows down inside `area`: natural rows at their own height, the rest sharing what is left (= `fitting`: by what they fit)."""
+def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list[LaidCell], *, fitting: bool = False,
+          backdrops: list | None = None) -> None:
+    """Lay rows down inside `area`: natural rows at their own height, the rest sharing what is left (= `fitting`: by what they fit).
+
+    `backdrops` は段を覆う背景 (= `[{ from = 2, to = 3, tone = "band" }]`。頁の段だけが書く)。覆う段のマスは、背景の
+    四方から `gap_m` の `GRID_INSET` だけ内へ寄せる (= 背景の縁にカードの縁が付かない)。段の上端を全部数えてから、
+    背景 → マスの順に描く。
+    """
     gap = page.theme.spacing.gap_y
-    laid = _measure(page, spec, rows, area.width, where, fitting=fitting)
-    fixed = sum(height for _row, _cells, height, _weight, _g in laid if height is not None)
+    bands = _read_bands(spec, backdrops, rows, where)
+    by = round(page.theme.spacing.gap_m * GRID_INSET) if bands else 0
+    narrow = frozenset(number for first, last, _tone in bands for number in range(first, last + 1))
+    laid = _measure(page, spec, rows, area.width, where, fitting=fitting, narrow=narrow, by=by)
+    fixed = sum(height for _row, _cells, height, _weight, _g in laid if height is not None) + 2 * by * len(bands)
     shares = sum(weight for _row, _cells, height, weight, _g in laid if height is None)
     left_over = area.height - fixed - gap * (len(laid) - 1)
     if left_over < 0 or (shares and left_over <= 0):
@@ -112,18 +127,29 @@ def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list[LaidC
     # 描く前に、全部の段のマスを頁のマスの並びに足す (= 上の段の部品が描く時に、下の段のマスを `drawn_frame` で
     # 引ける。描いた枠は、描くまでマスの矩形)。入れ子の段の中のマスは、その後に描きながら足される
     framed = []
+    starts = {first: tone for first, _last, tone in bands}
+    ends = {last for _first, last, _tone in bands}
+    grounds = []
     for number, (row, cells, height, weight, grows) in enumerate(laid, start=1):
         if height is None:
             tall = int(left_over * weight / shares)
         else:
             tall = height + (next(more) if grows and not shares else 0)
+        if number in starts:
+            grounds.append((top, starts[number]))
+            top += by
+        side = by if number in narrow else 0
         ats = []
         for index, (cell, column, natural) in enumerate(cells, start=1):
-            rect = Rect(area.left + column.left, top, column.width, tall)
+            rect = Rect(area.left + side + column.left, top, column.width, tall)
             ats.append(len(seen))
             seen.append(LaidCell(str(cell["id"]) if "id" in cell else None, rect,
                                  _blank(spec, cell, f"{where}: row {number}, cell {index}"), rect))
         framed.append((number, cells, height, ats))
+        if number in ends:
+            band_top, tone = grounds.pop()
+            page.backdrop(Rect(area.left, band_top, area.width, top + tall + by - band_top), tone)
+            top += by
         top += tall + gap
     for number, cells, height, ats in framed:
         # 入れ物 (= と段を持つカード) と並ぶカードは、字をその見出しと同じ上端から置く (= 見出しどうしが同じ高さに並ぶ)
@@ -331,18 +357,23 @@ def standing(rect: Rect, height: int, valign: str) -> Rect:
 
 
 def lay_grid(page: Page, spec: Spec, area: Rect, seen: list[LaidCell]) -> None:
-    """Cells on a grid of columns and rows, backdrops under them.
+    """The page's grid (= `grid`, `[[cells]]` and `[[backdrops]]` of a compose page), its cells kept off the edges."""
+    lay_cells(page, spec, spec.get("grid"), spec.get("cells"), spec.get("backdrops"), area, "compose",
+              round(page.theme.spacing.gap_m * GRID_INSET), seen)
 
-    列と行は本体を比で分け合い (= 間は `gap_x` と `gap_y`)、背景は覆う範囲いっぱいに置く。マスの中身 (= 箱・文字・表・
-    凡例のどれも) は、覆う範囲の四方から同じ幅 (= `gap_m` の `GRID_INSET`) だけ内側に置く。背景は箱より先に置く
-    (= 下の層)。
+
+def lay_cells(page: Page, spec: Spec, grid, cells, backdrops, area: Rect, where: str, inset: int,
+              seen: list[LaidCell]) -> None:
+    """Cells on a grid of columns and rows inside `area`, backdrops under them (= the page's grid, or one in a cell).
+
+    列と行は `area` を比で分け合い (= 間は `gap_x` と `gap_y`)、背景は覆う範囲いっぱいに置く。マスの中身 (= 箱・文字・
+    表・凡例のどれも) は、覆う範囲の四方から同じ幅 `inset` だけ内側に置く (= 頁の格子は `gap_m` の `GRID_INSET`、
+    マスの中の格子は 0)。背景は箱より先に置く (= 下の層)。止める文は `where` から言う。
 
     マスの中身が入らずに止まる時は、止まる文の終わりに、入る `columns` の比を 1 組添える (= `_columns_that_fit`)。
     """
-    where = "compose"
     s = page.theme.spacing
-    inset = round(s.gap_m * GRID_INSET)
-    widths, heights = _read_grid(spec.get("grid"), where)
+    widths, heights = _read_grid(grid, where)
     try:
         across = area.columns(widths, gap=s.gap_x)
         down = area.rows(heights, gap=s.gap_y)
@@ -350,14 +381,15 @@ def lay_grid(page: Page, spec: Spec, area: Rect, seen: list[LaidCell]) -> None:
         raise PageFullError(f"{where}: the grid is {len(widths)} columns by {len(heights)} rows, and the gaps between "
                             f"them are wider than the {area.width} x {area.height} EMU of the body — fewer columns "
                             "or rows; nothing will shrink") from reason
-    backdrops = _listed(spec.get("backdrops"), "backdrops", where)
-    cells = _listed(spec.get("cells"), "cells", where)
+    backdrops = _listed(backdrops, "backdrops", where)
+    cells = _listed(cells, "cells", where)
     if not cells:
         raise PageTypeError(f"{where}: `cells` is empty — write at least one [[cells]]")
     try:
-        _lay(page, spec, (across, down), backdrops, cells, inset, seen)
+        _lay(page, spec, (across, down), backdrops, cells, inset, seen, where)
     except PageFullError as reason:
-        raise PageFullError(f"{reason}{_columns_that_fit(page, spec, area, widths, down, backdrops, cells, inset)}") from reason
+        raise PageFullError(
+            f"{reason}{_columns_that_fit(page, spec, area, widths, down, backdrops, cells, inset, where)}") from reason
 
 
 def _drawn(seen: LaidCell, drawn: Rect, cell: dict) -> LaidCell:
@@ -370,17 +402,17 @@ def _drawn(seen: LaidCell, drawn: Rect, cell: dict) -> LaidCell:
 
 
 def _lay(page: Page, spec: Spec, squares: tuple[list[Rect], list[Rect]], backdrops: list, cells: list, inset: int,
-         seen: list[LaidCell]) -> None:
+         seen: list[LaidCell], where: str) -> None:
     """The backdrops, then the cells, on the squares of a grid (= the columns and the rows, as rects)."""
-    where = "compose"
     across, down = squares
     covered: dict[tuple[int, int], str] = {}
     rects = []
     for number, backdrop in enumerate(backdrops, start=1):
         what = f"{where}: backdrop {number}"
-        only_keys(backdrop, set(BACKDROP_KEYS), what)
+        only_keys(backdrop, set(BACKDROP_KEYS), what,
+                  " `from` and `to` cover the rows of a page written in rows, not the squares of a grid")
         first, last = _span_of(backdrop, len(down), len(across), what)
-        _cover(covered, first, last, what)
+        _cover(covered, first, last, what, where)
         rects.append((_frame(across, down, first, last), read_tone(spec, backdrop, what, BACKDROP_TONE)))
     for rect, tone in rects:
         page.backdrop(rect, tone)
@@ -389,7 +421,7 @@ def _lay(page: Page, spec: Spec, squares: tuple[list[Rect], list[Rect]], backdro
         what = f"{where}: cell {number}"
         only_keys(cell, {"at", "span", *cell_keys()}, what)
         first, last = _span_of(cell, len(down), len(across), what)
-        _cover(covered, first, last, what)
+        _cover(covered, first, last, what, where)
         try:
             rect = _frame(across, down, first, last).inset(inset)
         except ValueError as reason:
@@ -445,6 +477,7 @@ def _layer(page: Page, spec: Spec, layer, frame: Rect, where: str) -> tuple[Part
         raise PageTypeError(f"{where}: a part laid over another holds no `layers` of its own, however deep — lay them "
                             "over the part under it instead")
     only_keys(layer, {*LAYER_KEYS, *PARTS, *(key for part in PARTS.values() for key in part.keys)}, where)
+    _off_the_grid(layer, where)
     part = cell_part(layer, where)
     if part.name == "legend":
         raise PageTypeError(f"{where}: the legend stands in a cell of its own (= `legend = true`), not over a part")
@@ -501,8 +534,35 @@ def _holds_layers(cell: dict) -> bool:
                for inner in (row.get("cells") if isinstance(row.get("cells"), list) else []) if isinstance(inner, dict))
 
 
+def _read_bands(spec: Spec, backdrops, rows, where: str) -> list[tuple[int, int, str]]:
+    """The rows each backdrop of a page of rows covers, from 1 and both ends in, and its tone: `{ from = 2, to = 3 }`."""
+    bands: list[tuple[int, int, str]] = []
+    count = len(rows) if isinstance(rows, list) else 0
+    covered: dict[int, str] = {}
+    for number, backdrop in enumerate(_listed(backdrops, "backdrops", where), start=1):
+        what = f"{where}: backdrop {number}"
+        only_keys(backdrop, set(BAND_KEYS), what, " `at` and `span` cover the squares of a page written as a `grid`, not its rows")
+        ends = [backdrop.get(key) for key in ("from", "to")]
+        if any(isinstance(end, bool) or not isinstance(end, int) for end in ends) or not 1 <= ends[0] <= ends[1] <= count:
+            raise PageTypeError(f"{what}: `from` and `to` are the first and the last row it covers, from 1 and both "
+                                f"in, as in from = 2, to = 3 (= the page has {count} rows), not {ends[0]!r} and {ends[1]!r}")
+        for row in range(ends[0], ends[1] + 1):
+            if row in covered:
+                raise PageTypeError(f"{what} and {covered[row]} both cover row {row} — a row is covered by one backdrop")
+            covered[row] = f"backdrop {number}"
+        bands.append((ends[0], ends[1], read_tone(spec, backdrop, what, BACKDROP_TONE)))
+    return sorted(bands)
+
+
+def _off_the_grid(cell: dict, what: str) -> None:
+    """Refuse a grid outside a cell of a grid (= in a cell of rows, or laid over a part): see `cells/grid.py`."""
+    if "grid" in cell:
+        raise PageTypeError(f"{what}: a `grid` stands in a cell of a grid (= a page written with `grid`) — elsewhere, "
+                            "set the cells side by side in a row, or stack them with `rows`")
+
+
 def _columns_that_fit(page: Page, spec: Spec, area: Rect, written: list[float], down: list[Rect], backdrops: list,
-                      cells: list, inset: int) -> str:
+                      cells: list, inset: int, where: str) -> str:
     """The end of the words a grid stops with: the columns that make it fit, or that no columns do (= '' for neither).
 
     入らないマスが 1 つでもあれば、どのマスもそれぞれ入る最小の幅を測り、書いた比に近いまま全部の幅を満たす列の比を
@@ -512,7 +572,7 @@ def _columns_that_fit(page: Page, spec: Spec, area: Rect, written: list[float], 
     if len(cells) * (GRID_SEARCH_STEPS + 2) > GRID_PROBE_LIMIT:
         return ""
     try:
-        shares = _fitting_shares(page, spec, area, written, down, backdrops, cells, inset)
+        shares = _fitting_shares(page, spec, area, written, down, backdrops, cells, inset, where)
     except PageTypeError:
         return ""
     if shares is None:
@@ -522,7 +582,7 @@ def _columns_that_fit(page: Page, spec: Spec, area: Rect, written: list[float], 
 
 
 def _fitting_shares(page: Page, spec: Spec, area: Rect, written: list[float], down: list[Rect], backdrops: list,
-                    cells: list, inset: int) -> list[float] | None:
+                    cells: list, inset: int, where: str) -> list[float] | None:
     """Shares of the columns, to one decimal and in the sum of the written ones, that the grid is built with; None when none is found."""
     gap = page.theme.spacing.gap_x
     across = area.columns(written, gap=gap)
@@ -530,7 +590,7 @@ def _fitting_shares(page: Page, spec: Spec, area: Rect, written: list[float], do
     base = [column.width for column in across]
     needs = []
     for number, cell in enumerate(cells, start=1):
-        what = f"compose: cell {number}"
+        what = f"{where}: cell {number}"
         first, last = _span_of(cell, len(down), len(across), what)
         try:
             height = _frame(across, down, first, last).inset(inset).height
@@ -549,7 +609,7 @@ def _fitting_shares(page: Page, spec: Spec, area: Rect, written: list[float], do
         shares = [max(round(width / total * sum(written), 1), 0.1) for width in widths]
         try:
             squares = (area.columns(shares, gap=gap), down)
-            _lay(_scratch(page), spec, squares, backdrops, cells, inset, [])
+            _lay(_scratch(page), spec, squares, backdrops, cells, inset, [], where)
         except PageFullError:
             continue
         return shares
@@ -685,14 +745,14 @@ def _pair(item: dict, key: str, unsaid: tuple[int, int] | None, what: str, means
     return written[0], written[1]
 
 
-def _cover(covered: dict, first: tuple[int, int], last: tuple[int, int], what: str) -> None:
+def _cover(covered: dict, first: tuple[int, int], last: tuple[int, int], what: str, where: str) -> None:
     """Mark the squares of the grid a cell or a backdrop covers; refuse one that a cell of its kind covers already."""
     for row in range(first[0], last[0] + 1):
         for column in range(first[1], last[1] + 1):
             if (row, column) in covered:
                 raise PageTypeError(f"{what} and {covered[(row, column)]} both cover row {row + 1}, column {column + 1} "
                                     "— a square of a grid is covered by one cell, and by one backdrop")
-            covered[(row, column)] = what.removeprefix("compose: ")
+            covered[(row, column)] = what.removeprefix(f"{where}: ")
 
 
 def _frame(across: list[Rect], down: list[Rect], first: tuple[int, int], last: tuple[int, int]) -> Rect:
@@ -740,10 +800,12 @@ def _fitted_heights(page: Page, spec: Spec, rows, width: int, where: str) -> tup
     return fixed + page.theme.spacing.gap_y * (len(laid) - 1), fitted
 
 
-def _measure(page: Page, spec: Spec, rows, width: int, where: str, *, fitting: bool = False):
+def _measure(page: Page, spec: Spec, rows, width: int, where: str, *, fitting: bool = False,
+             narrow: frozenset[int] = frozenset(), by: int = 0):
     """Each row with its cells, the row's own height (None = it shares the rest), its share, and whether it grows.
 
     `fitting` では、残りを分け合う段の取り分は、その段で一番高いマスの高さ (= 渡された高さを使う部品は `fit`)。
+    `narrow` の段 (= 背景が覆う段の番号) は、左右から `by` ずつ寄せた幅で割る。
     """
     if not isinstance(rows, list) or not rows:
         raise PageTypeError(f"{where}: `rows` is empty — write at least one [[…rows]] with its cells")
@@ -757,8 +819,9 @@ def _measure(page: Page, spec: Spec, rows, width: int, where: str, *, fitting: b
             raise PageTypeError(f"{what} has no cells — write [[…cells]] under it, one per part")
         for index, cell in enumerate(cells, start=1):
             only_keys(cell, {"weight", *cell_keys()}, f"{what}, cell {index}")
+            _off_the_grid(cell, f"{what}, cell {index}")
         weights = [read_weight(cell, f"{what}, cell {index}") for index, cell in enumerate(cells, start=1)]
-        columns = Rect(0, 0, width, 1).columns(weights, gap=gap)
+        columns = Rect(0, 0, max(width - 2 * by, 1) if number in narrow else width, 1).columns(weights, gap=gap)
         measured = [(cell, column, cell_height(page, spec, cell, column.width, f"{what}, cell {index}"))
                     for index, (cell, column) in enumerate(zip(cells, columns), start=1)]
         shares = "weight" in row

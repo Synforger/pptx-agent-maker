@@ -74,6 +74,7 @@ src/pptx_agent_maker/layout   | tests/layout/test_heights.py                   |
 src/pptx_agent_maker/layout   | tests/layout/test_kicker_beside.py             | The small words above a title can stand beside it instead: on the title's own line, in the accent colour.
 src/pptx_agent_maker/layout   | tests/layout/test_leading.py                   | A deck or a use may write the height of a line; the layout counts with it and the writer sets it.
 src/pptx_agent_maker/layout   | tests/layout/test_line_breaks.py               | A line break in a name is a line of its own wherever a name is written, not only in a bar.
+src/pptx_agent_maker/layout   | tests/layout/test_grid_inside.py               | A grid in a cell of the page's grid (no room kept twice, two deep at most), and backdrops over rows of a page written in rows.
 src/pptx_agent_maker/layout   | tests/layout/test_layers.py                    | Parts laid over the part of a cell (`layers`): where they stand on the frame it drew, how tall they are, what is refused, and the tag they carry.
 src/pptx_agent_maker/layout   | tests/layout/test_link_ends.py                 | An arrow ends on the box a part is drawn in (a table, a text, a card, a tree, a picture), not on the empty rest of its cell.
 src/pptx_agent_maker/layout   | tests/layout/test_link_lines.py                | A line of a page written into the file: straight, bent at right angles, or hopping over the lines it crosses.

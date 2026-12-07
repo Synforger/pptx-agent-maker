@@ -8,14 +8,14 @@ tests = ["tests/layout/test_compose_gaps.py", "tests/layout/test_compose.py", "t
 [[mutant]]
 name = "the rows of a page are set apart by the gap across a row"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "    gap = page.theme.spacing.gap_y\n    laid = _measure(page, spec, rows, area.width, where, fitting=fitting)"
-new = "    gap = page.theme.spacing.gap_x\n    laid = _measure(page, spec, rows, area.width, where, fitting=fitting)"
+old = "    gap = page.theme.spacing.gap_y\n    bands = _read_bands(spec, backdrops, rows, where)"
+new = "    gap = page.theme.spacing.gap_x\n    bands = _read_bands(spec, backdrops, rows, where)"
 
 [[mutant]]
 name = "the rows of a page are set apart by the gap between boxes, not by the gap down"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "    gap = page.theme.spacing.gap_y\n    laid = _measure(page, spec, rows, area.width, where, fitting=fitting)"
-new = "    gap = page.theme.spacing.gap_m\n    laid = _measure(page, spec, rows, area.width, where, fitting=fitting)"
+old = "    gap = page.theme.spacing.gap_y\n    bands = _read_bands(spec, backdrops, rows, where)"
+new = "    gap = page.theme.spacing.gap_m\n    bands = _read_bands(spec, backdrops, rows, where)"
 
 [[mutant]]
 name = "the cells of a row are set apart by the gap down"

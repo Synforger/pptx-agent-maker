@@ -133,7 +133,7 @@ class AMadeUpPartStandsInACell(WithMadeUpParts):
     def test_a_cell_that_holds_nothing_names_it_after_the_parts_registered_before_it(self):
         with self.assertRaises(PageTypeError) as raised:
             compose([row({"weight": 1}), PICTURE])
-        self.assertIn(", agenda, stamp, tray, pair", str(raised.exception))
+        self.assertIn(", agenda, grid, stamp, tray, pair", str(raised.exception))
 
     def test_what_it_stops_with_says_the_cell_once(self):
         with self.assertRaises(PageTypeError) as raised:

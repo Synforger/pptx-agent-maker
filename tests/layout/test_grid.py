@@ -239,11 +239,11 @@ class WhatMayBeWritten(unittest.TestCase):
             build({"type": "compose", "title": "T", "grid": {"columns": [1], "rows": [1]},
                    "cells": [card(at=[1, 1])], "rows": [{"cells": [card()]}]}, FILLED)
 
-    def test_cells_and_backdrops_need_a_grid_and_a_grid_needs_cells_and_a_page_needs_one_way_or_the_other(self) -> None:
+    def test_cells_need_a_grid_a_backdrop_of_squares_a_grid_and_a_grid_needs_cells_and_a_page_needs_one_way(self) -> None:
         with self.assertRaisesRegex(PageTypeError, "`cells` are placed on a grid"):
             build({"type": "compose", "title": "T", "cells": [card(at=[1, 1])]}, FILLED)
-        with self.assertRaisesRegex(PageTypeError, "`backdrops` are placed on a grid"):
-            build({"type": "compose", "title": "T", "backdrops": [{"at": [1, 1]}]}, FILLED)
+        with self.assertRaisesRegex(PageTypeError, "`at` and `span` cover the squares of a page written as a `grid`"):
+            build({"type": "compose", "title": "T", "rows": [{"cells": [card()]}], "backdrops": [{"at": [1, 1]}]}, FILLED)
         with self.assertRaisesRegex(PageTypeError, "`grid` is filled by `cells`"):
             build({"type": "compose", "title": "T", "grid": {"columns": [1], "rows": [1]}}, FILLED)
         with self.assertRaisesRegex(PageTypeError, "missing rows"):

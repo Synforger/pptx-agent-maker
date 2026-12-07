@@ -1,0 +1,57 @@
+# A grid in a cell of the page's grid: the cell is divided again into columns and rows of its own, with no room kept a
+# second time round its cells. And backdrops over rows of a page written in rows: a ground under two rows, whose cards
+# are kept off its edges by half the gap between boxes.
+
+specimen = "specimen.pptx"
+out = "grid-inside.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "Three checks laid out inside one cell beside the part they are made on"
+conclusion = "A grid in a cell divides what the cell has, and nests two deep at most"
+grid = { columns = [1, 2], rows = [1] }
+
+[[pages.cells]]
+at = [1, 1]
+figure = "square.png"
+caption = "The part as it arrives"
+
+[[pages.cells]]
+at = [1, 2]
+grid = { columns = [1, 1], rows = [1, 1] }
+cells = [
+  { at = [1, 1], card = { heading = "Size", body = "three measures, each within a tenth of a millimetre" } },
+  { at = [1, 2], card = { heading = "Surface", body = "no scratch longer than a fingernail" } },
+  { at = [2, 1], span = [1, 2], card = { heading = "What happens next", body = "a part that passes all three goes to packing; one that fails any goes back with the measure that failed", tone = "accent" } },
+]
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "The two rows of the plan that run this quarter, on a ground of their own"
+condition = "The backdrop covers rows 2 and 3, and the cards on it are kept off its edges"
+
+[[pages.backdrops]]
+from = 2
+to = 3
+
+[[pages.rows]]
+[[pages.rows.cells]]
+card = { heading = "The plan", body = "four steps from the first visit to the first order" }
+
+[[pages.rows]]
+[[pages.rows.cells]]
+card = { heading = "Visit", body = "meet the people who run the line" }
+[[pages.rows.cells]]
+card = { heading = "Measure", body = "a week of numbers from the line as it runs" }
+
+[[pages.rows]]
+[[pages.rows.cells]]
+card = { heading = "Propose", body = "one change, priced, with the week of numbers behind it" }
+
+[[pages.rows]]
+weight = 1
+[[pages.rows.cells]]
+figure = "wide.png"
+caption = "Orders by month, the quarter this plan covers"
