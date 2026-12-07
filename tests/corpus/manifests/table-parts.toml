@@ -1,0 +1,36 @@
+# Tables whose body cells hold a part instead of words: a row of small bars beside the numbers they come from, and a
+# picture in a cell. The table gives its columns with `table_columns`, and a row is as tall as the part it holds.
+
+specimen = "specimen.pptx"
+out = "table-parts.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "Each region's orders by quarter, as small bars in the row that names the region"
+conclusion = "The north grows every quarter; the south peaks in Q3"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+table_columns = [2, 1, 4]
+table = [
+  ["Region", "Orders", "By quarter"],
+  ["North", "66k", { chart = { kind = "column", bare = true, categories = ["Q1", "Q2", "Q3", "Q4"], series = [{ name = "North", values = [12, 15, 18, 21] }], highlight = "Q4" } }],
+  ["South", "58k", { chart = { kind = "column", bare = true, categories = ["Q1", "Q2", "Q3", "Q4"], series = [{ name = "South", values = [11, 14, 20, 13] }], highlight = "Q3" } }],
+  ["Share", "—", { chart = { kind = "bar", bare = true, categories = ["North", "South"], series = [{ name = "Share", values = [53, 47] }] } }],
+]
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "Each part with the picture that shows it, in the row that names it"
+conclusion = "The wide part takes a row as tall as its picture is at the column's width"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+table_columns = [3, 2, 6]
+table = [
+  ["Part", "Seen from the front", "What to check"],
+  ["Bracket", { figure = "wide.png", caption = "Front view" }, "The two holes line up"],
+  ["Cap", { figure = "square.png" }, "No crack on the rim"],
+]

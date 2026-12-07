@@ -19,8 +19,8 @@ new = "        return read_table(self.data[key], key, Path)"
 [[mutant]]
 name = "the table of a cell looks for its file beside the working folder, not among the assets"
 file = "src/pptx_agent_maker/layout/types/cells/table.py"
-old = "rows = read_table(cell[\"table\"], f\"{what}: table\", spec.asset)"
-new = "rows = read_table(cell[\"table\"], f\"{what}: table\", Path)"
+old = "rows = read_table(written, f\"{what}: table\", spec.asset)"
+new = "rows = read_table(written, f\"{what}: table\", Path)"
 
 [[mutant]]
 name = "the listing of the types does not say a table may be a file"

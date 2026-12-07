@@ -195,6 +195,8 @@ class Table(Element):
     shades: dict[tuple[int, int], int] = field(default_factory=dict)
     #: 全部の列をまたぐ区切りの行: 行 → (地の色, 字の色)。行の中身は、区切りの字だけの 1 つのセル
     bands: dict[int, tuple[str, str]] = field(default_factory=dict)
+    #: 行ごとの高さ (= セルが部品を持つ表だけが書く。空なら、どの行も 1 段の高さで書き、PowerPoint が字の折れで伸ばす)
+    heights: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)

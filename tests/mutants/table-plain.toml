@@ -109,8 +109,8 @@ new = "    return len(row) == 1"
 [[mutant]]
 name = "a table forgets which of its rows are bands"
 file = "src/pptx_agent_maker/layout/parts/page.py"
-old = "header, highlight or {}, tuple(widths), marks, shades, bands)"
-new = "header, highlight or {}, tuple(widths), marks, shades)"
+old = "tuple(widths), marks, shades, bands,"
+new = "tuple(widths), marks, shades, {},"
 
 [[mutant]]
 name = "the heading row of a table handed over directly may be a band"
@@ -146,9 +146,9 @@ new = "            return look.fill, look.ink\n"
 
 [[mutant]]
 name = "a plain table is baked with the accent heading and the stripes"
-file = "src/pptx_agent_maker/write/pptx.py"
-old = "    if theme.table_look == \"plain\":\n        return theme.palette.wash"
-new = "    if False:\n        return theme.palette.wash"
+file = "src/pptx_agent_maker/layout/tokens.py"
+old = "        if self.table_look == \"plain\":\n            return self.palette.wash"
+new = "        if False:\n            return self.palette.wash"
 
 [[mutant]]
 name = "a plain table is baked with no rules"
@@ -219,16 +219,16 @@ new = "            pass\n"
 [[mutant]]
 name = "the stripe is counted from the top of the table"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "_cell_colour(theme, heading, r - above)"
-new = "_cell_colour(theme, heading, r)"
+old = "else theme.table_ground(heading, r - above))"
+new = "else theme.table_ground(heading, r))"
 
 # -- the checks that read what is baked ---------------------------------------
 
 [[mutant]]
 name = "the cells a band spans over are read as blank cells"
-file = "src/pptx_agent_maker/_common/slide.py"
-old = "                 if not SPANNED.match(cell)]"
-new = "                 ]"
+file = "src/pptx_agent_maker/checks/_internal/table_cells.py"
+old = "            if not MERGED.search(attributes):"
+new = "            if True:"
 
 [[mutant]]
 name = "the colour of a rule is read as the ground of its cell"

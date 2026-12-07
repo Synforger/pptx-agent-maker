@@ -868,8 +868,9 @@ def _table(slide, element: Table, theme: Theme) -> None:
     _unstyle(table)
     for column, width in zip(table.columns, element.widths):
         column.width = Emu(width)
-    for row in table.rows:
-        row.height = Emu(theme.table_row_height())
+    # 部品を持つ表は行ごとの高さを書く (= 部品が字より高い行)。ほかの表は 1 段の高さで書き、字の折れは PowerPoint が伸ばす
+    for row, height in zip(table.rows, element.heights or [theme.table_row_height()] * rows):
+        row.height = Emu(height)
     plain = theme.table_look == "plain"
     # 本文の縞は、区切りの行を数えずに続ける (= 区切りが入っても、縞の並びは同じ)
     above = 0
@@ -884,7 +885,7 @@ def _table(slide, element: Table, theme: Theme) -> None:
             _pad(cell, theme)
             # 地の濃さを言ったセルは、差し色をその段まで薄めた地。字は、その地の上で読める方の色
             ground = (theme.palette.shade(element.shades[(r, c)]) if (r, c) in element.shades
-                      else _cell_colour(theme, heading, r - above))
+                      else theme.table_ground(heading, r - above))
             cell.fill.solid()
             cell.fill.fore_color.rgb = _colour(ground)
             if plain:
@@ -970,18 +971,6 @@ def _every_script(run, face: str) -> None:
     symbol = properties.makeelement(qn("a:sym"), {"typeface": face})
     latin.addnext(east)
     east.addnext(symbol)
-
-
-def _cell_colour(theme: Theme, heading: bool, row: int) -> str:
-    """見出しは差し色、本文は 1 行おきに薄く敷く (= 横に目が滑らないように)。
-
-    `table_look = "plain"` の表は、見出しを灰の地に、本文は縞なしの紙の色にする (= 目を滑らせるのは罫線)。
-    """
-    if theme.table_look == "plain":
-        return theme.palette.wash if heading else theme.palette.paper
-    if heading:
-        return theme.palette.accent
-    return theme.palette.band if row % 2 == 0 else theme.palette.paper
 
 
 def _unstyle(table) -> None:

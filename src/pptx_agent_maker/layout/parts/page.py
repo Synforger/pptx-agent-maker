@@ -35,7 +35,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
+from typing import Mapping, NamedTuple, Sequence
 
 from ..geometry import Rect, cm
 from ..tokens import DEFAULT, MONO_FACE, PAPER, Band, Theme, divides
@@ -121,6 +121,34 @@ DOTTED_KEY = 2
 def _entries(names: list[str], dotted: str, swatch: int) -> list[tuple[str, int]]:
     """What a legend lists, in order, each with the width of its key: the names of the grounds, then the words of the dotted line (= if it has any)."""
     return [(name, swatch) for name in names] + ([(dotted, swatch * DOTTED_KEY)] if dotted else [])
+
+
+class Held(str):
+    """A table cell that holds a part instead of words (= drawn over the cell as a shape of its own): no words at all.
+
+    印 (= `Mark`) や地の濃さ (= `Shade`) と同じく、字のまま表を通る (= 空の字)。空を許すのはこの型だけ (= `Page.table`)。
+    部品はセルの上に別の図形として重ねる (= 書き出しはセルに何も書かない)。
+    """
+
+    def __new__(cls) -> "Held":
+        return super().__new__(cls, "")
+
+
+class LaidTable(NamedTuple):
+    """Where a table was laid: its frame, its columns' widths, its rows' heights and each row's ground.
+
+    セルが部品を持つ表は、これでセルの矩形と、部品の字が読める地を引く (= `cell`)。区切りの行の地は区切りの地。
+    """
+
+    rect: Rect
+    widths: tuple[int, ...]
+    heights: tuple[int, ...]
+    grounds: tuple[str, ...]
+
+    def cell(self, row: int, column: int) -> Rect:
+        """The rect of one cell (= row and column from 0), its padding included."""
+        return Rect(self.rect.left + sum(self.widths[:column]), self.rect.top + sum(self.heights[:row]),
+                    self.widths[column], self.heights[row])
 
 
 class PageFullError(RuntimeError):
@@ -707,19 +735,28 @@ class Page:
 
     def table(self, rect: Rect, rows: list[list[str]], *, header: bool = True,
               highlight: dict[tuple[int, int], str] | None = None, shares: Sequence[float] | None = None) -> Rect:
-        """A small table. Empty cells are refused: write a dash if there is no value.
+        """A small table of words, marks and shades: where it was laid (= `laid_table` says how, cell by cell)."""
+        return self.laid_table(rect, rows, header=header, highlight=highlight, shares=shares).rect
 
-        セルは言葉か、状態の印 (= `Mark`) か、地の濃さを言った言葉 (= `Shade`。値の大小を地の濃さで見せる)。
+    def laid_table(self, rect: Rect, rows: list[list[str]], *, header: bool = True,
+                   highlight: dict[tuple[int, int], str] | None = None, shares: Sequence[float] | None = None,
+                   held: Mapping[tuple[int, int], int] | None = None) -> LaidTable:
+        """A small table, and where its cells stand and what ground each row has. Empty cells are refused: write a dash if there is no value.
+
+        セルは言葉か、状態の印 (= `Mark`) か、地の濃さを言った言葉 (= `Shade`。値の大小を地の濃さで見せる) か、
+        部品を持つ印 (= `Held`。部品は呼ぶ側が、返したセルの矩形の上に重ねる)。
         行は、列のセルの並びか、全部の列をまたぐ区切り (= `Band` 1 つの行。何を分けるかは `tone` が言う)。
 
-        列の幅は字の量で決まる。`shares` を渡すと、その比で割る (= 別の表と列を揃える)。
+        列の幅は字の量で決まる。`shares` を渡すと、その比で割る (= 別の表と列を揃える)。`held` は部品を持つ
+        セルの部品の高さ (= (行, 列) は 0 から。セルの上下の余白を除く)。渡すと、表は行ごとの高さで書かれる。
 
         ⚠ **表の高さは行数が決める。**渡した枠は上限であって指示ではなく、行が
         入り切らなければ PowerPoint は枠を下へ伸ばす (= 頁から溢れる)。ここで
         必要な高さを測り、入らない宣言をその場で拒む。
         """
         widths = self.theme.column_widths(rows, rect.width, shares)
-        needed = self.theme.table_height(rows, widths)
+        heights = self.theme.table_row_heights(rows, widths, held)
+        needed = sum(heights)
         if needed > rect.height:
             raise ValueError(
                 f"{len(rows)} rows need {needed} EMU but the area is {rect.height} — "
@@ -727,7 +764,7 @@ class Page:
             )
         for r, row in enumerate(rows):
             for c, cell in enumerate(row):
-                if str(cell).strip() == "":
+                if str(cell).strip() == "" and not isinstance(cell, Held):
                     raise ValueError(
                         f"empty cell at row {r}, column {c} — write an explicit dash; "
                         "a blank reads as a value nobody managed to fill in"
@@ -746,9 +783,21 @@ class Page:
             raise ValueError("the heading row of a table is cells in columns — a band divides the rows under it")
         self.elements.append(
             Table("table", placed, tuple(tuple(str(c) for c in row) for row in rows),
-                  header, highlight or {}, tuple(widths), marks, shades, bands)
+                  header, highlight or {}, tuple(widths), marks, shades, bands,
+                  tuple(heights) if held else ())
         )
-        return placed
+        return LaidTable(placed, tuple(widths), tuple(heights), self._row_grounds(rows, bands, header))
+
+    def _row_grounds(self, rows: list[list[str]], bands: dict[int, tuple[str, str]], header: bool) -> tuple[str, ...]:
+        """The ground of every row, as the table is written (= the stripes skip the rows that divide it)."""
+        grounds, above = [], 0
+        for r in range(len(rows)):
+            if r in bands:
+                above += 1
+                grounds.append(bands[r][0])
+                continue
+            grounds.append(self.theme.table_ground(bool(header and r == 0), r - above))
+        return tuple(grounds)
 
     def _divider(self, band: Band) -> tuple[str, str]:
         """(the ground, the colour of the words) of a row that divides a table.
