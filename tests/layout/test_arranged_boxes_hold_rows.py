@@ -36,6 +36,8 @@ from pptx_agent_maker.write import add_page, new_deck, save  # noqa: E402
 
 S = DEFAULT.spacing
 DEEP = theme_from({"grounds": {"Deep": "8B1E3F"}})
+#: 箱が頁の高さを使う資料 (= 余った高さを、伸びる箱の段へ配る)
+PAGE_TALL = theme_from({"box_height": "page"})
 CHART = {"kind": "column", "y": "Count", "categories": ["A", "B"], "series": [{"name": "Count", "values": [3, 5]}]}
 #: 縦横 16 x 4 の絵 (= `tests/data/wide.png`)。`dot.png` は 8 x 8
 WIDE, DOT = "wide.png", "dot.png"
@@ -173,7 +175,15 @@ class ABoxOfATreeHoldsRows(unittest.TestCase):
     def test_a_chart_in_a_box_is_refused_by_name(self):
         tree = {"heading": "Root", "children": [{"heading": "Count", "rows": [row({"chart": CHART})]}]}
         refused(self, lambda: compose([row({"tree": tree}), row({"figure": DOT}, weight=1)]),
-                "the height of this chart cannot be told from its width")
+                "the height of this chart cannot be told from its width", "a box of a ring or a tree")
+
+    def test_a_card_in_a_box_gives_the_tree_no_share_of_the_page_in_a_deck_that_uses_its_height(self):
+        # 木は自分の高さで立つので、中のカードを理由に段の余りを受けると、木の下が空く
+        tree = {"heading": "Root", "children": [
+            {"heading": "Left", "rows": [row({"card": {"heading": "Inside", "body": "a card"}})]}, {"heading": "Right"}]}
+        page = compose([row({"tree": tree}), row({"card": {"heading": "Below", "body": "the rest"}})], PAGE_TALL,
+                       no_figure="a tree and a card")
+        self.assertEqual(PAGE_TALL.spacing.gap_y, box_round(page, "Below").top - box_round(page, "Left").bottom)
 
 
 class ABarOfATimelineHoldsARowOfPictures(unittest.TestCase):

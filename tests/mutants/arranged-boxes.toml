@@ -142,3 +142,15 @@ name = "what is missing is shared out equally, not by what each can give"
 file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
 old = "    cuts = [over * give // sum(gives) for give in gives]"
 new = "    cuts = [over // len(gives) for give in gives]"
+
+[[mutant]]
+name = "a tree takes a share of the page for a card inside one of its boxes, and leaves it empty"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    return part.traits.fills_cell or (not part.traits.keeps_height and any("
+new = "    return part.traits.fills_cell or (True and any("
+
+[[mutant]]
+name = "the refusal of a part whose height its width cannot tell names only a node of a flow"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "(= a node of a flow, a box of a ring or a tree)"
+new = "(= a node of a flow)"
