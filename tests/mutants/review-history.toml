@@ -43,3 +43,9 @@ name = "a refused take still leaves a line"
 file = "src/pptx_agent_maker/review/take/apply.py"
 old = "        _verify(workspace, staged, shelved, assets=manifest.assets, first_number=edited_first)"
 new = "        record(edited, [{\"how\": \"refused\"}])\n        _verify(workspace, staged, shelved, assets=manifest.assets, first_number=edited_first)"
+
+[[mutant]]
+name = "a page that came through unchanged leaves no line"
+file = "src/pptx_agent_maker/review/take/apply.py"
+old = '        result.rows.append(_row("kept", old, new, i, j, reference_first, edited_first))'
+new = "        pass"

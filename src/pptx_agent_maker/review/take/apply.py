@@ -11,7 +11,7 @@
   その頁は**人が整えた版を正とし**、控えた手直し版からの `import` に切り替える
 - **足した頁**は、その位置に手直し版からの `import` を差し込む。**消した頁**は manifest から消す
 
-取り込んだ頁は、1 頁 1 行で `.pptx-agent-maker/reviews.jsonl` に残す (= `history.py`)。直す前の版 (= 道具が
+取り込んだ頁と、人の手を通って直されなかった頁 (= `kept`) は、1 頁 1 行で `.pptx-agent-maker/reviews.jsonl` に残す (= `history.py`)。直す前の版 (= 道具が
 最後に焼いた版) は取り込みの最後に手直し版で上書きされるので、手直し版の控えの隣に `-built` を付けて写す。
 
 ⚠ **書く前に焼き直して、手直し版と全頁の文言と絵が一致することを確かめる。**1 か所でも
@@ -158,6 +158,7 @@ def _take(i, j, old: _Page, new: _Page, raw: dict, manifest: Manifest, workspace
     entry = manifest.entries[i]
     page = page_label(i + 1, reference_first)
     if old.texts == new.texts and old.shape == new.shape and old.pictures == new.pictures:
+        result.rows.append(_row("kept", old, new, i, j, reference_first, edited_first))
         return i
     row = _row("", old, new, i, j, reference_first, edited_first)
     same_shape = old.shape == new.shape and len(old.pictures) == len(new.pictures)
@@ -195,7 +196,7 @@ def _row(how: str, old: _Page | None, new: _Page | None, i: int | None, j: int |
     """One page's line of the record: where it stands in each version, and its words before and after.
 
     `how` は取り込み方 (= `words` 文言を manifest へ / `pictures` 絵を素材へ / `edited` 直した版の頁を持ち込む /
-    `added` 足した頁 / `removed` 消した頁)。頁は 2 つの版それぞれの位置と、刷られた番号 (= 人が言う番号) で持つ。
+    `added` 足した頁 / `removed` 消した頁 / `kept` 人の手を通って直されなかった頁 = 良いと読める頁の候補)。頁は 2 つの版それぞれの位置と、刷られた番号 (= 人が言う番号) で持つ。
     """
     words = page_changes((j if j is not None else i) + 1, list(old.texts if old else ()),
                          list(new.texts if new else ()))

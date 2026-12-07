@@ -203,9 +203,11 @@ class TakingAnEditIn(unittest.TestCase):
         self.assertEqual(self._run("build", str(self.root), "w1")[0], 1,
                          "the edited deck should still be protected after a refused take")
 
-    def _record(self) -> list[dict]:
+    def _record(self, *, kept: bool = False) -> list[dict]:
+        """The lines of the record, without the pages that came through unchanged unless asked for."""
         path = self.root / ".pptx-agent-maker" / "reviews.jsonl"
-        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.is_file() else []
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.is_file() else []
+        return rows if kept else [row for row in rows if row["how"] != "kept"]
 
     def test_each_page_taken_in_leaves_a_line_with_its_words_and_both_versions(self) -> None:
         """取り込んだ頁ごとに 1 行。何がどう直ったかと、直す前と後の版の在処が残る (= 好みを後から集める側が読む)。"""
@@ -242,12 +244,23 @@ class TakingAnEditIn(unittest.TestCase):
         self.assertEqual((4, None), (rows["added"]["page"], rows["added"]["built_page"]))
         self.assertIn(["", "足した頁"], rows["added"]["words"])
 
+    def test_a_page_that_came_through_unchanged_leaves_a_kept_line(self) -> None:
+        """人の手を通って直されなかった頁も 1 行残る (= 良いと読める頁の候補を、後から集める側が拾う)。"""
+        self._edit(lambda d: self._retext(d, "手法 A の結果", "手法 A の結果 (改)"))
+        self.assertEqual(self._apply()[0], 0)
+        rows = self._record(kept=True)
+        kept = [row for row in rows if row["how"] == "kept"]
+        self.assertEqual(len(read(self.root / "w1.pptx")) - 1, len(kept))
+        self.assertNotIn(2, [row["page"] for row in kept])
+        self.assertEqual([[]] * len(kept), [row["words"] for row in kept])
+        self.assertTrue(all(row["page"] == row["built_page"] and row["before"] and row["after"] for row in kept))
+
     def test_a_refused_take_records_nothing(self) -> None:
         self._edit(lambda d: self._retext(d, "手法 A の結果", "手法 A の結果 (改)"))
         rewrite = applying._rewrite
         with mock.patch.object(applying, "_rewrite", side_effect=lambda text, pages: rewrite(text, pages[:-1])):
             self.assertEqual(self._apply()[0], 1)
-        self.assertEqual([], self._record())
+        self.assertEqual([], self._record(kept=True))
         self.assertEqual([], list((self.root / "_edits").glob("*-built.pptx")))
 
     def test_a_second_take_adds_its_lines_after_the_first(self) -> None:
