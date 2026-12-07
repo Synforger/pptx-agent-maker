@@ -23,8 +23,11 @@ from pptx_live_preview.render import Rasterized, RenderError
 
 #: How long a test waits for a thread or a process before it calls the wait a failure.
 WAIT_SECONDS = 10.0
-#: The deadline the fake soffice is given, far below the time it sleeps.
-SHORT_DEADLINE_SECONDS = 1.0
+#: How long a request made while the deck converts is given to come back before the conversion is let go.
+ASKED_WAIT_SECONDS = 2.0
+#: The deadline the fake soffice is given: far below the time it sleeps, and long enough for it to have started
+#: its child on a busy machine.
+SHORT_DEADLINE_SECONDS = 3.0
 #: How long the fake soffice sleeps when nothing stops it.
 FAKE_SLEEP_SECONDS = 30
 
@@ -88,7 +91,8 @@ def test_three_requests_at_once_make_one_conversion_and_one_more_with_the_newest
              threading.Thread(target=_settled_save, args=(deck, b"newest", 2000.0))]
     for thread in asked:
         thread.start()
-    time.sleep(0.3)  # give each request the time to start a conversion of its own, if it could
+    for thread in asked:  # each request returns at once, or is caught in a conversion of its own
+        thread.join(ASKED_WAIT_SECONDS)
     fake.release.set()
     for thread in (first, *asked):
         thread.join(WAIT_SECONDS)
@@ -159,26 +163,32 @@ def test_a_conversion_past_its_deadline_is_stopped_with_every_process_it_started
 
 
 #: A process of its own that starts a conversion and ends without waiting for it, the way a preview that starts
-#: itself again with `exec` leaves the conversion it had running.
+#: itself again with `exec` leaves the conversion it had running. It ends once the fake soffice has started its
+#: child, and the conversion has written its deadline beside the profile (= the lock file holds anything; a
+#: preview without the lock writes none, so that wait is cut short).
 LEAVER = textwrap.dedent("""
     import os, sys, threading, time
     from pathlib import Path
     from pptx_live_preview import render
-    script, profile, deadline = sys.argv[1], Path(sys.argv[2]), float(sys.argv[3])
+    script, pids, profile, deadline = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), float(sys.argv[4])
     render.soffice_bin = lambda: script
     render.conversion_deadline = lambda decks: deadline
     deck = profile.parent / "left.pptx"
     deck.write_bytes(b"deck")
     threading.Thread(target=render.convert_to_pdfs, args=([deck], profile.parent / "left", profile),
                      daemon=True).start()
-    time.sleep(1.0)
+    while not (pids.exists() and len(pids.read_text().split()) == 2):
+        time.sleep(0.05)
+    lock, end = profile.with_name(profile.name + ".lock"), time.monotonic() + 2.0
+    while not (lock.exists() and lock.stat().st_size) and time.monotonic() < end:
+        time.sleep(0.05)
     os._exit(0)
 """)
 
 
-def _leave_a_conversion(script: Path, profile: Path, deadline: float) -> None:
-    subprocess.run([sys.executable, "-c", LEAVER, str(script), str(profile), str(deadline)], check=True,
-                   timeout=WAIT_SECONDS)
+def _leave_a_conversion(script: Path, pids: Path, profile: Path, deadline: float) -> None:
+    subprocess.run([sys.executable, "-c", LEAVER, str(script), str(pids), str(profile), str(deadline)],
+                   check=True, timeout=WAIT_SECONDS)
 
 
 def test_a_profile_a_conversion_left_running_is_not_lent_until_that_conversion_has_ended(
@@ -187,7 +197,7 @@ def test_a_profile_a_conversion_left_running_is_not_lent_until_that_conversion_h
     script, pids = _fake_soffice(tmp_path, ignores_term=False)
     profile = tmp_path / "profiles" / "profile-0"
     profile.parent.mkdir()
-    _leave_a_conversion(script, profile, deadline=FAKE_SLEEP_SECONDS * 2)
+    _leave_a_conversion(script, pids, profile, deadline=FAKE_SLEEP_SECONDS * 2)
     assert not _all_gone_now(pids)
 
     seen: list[bool] = []
@@ -209,7 +219,7 @@ def test_a_conversion_left_running_past_its_deadline_is_stopped_by_the_next_one_
     script, pids = _fake_soffice(tmp_path, ignores_term=True)
     profile = tmp_path / "profiles" / "profile-0"
     profile.parent.mkdir()
-    _leave_a_conversion(script, profile, deadline=SHORT_DEADLINE_SECONDS)
+    _leave_a_conversion(script, pids, profile, deadline=SHORT_DEADLINE_SECONDS)
     assert not _all_gone_now(pids)
 
     seen: list[bool] = []
