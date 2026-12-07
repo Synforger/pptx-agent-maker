@@ -85,6 +85,8 @@ def read_cell(value, what: str) -> str:
     地の濃さで値の大小を見せるセルは `{ text = "82%", shade = 3 }` (= 4 分の幾つか。段を決めるのは書く人)。
     印は `{ harvey = 3 }` か `{ mark = "ok" }` と書く。**印の字そのものを書かせない** ― 人ごとに
     違う字 (= ◯ と ○、✔ と ✓) が混ざり、書体によっては字形が無い。
+    部品 (= `{ figure = … }`) を持つセルは、`compose` のマスの表の本文の行だけが読む (= `cells/table.py`)。
+    ここに届いた部品は、置けない所の物として止める。
     """
     if not isinstance(value, dict):
         return str(value)
@@ -108,11 +110,13 @@ def read_cell(value, what: str) -> str:
         if not words.strip():
             raise PageTypeError(f"{what}: a shaded cell says its words in `text`, and this one says none")
         return Shade(words, level)
+    if set(value) == {"text"}:
+        raise PageTypeError(f"{what}: a cell's words are the cell itself; `text` goes with `shade`")
     raise PageTypeError(
         f"{what} is {value!r} — a cell is its words, one mark ({{ harvey = 0 to {len(HARVEY) - 1} }} or "
         f"{{ mark = {' | '.join(repr(name) for name in MARKS)} }}), or its words on a ground as deep as "
-        f"its value ({{ text = …, shade = 0 to {Palette.SHADES} }}). A chart or a picture does not stand in a table cell: "
-        "for a table of small charts, lay a `grid` of `text` cells and `bare` charts")
+        f"its value ({{ text = …, shade = 0 to {Palette.SHADES} }}). A part (= a picture, a `bare` chart) stands only "
+        "in a cell of the body rows of a `table` in a `compose` cell, with `table_columns` beside it")
 
 
 def read_band(item: dict, what: str) -> Band:

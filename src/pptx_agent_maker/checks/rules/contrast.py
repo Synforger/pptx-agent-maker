@@ -4,7 +4,8 @@
 過去の回に人が選んだ色の組がそのまま来る。
 
 地は、字の図形の塗り → 下に敷かれた図形の塗り (= 字の図形の中心を含む物のうち、いちばん上) →
-頁・レイアウト・マスターの背景、の順に探す。表のセルは、そのセルの塗りが地。
+頁・レイアウト・マスターの背景、の順に探す。表のセルは、そのセルの塗りが地。表の上に置いた字 (= 表のセルの
+部品の字) は、字の図形の中心を含むセルの塗りが地。
 
 ⚠ **測れない物は言わない。**字の色を書いていない run (= レイアウトから継ぐ)、グラデーションや
 絵の地、透過の掛かった色は、どの色に見えるかを決められない。
@@ -29,6 +30,7 @@ from pathlib import Path
 
 from ...layout.tokens import ALLOWED, allowed_pairs
 from .._internal.colour import Palette, contrast, reading_floor, solid
+from .._internal.table_cells import table_cells
 from ..finding import Finding, Findings
 from ..._common.page_label import page_number
 from ..._common.slide import RUN, TEXT, BuiltSlide, Shape, first_slide_number, read
@@ -87,11 +89,27 @@ def _ground(shape: Shape, below: list[Shape], page: BuiltSlide, palette: Palette
             continue
         if under.kind == "pic":
             return None  # 絵の上の字は、絵のどこに乗るかで決まる
-        properties = SHAPE_PROPERTIES.search(under.xml)
-        fill = _fill(properties.group(1), palette) if properties else None
+        if under.kind == "graphicFrame":
+            fill = _cell_fill(under, middle_x, middle_y, palette)
+        else:
+            properties = SHAPE_PROPERTIES.search(under.xml)
+            fill = _fill(properties.group(1), palette) if properties else None
         if fill:
             return None if fill == UNKNOWN else fill
     return _background(page, palette)
+
+
+def _cell_fill(frame: Shape, x: int, y: int, palette: Palette) -> str | None:
+    """The ground of the table cell a point of the page lies in (= None off the table, and for a cell with no fill).
+
+    表のセルに重ねた部品 (= 絵の名や小さな棒の名前) の字は、そのセルの塗りの上に在る。表の枠そのものは塗りを
+    持たないので、セルを引かないと頁の背景と比べてしまう。
+    """
+    for cell in table_cells(frame):
+        if cell.holds(x, y):
+            properties = CELL_PROPERTIES.search(cell.xml)
+            return _fill(properties.group(1), palette) if properties else None
+    return None
 
 
 def _runs(xml: str, palette: Palette):

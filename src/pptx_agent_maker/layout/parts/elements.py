@@ -195,6 +195,10 @@ class Table(Element):
     shades: dict[tuple[int, int], int] = field(default_factory=dict)
     #: 全部の列をまたぐ区切りの行: 行 → (地の色, 字の色)。行の中身は、区切りの字だけの 1 つのセル
     bands: dict[int, tuple[str, str]] = field(default_factory=dict)
+    #: 行ごとの高さ (= セルが部品を持つ表だけが書く。空なら、どの行も 1 段の高さで書き、PowerPoint が字の折れで伸ばす)
+    heights: tuple[int, ...] = ()
+    #: 値の列 (= 見出しの列を除く列) の字を中央に寄せる (= グラフの棒を揃えた表。棒と数字が縦に並ぶ)。偽なら左寄せ
+    centre_values: bool = False
 
 
 @dataclass(frozen=True)
@@ -345,6 +349,9 @@ class Chart(Element):
     y2_title: str = ""
     #: 2 本の値の軸の範囲 (= 第 2 の軸を持つグラフだけ。無ければ描く側が決める)
     bands: Bands | None = None
+    #: 表の列に揃えたグラフ (= `align_to`)。項目の名前を出さず、項目を区間の真ん中に置く (= `crossBetween` を
+    #: `between` と書く)。描く範囲は `pinned` が持つ
+    aligned: bool = False
 
 
 @dataclass(frozen=True)

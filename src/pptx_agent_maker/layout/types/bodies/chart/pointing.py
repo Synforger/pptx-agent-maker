@@ -82,7 +82,7 @@ def _printed(plan: Plan, value: float, index: int) -> str:
     return f"{value:,.{places}f}{plan.unit_of(index)}"
 
 
-def _tops(plan: Plan) -> list[list[tuple[float, float]]]:
+def tops(plan: Plan) -> list[list[tuple[float, float]]]:
     """For every category and series: where its bar (or point) ends, and how far the stack reaches there.
 
     返すのは項目ごと・系列ごとの (その棒の先の値, その項目でいちばん遠くまで届く値)。
@@ -113,6 +113,29 @@ def nice_step(span: float) -> float:
     return next(step * power for step in (1, 2, 5, 10) if step * power >= rough)
 
 
+def upright(page: Page, frame: Rect, below: int) -> tuple[int, int]:
+    """The top and the bottom of the plot of an upright chart (= columns or lines) in its `frame`.
+
+    上は余白か字の半行の大きい方 (= 棒の外に付く数字が枠で切れない)、下は項目の名前の 1 行と、その下の `below`
+    (= 凡例と横の軸の名前の行)。
+    """
+    s, line = page.theme.spacing, page.theme.line_height()
+    return frame.top + max(s.gap_s, line // 2), frame.bottom - (line + s.gap_s) - below
+
+
+def value_ends(low: float, high: float, share: float) -> tuple[float, float, float]:
+    """The ends of the value axis and its step: the values' range, widened by `share` for the numbers past the bars.
+
+    `share` は、いちばん遠い棒の先に付く数字が描く範囲の何割を取るか (= 数字を付けないグラフは 0)。端は目盛りの
+    間の倍数に丸める。
+    """
+    span = (high - low) or 1.0
+    high = high + span * share / (1 - share * (2 if low < 0 else 1)) if high > 0 else high
+    low = low - span * share / (1 - 2 * share) if low < 0 else low
+    step = nice_step(high - low)
+    return math.floor(round(low / step, 9)) * step, math.ceil(round(high / step, 9)) * step, step
+
+
 def place_pointed(page: Page, plan: Plan, rect: Rect, legend: bool, what: str):
     """Where the plot is held, and where each callout's words and line go.
 
@@ -126,7 +149,7 @@ def place_pointed(page: Page, plan: Plan, rect: Rect, legend: bool, what: str):
     line, pad = theme.line_height(), s.gap_s
     across = plan.kind == "bar"                      # 値が横に伸びるグラフ
     outside = plan.labels and plan.kind in ("bar", "column", "line")   # 数字が棒の外に付く
-    tops = _tops(plan)
+    ends = tops(plan)
     names = [text for _category, _series, text in plan.callouts]
     wide = [theme.width(text) for text in names]
     small = theme.type.caption                       # 名前の下の説明の大きさ
@@ -142,8 +165,8 @@ def place_pointed(page: Page, plan: Plan, rect: Rect, legend: bool, what: str):
     # 2. 枠の中の描く範囲 (= 軸の字と名前と凡例の場所を除く。横の軸の名前は下に、縦の軸の名前は左に 1 行)
     below = (line + s.gap_s if legend else 0) + (line + s.gap_s if plan.titles[0] else 0)
     beside = line + s.gap_s if plan.titles[1] else 0
-    low, high = min(0.0, *(value for column in tops for _top, value in column)), \
-        max(0.0, *(reach for column in tops for _top, reach in column))
+    low, high = min(0.0, *(value for column in ends for _top, value in column)), \
+        max(0.0, *(reach for column in ends for _top, reach in column))
     longest = max([theme.width(name) for name in plan.categories]
                   + [theme.width(note, small) for note in plan.notes], default=0)
     if across:
@@ -152,7 +175,7 @@ def place_pointed(page: Page, plan: Plan, rect: Rect, legend: bool, what: str):
         right = frame.right - pad
     else:
         left = frame.left + pad + beside              # 値の軸の字の幅は、目盛りが決まってから足す
-        top, bottom = frame.top + max(pad, line // 2), frame.bottom - (line + s.gap_s) - below
+        top, bottom = upright(page, frame, below)
         right = frame.right - pad
     if right - left <= 0 or bottom - top <= 0:
         raise PageFullError(f"{what}: the chart has no room left for its plot beside its callouts and its "
@@ -167,11 +190,7 @@ def place_pointed(page: Page, plan: Plan, rect: Rect, legend: bool, what: str):
     if share >= 0.5:
         raise PageFullError(f"{what}: the numbers on the bars would take half the plot — more room, or "
                             "`labels = false`")
-    span = (high - low) or 1.0
-    high = high + span * share / (1 - share * (2 if low < 0 else 1)) if high > 0 else high
-    low = low - span * share / (1 - 2 * share) if low < 0 else low
-    step = nice_step(high - low)
-    high, low = math.ceil(round(high / step, 9)) * step, math.floor(round(low / step, 9)) * step
+    low, high, step = value_ends(low, high, share)
     if not across and not plan.labels:
         ticks = [low + step * index for index in range(round((high - low) / step) + 1)]
         left += max(theme.width(f"{tick:,g}") for tick in ticks) + s.gap_s
@@ -195,7 +214,7 @@ def place_pointed(page: Page, plan: Plan, rect: Rect, legend: bool, what: str):
 
     placed = []
     for (category, series, text), width in zip(plan.callouts, wide):
-        tip = tops[category][series][0]
+        tip = ends[category][series][0]
         if across:
             x = inner.left + toward(tip, inner.width)
             y = inner.top + along(category, series, inner.height)

@@ -123,8 +123,8 @@ new = "                          if False)"
 [[mutant]]
 name = "a table laid into a cell reads its marks as words"
 file = "src/pptx_agent_maker/layout/types/cells/table.py"
-old = "rows = read_table(cell[\"table\"], f\"{what}: table\", spec.asset)"
-new = "rows = [[str(value) for value in row] for row in cell[\"table\"]]"
+old = "rows = read_table(written, f\"{what}: table\", spec.asset)"
+new = "rows = [[str(value) for value in row] for row in written]"
 
 [[mutant]]
 name = "a mark is written in the project's own face"

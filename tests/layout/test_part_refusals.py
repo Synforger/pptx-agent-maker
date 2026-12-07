@@ -45,8 +45,9 @@ class ARefusalSaysWhereThePartCanStand(unittest.TestCase):
         self.refused({"flow": {"stages": [{"name": "S", "nodes": [node]}, {"name": "T", "nodes": [["B", "b"]]}]}},
                      "does not take figure", "cell beside it", "`panel`")
 
-    def test_a_chart_in_a_table_cell_points_to_a_grid_of_text_and_bare_charts(self):
-        self.refused({"table": [["h", "v"], ["a", {"chart": CHART}]]}, "a cell is its words", "`grid`", "`bare`")
+    def test_a_chart_in_a_table_cell_points_to_a_bare_chart(self):
+        self.refused({"table": [["h", "v"], ["a", {"chart": CHART}]], "table_columns": [1, 1]},
+                     "a chart in a table cell is a `bare` one", "`bare = true`")
 
     def test_a_picture_in_a_chart_points_to_the_cell_beside_it_and_to_a_panel(self):
         self.refused({"chart": {**CHART, "figure": "dot.png"}}, "does not take figure", "cells beside it", "`panel`")

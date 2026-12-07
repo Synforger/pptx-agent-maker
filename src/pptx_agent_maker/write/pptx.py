@@ -519,6 +519,11 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
         _zero_end(chart, element)
     if element.pinned:
         _pin(chart, element)
+    if element.aligned:
+        # 表の列に揃えたグラフ: 項目の名前は表が持つので出さない。項目は区間の真ん中に置く (= 描く範囲を項目の数で
+        # 等分した区間の中心が、表の値の列の中心。折れ線の既定は区間の境に点を置く)
+        chart.category_axis.tick_label_position = XL_TICK_LABEL_POSITION.NONE
+        _between(primary(chart)._element)
     _words(holder, element, theme)
 
     for drawn in (drawn for plot in chart.plots for drawn in plot.series):
@@ -841,6 +846,21 @@ def _pin(chart, element: Chart) -> None:
         chart.plots[0]._element.find(qn("c:gapWidth")).set("val", str(pinned.gap))
 
 
+def _between(axis) -> None:
+    """Write `c:crossBetween val="between"` on a value axis (= the categories stand in the middle of their stretch).
+
+    ⚠ **縦棒の値の軸には、python-pptx がこの要素を書かない。**並びは決まっている (= 交わる所 `c:crosses` の後、
+    目盛りの間 `c:majorUnit` の前)。並びを違えた file を PowerPoint は修復しようとする。
+    """
+    found = axis.find(qn("c:crossBetween"))
+    if found is None:
+        found = axis.makeelement(qn("c:crossBetween"), {})
+        after = next(axis.find(qn(tag)) for tag in ("c:crosses", "c:crossesAt", "c:crossAx")
+                     if axis.find(qn(tag)) is not None)
+        after.addnext(found)
+    found.set("val", "between")
+
+
 def _solid(format, colour: str, outline: str = "", theme: Theme | None = None) -> None:
     """Paint a series, a point or a marker one colour (= or not at all), with or without an edge."""
     if colour:
@@ -868,8 +888,9 @@ def _table(slide, element: Table, theme: Theme) -> None:
     _unstyle(table)
     for column, width in zip(table.columns, element.widths):
         column.width = Emu(width)
-    for row in table.rows:
-        row.height = Emu(theme.table_row_height())
+    # 部品を持つ表は行ごとの高さを書く (= 部品が字より高い行)。ほかの表は 1 段の高さで書き、字の折れは PowerPoint が伸ばす
+    for row, height in zip(table.rows, element.heights or [theme.table_row_height()] * rows):
+        row.height = Emu(height)
     plain = theme.table_look == "plain"
     # 本文の縞は、区切りの行を数えずに続ける (= 区切りが入っても、縞の並びは同じ)
     above = 0
@@ -884,7 +905,7 @@ def _table(slide, element: Table, theme: Theme) -> None:
             _pad(cell, theme)
             # 地の濃さを言ったセルは、差し色をその段まで薄めた地。字は、その地の上で読める方の色
             ground = (theme.palette.shade(element.shades[(r, c)]) if (r, c) in element.shades
-                      else _cell_colour(theme, heading, r - above))
+                      else theme.table_ground(heading, r - above))
             cell.fill.solid()
             cell.fill.fore_color.rgb = _colour(ground)
             if plain:
@@ -894,7 +915,8 @@ def _table(slide, element: Table, theme: Theme) -> None:
             # 字は地の上で読める方の色 (= 見出し行の地は案件の差し色。薄い差し色に白い字を決め打つと
             # 読めない見出しになった)
             ink = theme.palette.words_on(ground, theme.type.body, heading)
-            _cell_words(cell, theme, bold=heading, colour=element.highlight.get((r, c)) or ink, mark=mark)
+            _cell_words(cell, theme, bold=heading, colour=element.highlight.get((r, c)) or ink, mark=mark,
+                        centre=element.centre_values and c > 0)
 
 
 def _pad(cell, theme: Theme) -> None:
@@ -904,11 +926,11 @@ def _pad(cell, theme: Theme) -> None:
     cell.margin_right = Emu(theme.spacing.cell_pad_x)
 
 
-def _cell_words(cell, theme: Theme, *, bold: bool, colour: str, mark: bool = False) -> None:
+def _cell_words(cell, theme: Theme, *, bold: bool, colour: str, mark: bool = False, centre: bool = False) -> None:
     # ⚠ **セルの文の行は、全部同じに書く。**改行を含む文は行ごとに別の段落になる。最初の段落にだけ
     # 大きさ・色・書体を付けていた間は、改行の後の行が pptx の既定の大きさ (= 18pt) で出た
     for paragraph in cell.text_frame.paragraphs:
-        paragraph.alignment = PP_ALIGN.LEFT
+        paragraph.alignment = PP_ALIGN.CENTER if centre else PP_ALIGN.LEFT
         _leaded(paragraph, theme.type.body, theme)
         for run in paragraph.runs:
             run.font.size = Pt(theme.type.body)
@@ -970,18 +992,6 @@ def _every_script(run, face: str) -> None:
     symbol = properties.makeelement(qn("a:sym"), {"typeface": face})
     latin.addnext(east)
     east.addnext(symbol)
-
-
-def _cell_colour(theme: Theme, heading: bool, row: int) -> str:
-    """見出しは差し色、本文は 1 行おきに薄く敷く (= 横に目が滑らないように)。
-
-    `table_look = "plain"` の表は、見出しを灰の地に、本文は縞なしの紙の色にする (= 目を滑らせるのは罫線)。
-    """
-    if theme.table_look == "plain":
-        return theme.palette.wash if heading else theme.palette.paper
-    if heading:
-        return theme.palette.accent
-    return theme.palette.band if row % 2 == 0 else theme.palette.paper
 
 
 def _unstyle(table) -> None:

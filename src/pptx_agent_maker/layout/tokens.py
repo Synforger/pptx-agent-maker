@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, fields, replace
-from typing import ClassVar, Sequence
+from typing import ClassVar, Mapping, Sequence
 
 from .geometry import Rect, cm, pt
 
@@ -803,29 +803,54 @@ class Theme:
         """One row: the line box plus the cell padding. Nothing renders shorter."""
         return self.line_height() + 2 * self.spacing.cell_pad_y
 
-    def table_height(self, rows, widths: list[int] | None = None) -> int:
+    def table_height(self, rows, widths: list[int] | None = None,
+                     held: Mapping[tuple[int, int], int] | None = None) -> int:
         """What a table will actually occupy.
 
         行数だけを渡すと 1 行 1 段として数える。中身と列幅を渡すと**折り返しを
-        勘定する** ― 長いラベルの列は 2 段にも 3 段にもなる。
-
-        ⚠ **折り返しは描かれる幅で数える** (= `wraps`)。全角 1 字ぶんで数える `lines` では、1 行に収まる
-        全角の名前の列が 2 段と数えられ、入る表が「入らない」で止まった。見出しの行と区切りの行は太字で数える。
+        勘定する** ― 長いラベルの列は 2 段にも 3 段にもなる。行ごとの数え方は `table_row_heights`。
         """
         if isinstance(rows, int):
             return rows * self.table_row_height()
         if widths is None:
             return len(rows) * self.table_row_height()
-        total = 0
+        return sum(self.table_row_heights(rows, widths, held))
+
+    def table_row_heights(self, rows, widths: Sequence[int],
+                          held: Mapping[tuple[int, int], int] | None = None) -> list[int]:
+        """How tall each row of a table is at these column widths: its words as they wrap, or the part a cell holds.
+
+        `held` は部品を持つセル (= (行, 列) は 0 から) と、その部品の高さ (= セルの上下の余白を除く)。行の高さは、
+        その行の字の段数と、部品の高さの大きい方に、上下の余白を足した物。
+
+        ⚠ **折り返しは描かれる幅で数える** (= `wraps`)。全角 1 字ぶんで数える `lines` では、1 行に収まる
+        全角の名前の列が 2 段と数えられ、入る表が「入らない」で止まった。見出しの行と区切りの行は太字で数える。
+        """
+        held = held or {}
+        heights = []
         for index, row in enumerate(rows):
-            tallest = 1
+            tallest = self.line_height()
             bold = index == 0 or divides(row)
             # 区切りの行は全部の列をまたぐ (= 1 列の幅で折ると、長い区切りが何段にも数えられる)
-            for cell, width in zip(row, [sum(widths)] if divides(row) else widths):
+            for column, (cell, width) in enumerate(zip(row, [sum(widths)] if divides(row) else widths)):
                 usable = width - 2 * self.spacing.cell_pad_x
-                tallest = max(tallest, self.wraps(str(cell), max(usable, 1), bold=bold))
-            total += tallest * self.line_height() + 2 * self.spacing.cell_pad_y
-        return total
+                words = self.wraps(str(cell), max(usable, 1), bold=bold) * self.line_height()
+                tallest = max(tallest, held.get((index, column), words))
+            heights.append(tallest + 2 * self.spacing.cell_pad_y)
+        return heights
+
+    def table_ground(self, heading: bool, row: int) -> str:
+        """The ground of a table's row: the heading's, or the body's stripe (= `row` from 0 at the top, bands not counted).
+
+        見出しは差し色、本文は 1 行おきに薄く敷く (= 横に目が滑らないように)。`table_look = "plain"` の表は、
+        見出しを灰の地に、本文は縞なしの紙の色にする (= 目を滑らせるのは罫線)。書き出しと、セルの部品の字の色
+        (= その地の上で読める色) が同じ物を読む。区切りの行と地の濃さを言ったセルは、自分の地を持つ。
+        """
+        if self.table_look == "plain":
+            return self.palette.wash if heading else self.palette.paper
+        if heading:
+            return self.palette.accent
+        return self.palette.band if row % 2 == 0 else self.palette.paper
 
     def column_widths(self, rows, total: int, shares: Sequence[float] | None = None) -> list[int]:
         """Share the width out by how much each column has to say, or by the shares the page wrote (= `table_columns`).
@@ -858,6 +883,19 @@ class Theme:
             widths = [floor + round(room * w / scale) for w in want]
         widths[-1] = total - sum(widths[:-1])
         return widths
+
+    @staticmethod
+    def even_values(widths: Sequence[int]) -> list[int]:
+        """The same widths with the value columns (= all but the first, the heading column) shared alike.
+
+        表の列にグラフの棒を揃える時 (= `align_to`)、値の列の中心が等しい間隔で並ぶようにする。見出しの列はそのまま。
+        割り切れない分は最後の列が取る (= 幅の合計は変わらない)。
+        """
+        first, values = widths[0], len(widths) - 1
+        if values < 1:
+            return list(widths)
+        each = (sum(widths) - first) // values
+        return [first, *[each] * (values - 1), sum(widths) - first - each * (values - 1)]
 
     @staticmethod
     def shared_widths(shares: Sequence[float], total: int) -> list[int]:

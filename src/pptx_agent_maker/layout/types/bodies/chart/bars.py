@@ -231,7 +231,8 @@ def readable(page: Page, plan: Plan, rect: Rect, legend: bool, what: str) -> Non
     line, pad = theme.line_height(), s.gap_s
     below = (line + s.gap_s if legend else 0) + (line + s.gap_s if plan.titles[0] else 0)
     if plan.kind == "bar":
-        plot = rect.height - 2 * pad - below - (0 if plan.labels else line + s.gap_s)
+        # 値の軸の字の行は、軸を出すグラフだけが取る (= 数字を棒に付けたグラフと `bare` は出さない)
+        plot = rect.height - 2 * pad - below - (0 if plan.labels or plan.bare else line + s.gap_s)
         slot = plot / len(plan.categories)
         if slot < line:
             raise PageFullError(f"{what}: each of the {len(plan.categories)} bars has {max(slot, 0) / pt(1):.0f} pt, "

@@ -30,5 +30,5 @@ new = "        heading = None"
 [[mutant]]
 name = "a row is counted a full-width character to a letter again"
 file = "src/pptx_agent_maker/layout/tokens.py"
-old = "                tallest = max(tallest, self.wraps(str(cell), max(usable, 1), bold=bold))"
-new = "                tallest = max(tallest, self.lines(cell, max(usable, 1)))"
+old = "                words = self.wraps(str(cell), max(usable, 1), bold=bold) * self.line_height()"
+new = "                words = self.lines(cell, max(usable, 1)) * self.line_height()"

@@ -1,0 +1,107 @@
+# A cell of a table's body rows may hold a part (= F): the row is as tall as its part, the part is drawn over the cell
+# marked `cell-part`, its words read on the row's ground, and the checks read the cell the part stands on.
+
+tests = ["tests/layout/test_table_cell_parts.py", "tests/checks/test_table_cell_parts.py",
+         "tests/layout/test_part_refusals.py"]
+
+[[mutant]]
+name = "a row is as tall as its words alone, not the part its cell holds"
+file = "src/pptx_agent_maker/layout/tokens.py"
+old = "tallest = max(tallest, held.get((index, column), words))"
+new = "tallest = max(tallest, words)"
+
+[[mutant]]
+name = "the rows are written one line tall, whatever the page laid"
+file = "src/pptx_agent_maker/write/pptx.py"
+old = "element.heights or [theme.table_row_height()] * rows"
+new = "[theme.table_row_height()] * rows"
+
+[[mutant]]
+name = "a cell that holds a part is refused as blank"
+file = "src/pptx_agent_maker/layout/parts/page.py"
+old = 'if str(cell).strip() == "" and not isinstance(cell, Held):'
+new = 'if str(cell).strip() == "":'
+
+[[mutant]]
+name = "a part over a cell is not marked as one"
+file = "src/pptx_agent_maker/layout/types/cells/table.py"
+old = "with tagged(page, CELL_PART):"
+new = 'with tagged(page, "layer"):'
+
+[[mutant]]
+name = "a part fills its cell to the edges, over the padding"
+file = "src/pptx_agent_maker/layout/types/cells/table.py"
+old = "inner = laid.cell(r, c).inset(x=s.cell_pad_x, y=s.cell_pad_y)"
+new = "inner = laid.cell(r, c)"
+
+[[mutant]]
+name = "a part in the heading row is left to the words of a cell"
+file = "src/pptx_agent_maker/layout/types/cells/table.py"
+old = "            if r == 0:"
+new = "            if False:"
+
+[[mutant]]
+name = "a table whose cells hold parts measures its columns by the words"
+file = "src/pptx_agent_maker/layout/types/cells/table.py"
+old = "if held and shares is None:"
+new = "if False:"
+
+[[mutant]]
+name = "a chart that is not bare stands in a cell"
+file = "src/pptx_agent_maker/layout/types/cells/table.py"
+old = 'if not isinstance(written, dict) or written.get("bare") is not True:'
+new = "if not isinstance(written, dict):"
+
+[[mutant]]
+name = "a bare bar chart takes two lines, whatever its categories"
+file = "src/pptx_agent_maker/layout/types/cells/table.py"
+old = 'lines = len(plan.categories) if plan.kind == "bar" else COLUMN_LINES'
+new = "lines = COLUMN_LINES"
+
+[[mutant]]
+name = "a part's words keep their colour on a deep row"
+file = "src/pptx_agent_maker/layout/types/cells/table.py"
+old = "if contrast(element.colour, ground) < reading_floor(element.size, bold):"
+new = "if False:"
+
+[[mutant]]
+name = "the words inside a card are read on the row, not the card"
+file = "src/pptx_agent_maker/layout/types/cells/table.py"
+old = "_on_own_ground(element.rect, drawn[:index])"
+new = "False"
+
+[[mutant]]
+name = "a cell of words alone is read as the text part"
+file = "src/pptx_agent_maker/layout/types/cells/table.py"
+old = "any(name in value for name in PARTS if name != WORDS)"
+new = "any(name in value for name in PARTS)"
+
+[[mutant]]
+name = "a bare bar chart keeps a row for the value axis it does not draw"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
+old = "(0 if plan.labels or plan.bare else line + s.gap_s)"
+new = "(0 if plan.labels else line + s.gap_s)"
+
+[[mutant]]
+name = "a cell of text alone is not told where text goes"
+file = "src/pptx_agent_maker/layout/types/core/read.py"
+old = 'if set(value) == {"text"}:'
+new = "if False:"
+
+[[mutant]]
+name = "a cell a part stands in is counted as blank"
+file = "src/pptx_agent_maker/checks/rules/empty_cells.py"
+old = "if not cell.words.strip() and not any(cell.covers(part) for part in parts):"
+new = "if not cell.words.strip():"
+
+[[mutant]]
+name = "words over a table are read on the page's background"
+file = "src/pptx_agent_maker/checks/rules/contrast.py"
+old = "fill = _cell_fill(under, middle_x, middle_y, palette)"
+new = "fill = None"
+
+[[mutant]]
+name = "the rows of a table frame are read one height for all"
+file = "src/pptx_agent_maker/checks/_internal/table_cells.py"
+old = "        top += height"
+new = "        top += 0"
