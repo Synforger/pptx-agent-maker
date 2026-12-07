@@ -199,8 +199,8 @@ new = "    if False:\n        return False\n    part = held(cell)"
 [[mutant]]
 name = "a cell of rows holding a card is not counted as growing"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = """    return part.traits.fills_cell or any(_grows(page, inner)
-                                         for rows in part.inner_rows(cell) for row in rows for inner in row["cells"])"""
+old = """    return part.traits.fills_cell or (not part.traits.keeps_height and any(
+        _grows(page, inner) for rows in part.inner_rows(cell) for row in rows for inner in row["cells"]))"""
 new = "    return part.traits.fills_cell"
 
 [[mutant]]

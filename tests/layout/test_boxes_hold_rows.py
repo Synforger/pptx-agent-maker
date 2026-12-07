@@ -164,10 +164,6 @@ class TheOtherBoxesHoldWordsOnly(unittest.TestCase):
         self.refused({"type": "compose", "title": "t", "rows": [row({"roadmap": {"stages": [
             {"name": "S", "nodes": [node]}, {"name": "T"}]}}), PICTURE]})
 
-    def test_a_box_of_a_ring(self):
-        boxes_of_ring = [{"heading": "A", "rows": [row({"text": "x"})]}, ["B", ""], ["C", ""]]
-        self.refused({"type": "compose", "title": "t", "rows": [row({"ring": boxes_of_ring})]})
-
 
 class ANodeOfAFlowHoldsRows(unittest.TestCase):
     def test_a_picture_in_a_node_is_as_tall_as_its_width_makes_it_and_is_the_figure_of_the_page(self):

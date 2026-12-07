@@ -945,7 +945,8 @@ class Page:
         t, p = self.theme.type, self.theme.palette
         self.elements.append(Text("stage", rect, name, t.stage, p.ink, bold=True, align="center"))
 
-    def bar(self, rect: Rect, text: str, style: Style = Style(), *, size: float | None = None) -> None:
+    def bar(self, rect: Rect, text: str, style: Style = Style(), *, size: float | None = None,
+            words: int | None = None) -> None:
         """Something that takes a stretch of time, with its name on it.
 
         `style.tone` は地の色の役 (= `TONES`。箱と同じ語彙)。薄い地の棒は、地を濃くした色の枠を持つ ―
@@ -957,13 +958,18 @@ class Page:
 
         ⚠ **文字は棒の中に持たせる** (= 別の枠にしない)。人が PowerPoint で棒を動かすとき、
         文字が置き去りにならない。アイコンは名前の前に、字の高さで置く。
+
+        `words` を書けば、名前を棒の上の余白 (= `bar_pad_y`) の下から、その高さの帯の中に置く (= 名前の下に段を
+        持つ棒。カードの `boxes(..., words=)` と同じ言い方)。アイコンはその帯の縦の真ん中。書かなければ縦の真ん中。
         """
         size = self.theme.type.body if size is None else size
         look = self.outlined_look(style, size)[0] if self.theme.bar_look == "outlined" else self.look(style, size)
         # アイコンの幅は置く前に決まる (= 字の高さ)。先に測って、棒は 1 度で書く
         self.elements.append(Bar("bar", rect, text, size, look.ink, fill=look.fill, outline=look.outline,
-                                 dashed=look.dashed, heavy=look.heavy, lead=self._lead(style.icon, size)))
-        self._lead_icon(rect, rect.left + self.theme.spacing.bar_pad_x, style.icon, size)
+                                 dashed=look.dashed, heavy=look.heavy, lead=self._lead(style.icon, size),
+                                 words=words))
+        band = rect if words is None else Rect(rect.left, rect.top + self.theme.spacing.bar_pad_y, rect.width, words)
+        self._lead_icon(band, rect.left + self.theme.spacing.bar_pad_x, style.icon, size)
 
     def chevron(self, rect: Rect, text: str, style: Style, *, shape: str, size: float) -> None:
         """One stage of a road to a goal: an arrowhead with its name inside it.

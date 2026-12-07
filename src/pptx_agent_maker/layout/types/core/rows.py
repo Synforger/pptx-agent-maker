@@ -716,13 +716,14 @@ def _blank(spec: Spec, cell: dict, what: str) -> bool:
 def _grows(page: Page, cell: dict) -> bool:
     """Whether a cell holds boxes that take the height their row has (= a part that fills its cell, or rows with one inside).
 
-    頁の高さを使う資料 (= `box_height = "page"`) でだけ、カードと入れ物は字の分の高さで止まらない。
+    頁の高さを使う資料 (= `box_height = "page"`) でだけ、カードと入れ物は字の分の高さで止まらない。自分の高さで立つ
+    部品 (= `keeps_height`。木) の中は歩かない: 中にカードが在っても、部品は段の高さを使わないので、伸びた分が空く。
     """
     if page.theme.box_height != "page":
         return False
     part = held(cell)
-    return part.traits.fills_cell or any(_grows(page, inner)
-                                         for rows in part.inner_rows(cell) for row in rows for inner in row["cells"])
+    return part.traits.fills_cell or (not part.traits.keeps_height and any(
+        _grows(page, inner) for rows in part.inner_rows(cell) for row in rows for inner in row["cells"]))
 
 
 def _with_words(page: Page, box: Box, width: int, held: int) -> int:
@@ -786,8 +787,8 @@ def _fitted_share(page: Page, spec: Spec, row: dict, measured: list, what: str) 
             if natural is None:
                 raise PageTypeError(
                     f"{where}: the height of this {cell_part(cell, where).name} cannot be told from its width, and a box "
-                    "that is as tall as what it holds (= a node of a flow) has no rest to give it — put it in a `card` of a compose "
-                    "cell, or in a `panel`")
+                    "that is as tall as what it holds (= a node of a flow, a box of a ring or a tree) has no rest to "
+                    "give it — put it in a `card` of a compose cell, or in a `panel`")
         heights.append(natural)
     return max(heights)
 

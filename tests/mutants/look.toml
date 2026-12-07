@@ -71,8 +71,8 @@ new = "outline = p.ink"
 [[mutant]]
 name = "the words of a bar do not start after its icon"
 file = "src/pptx_agent_maker/layout/parts/page.py"
-old = "dashed=look.dashed, heavy=look.heavy, lead=self._lead(style.icon, size)))"
-new = "dashed=look.dashed, heavy=look.heavy))"
+old = "dashed=look.dashed, heavy=look.heavy, lead=self._lead(style.icon, size),"
+new = "dashed=look.dashed, heavy=look.heavy,"
 
 [[mutant]]
 name = "the words of an arrowhead do not start after its icon"

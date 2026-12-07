@@ -1,0 +1,111 @@
+# Boxes of a ring and a tree, and a bar of a timeline, that hold cells under their words; and flows whose pictures
+# are brought down row by row. A ring's boxes stand as tall as the tallest, a tree's box holds words and a table, a
+# bar holds a row of icons under its name, and a flow that lines up its rows or runs down shrinks only its pictures.
+
+specimen = "specimen.pptx"
+out = "arranged-boxes.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "A ring whose first box shows what the plan looks like"
+condition = "The picture in the first box is the figure of this page"
+conclusion = "Every box of the ring stands as tall as the one that holds the picture"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+weight = 2
+ring = [
+  { heading = "Plan", body = "what the week is for", rows = [ { cells = [ { figure = "wide.png" } ] } ] },
+  ["Do", "the work, in the order planned"],
+  ["Check", "what came out of it"],
+  ["Act", "on what the check found"],
+]
+[[pages.rows.cells]]
+card = { heading = "Why a ring", body = "The fourth step feeds the next plan, so the steps never end." }
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "A tree whose boxes carry their own words and a small table"
+condition = "The table under the second branch is the numbers it is judged by"
+conclusion = "Each branch says what it covers under its heading"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+[pages.rows.cells.tree]
+heading = "Sales"
+rows = [ { cells = [ { text = "Everything that reaches a buyer, from the first call to the invoice." } ] } ]
+
+[[pages.rows.cells.tree.children]]
+heading = "New buyers"
+rows = [ { cells = [ { text = "Calls, visits and trials for buyers who have not bought yet." } ] } ]
+
+[[pages.rows.cells.tree.children]]
+heading = "Buyers we keep"
+rows = [ { cells = [ { table = [["Measure", "Goal"], ["Renewals", "90%"], ["Upsell", "15%"]] } ] } ]
+
+[[pages.rows]]
+weight = 1
+[[pages.rows.cells]]
+figure = "wide.png"
+
+[[pages]]
+kind = "declare"
+type = "timeline"
+title = "A timeline whose review bar shows who takes part"
+periods = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+
+[[pages.lanes]]
+name = "Plan"
+bars = [
+  { from = 0, to = 2, text = "draft" },
+  { from = 2, to = 4, text = "review with three teams", rows = [ { cells = [ { figure = "circle.png" }, { figure = "square.png" }, { figure = "ring.png" }, { figure = "circle.png" } ] } ] },
+  { from = 4, to = 6, text = "sign off" },
+]
+
+[[pages.lanes]]
+name = "Build"
+bars = [
+  { from = 1, to = 5, text = "build what the plan says" },
+]
+
+[[pages]]
+kind = "declare"
+type = "flow"
+title = "A flow whose rows line up, its pictures brought down to fit the page"
+conclusion = "The rows give up height by what their pictures can give"
+align_rows = true
+
+[[pages.stages]]
+name = "Arrive"
+nodes = [
+  { heading = "The part", body = "as it comes in", rows = [ { cells = [ { figure = "square.png" } ] } ] },
+  { heading = "The papers", body = "that come with it", rows = [ { cells = [ { figure = "wide.png" } ] } ] },
+]
+
+[[pages.stages]]
+name = "Check"
+nodes = [["Measure", "the three sizes that matter"], ["Read", "what the papers promise"]]
+
+[[pages.stages]]
+name = "Ship"
+nodes = [["Pack", "in the order the list says"], ["File", "with the part's number"]]
+
+[[pages]]
+kind = "declare"
+type = "flow"
+title = "A flow that runs down, its pictures brought down to fit the page"
+conclusion = "Each stage gives up height by what its pictures can give"
+direction = "down"
+
+[[pages.stages]]
+name = "Arrive"
+nodes = [
+  { heading = "The part", body = "as it comes in", rows = [ { cells = [ { figure = "wide.png" } ] } ] },
+]
+
+[[pages.stages]]
+name = "Check"
+nodes = [["Measure", "the three sizes that matter"], ["Sort", "keep, fix, or send back"]]
+settled = "one list a day"

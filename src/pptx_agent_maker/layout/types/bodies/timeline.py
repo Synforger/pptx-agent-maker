@@ -7,11 +7,16 @@
 * **置く** (`_place`) ― 上から帯を取り、その中を割る。棒を全部置いた後に、棒どうしの矢印 (`links`) を引く
 
 横の位置を決めるのは `_Plot` 1 つ (= 期間の番号から横の位置、名前を隣に出せる側、レーンの高さ)。
+
+棒は名前の下に **1 行のマスの並び** (= `rows = [ { cells = [ { figure = … }, … ] } ]`) を持てる。置けるのは絵と
+アイコン (= `figure`) だけ (= 線表は頁に入るまで字を小さくして選び直すので、字の部品は大きさが揃わない)。中の段は
+幅から決まる高さ (= `fitting`) で数え、名前の段数と同じに棒の高さへ入れる (= その行だけ高くなる)。名前は中の段の
+上に置き、隣へ出さない。
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from numbers import Real
 
 from ...geometry import Rect
@@ -20,14 +25,19 @@ from ...parts.look import Style, TONES
 from ...parts.page import Page, PageFullError
 from ..core.read import LOOK_KEYS, Spec, only_keys, read_style, read_tone
 from ..core.registry import PageTypeError, register
+from ..core.rows import cell_part, rows_height, stack
 from . import arrange
+from .flow import no_legend
 
 
 #: 余った高さを棒へ配る上限 (= 棒 1 段の高さに対する比)。頁の下に空きを残さないために配るが、
 #: 配り切ると 3 本しか無い線表が頁いっぱいの帯になる (= カードに頁の高さを配らないのと同じ理由)
 ROOMY = 1.5
 #: 棒に知らないキーを書いた時に、棒が言葉と絵のアイコンしか持たないことと、グラフや表を置ける所を言う文
-BAR_HINT = " A bar holds words and an icon: a chart or a table goes in a cell beside the timeline in a `compose` page."
+BAR_HINT = (" A bar holds words, an icon, and a row of pictures under its words: a chart or a table goes in a cell "
+            "beside the timeline in a `compose` page.")
+#: 棒の中の段に置ける部品 (= 絵とアイコン。字の部品は、線表が選び直す字の大きさと揃わない)
+BAR_PARTS = ("figure",)
 
 
 def _written_lines(text: str) -> int:
@@ -53,6 +63,11 @@ class _Piece:
     style: Style = Style(tone="")
     #: 棒の `id` (= `links` が棒を指す名前。無ければ空)
     ident: str = ""
+    #: 名前の下の 1 行のマス (= 無ければ空) と、名前の行の高さ (= 中の段を持つ棒だけ。上の余白の下から)
+    rows: list = field(default_factory=list)
+    words: int = 0
+    #: 止める文の前置き (= 中の段の場所もここから言う)
+    what: str = ""
 
     def room(self, gap: int) -> tuple[int, int]:
         """What it keeps clear of its neighbours: itself, and its name when that sits beside it."""
@@ -79,6 +94,8 @@ class _Written:
     style: Style
     #: `links` が棒を指す名前 (= 無ければ空)
     ident: str = ""
+    #: 名前の下の 1 行のマス (= 無ければ空)
+    rows: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -181,6 +198,37 @@ def _reach(bar: dict, left: int, what: str) -> int:
             f"timeline: {what} spans {value} lanes, but only {left} "
             f"{'is' if left == 1 else 'are'} left from its own lane down")
     return value
+
+
+def _bar_rows(spec: Spec, bar: dict, reach: int, what: str) -> tuple:
+    """The one row of cells a bar holds under its name, checked (= () for none): pictures and icons only."""
+    if "rows" not in bar:
+        return ()
+    where = f"timeline: {what}"
+    if reach > 1:
+        raise PageTypeError(f"{where} spans lanes and holds `rows` — a spanning bar holds its name alone; put the "
+                            "pictures on a bar of one lane")
+    rows = bar["rows"]
+    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+        raise PageTypeError(f"{where}: `rows` of a bar is one row of cells under its name, as in "
+                            "rows = [ { cells = [ { figure = \"icon.png\" }, { figure = \"photo.png\" } ] } ]")
+    no_legend(spec, rows, where, "bar")
+    cells = rows[0].get("cells")
+    for index, cell in enumerate(cells if isinstance(cells, list) else [], start=1):
+        here = f"{where}: row 1, cell {index}"
+        if not isinstance(cell, dict):
+            raise PageTypeError(f"{here} is {{ figure = \"…\" }}, not {cell!r}")
+        part = cell_part(cell, here)
+        if part.name not in BAR_PARTS:
+            raise PageTypeError(
+                f"{here} holds {part.name}, and a bar holds pictures and icons under its name — a timeline picks "
+                "the size of its words to fit the page, so words in a bar would not match it; put the "
+                f"{part.name} in a cell beside the timeline in a `compose` page")
+        for key, says in (("caption", "the bar's name says what it shows"),
+                          ("id", "`links` point at the bar, by the bar's own `id`")):
+            if key in cell:
+                raise PageTypeError(f"{here}: a picture in a bar takes no `{key}` — {says}")
+    return tuple(rows)
 
 
 def _rows(pieces: list[_Piece], gap: int) -> int:
@@ -333,12 +381,13 @@ def _read(spec: Spec) -> _Plan:
         bars, marks = [], []
         for number, bar in enumerate(lane.get("bars") or [], start=1):
             what = f"lane {index}, bar {number}"
-            only_keys(bar, {"from", "to", "text", "spans", "id", *LOOK_KEYS}, f"timeline: {what}", BAR_HINT)
+            only_keys(bar, {"from", "to", "text", "spans", "id", "rows", *LOOK_KEYS}, f"timeline: {what}", BAR_HINT)
             start, end = _stretch(bar, count, what)
             reach = _reach(bar, len(lanes) - index + 1, what)
             # 地を書かなかった棒は空のまま持つ (= レーンの色。置くときに決まる)
             bars.append(_Written(what, start, end, str(bar.get("text", "")), reach,
-                                 read_style(spec, bar, f"timeline: {what}", ""), _ident(bar, what)))
+                                 read_style(spec, bar, f"timeline: {what}", ""), _ident(bar, what),
+                                 _bar_rows(spec, bar, reach, what)))
             if reach > 1:
                 for under in range(index - 1, index - 1 + reach):
                     covered[under].append((start, end, what))
@@ -388,7 +437,7 @@ def _read(spec: Spec) -> _Plan:
                  spec.get("links"))
 
 
-def _measure(plot: _Plot, plan: _Plan, size: float) -> _Layout:
+def _measure(page: Page, spec: Spec, plot: _Plot, plan: _Plan, size: float) -> _Layout:
     """Everything measured at one type size, or PageFullError when the page cannot hold it."""
     theme, s, count = plot.theme, plot.theme.spacing, plot.count
     line = theme.line_height(size)
@@ -435,6 +484,9 @@ def _measure(plot: _Plot, plan: _Plan, size: float) -> _Layout:
             wide, inner = theme.width(text, size), right - left - 2 * s.bar_pad_x - lead
             # 書かれた改行の数 (= 折り返す前の行の数。`width` は最長の行の幅なので、改行は幅に出ない)
             breaks = _written_lines(text)
+            if written.rows:
+                pieces.append(_held(page, spec, written, left, right, line, inner, size))
+                continue
             if reach > 1:
                 # 名前はいつも棒の中 (= 隣へ出すと、覆うレーン全部でその場所を空けることになる)。
                 # 棒が高いので、折れる行は中に収まる
@@ -490,6 +542,35 @@ def _measure(plot: _Plot, plan: _Plan, size: float) -> _Layout:
             f"this timeline needs {wanted} EMU of height at {size:g}pt and the body has "
             f"{plot.area.height} — fewer lanes, shorter names, or two pages; it will not shrink")
     return _Layout(size, cell, period_tall, span_height, stones, stone_rows, packed, across, wanted)
+
+
+def _held(page: Page, spec: Spec, written: _Written, left: int, right: int, line: int, inner: int,
+          size: float) -> _Piece:
+    """A bar that holds a row of cells: its name on top, in the bar (= never beside it), and the row under it.
+
+    高さは名前の段数と中の段 (= 幅から決まる高さ) の合計で、名前の段数と同じに棒の高さへ入る。
+    """
+    s, theme, text = page.theme.spacing, page.theme, written.text
+    if not text.strip():
+        words = 0
+    else:
+        lines = _written_lines(text) if theme.width(text, size) <= inner else theme.wraps(text, max(inner, 1), size)
+        words = lines * line
+    where = f"timeline: {written.what}"
+    held = rows_height(page, spec, list(written.rows), max(right - left - 2 * s.bar_pad_x, 1), where, fitting=True)
+    return _Piece(left, right, text, "in", words + (s.gap_s if words else 0) + held + 2 * s.bar_pad_y,
+                  theme.width(text, size), style=written.style, ident=written.ident, rows=list(written.rows),
+                  words=words, what=where)
+
+
+def _place_held(page: Page, spec: Spec, piece: _Piece, shape: Rect, style: Style, size: float) -> None:
+    """Draw a bar that holds a row of cells: the bar with its name at the top, and the row laid out under the name."""
+    s = page.theme.spacing
+    page.bar(shape, piece.text, style, size=size, words=piece.words)
+    inner = shape.inset(x=s.bar_pad_x, y=s.bar_pad_y)
+    under = piece.words + (s.gap_s if piece.words else 0)
+    stack(page, spec, piece.rows, Rect(inner.left, inner.top + under, inner.width, inner.height - under), piece.what,
+          [], fitting=True)
 
 
 def _place(page: Page, spec: Spec, plot: _Plot, plan: _Plan, layout: _Layout) -> None:
@@ -550,7 +631,10 @@ def _place(page: Page, spec: Spec, plot: _Plot, plan: _Plan, layout: _Layout) ->
                 page.diamond(shape)
             else:
                 shape = Rect(piece.left, top, piece.right - piece.left, tall)
-                page.bar(shape, piece.text if piece.side == "in" else "", piece.style_on(lane.tone), size=size)
+                if piece.rows:
+                    _place_held(page, spec, piece, shape, piece.style_on(lane.tone), size)
+                else:
+                    page.bar(shape, piece.text if piece.side == "in" else "", piece.style_on(lane.tone), size=size)
                 if piece.ident:
                     named[piece.ident] = shape
             solid.append(shape)
@@ -621,7 +705,7 @@ def _timeline(page: Page, spec: Spec, area: Rect) -> None:
     # 大きい文字から試し、頁に収まる最初の大きさで組む (= 余った高さは文字に配る)
     for size in page.theme.type.plan:
         try:
-            layout = _measure(plot, plan, size)
+            layout = _measure(page, spec, plot, plan, size)
             break
         except PageFullError as full:
             refused = full
