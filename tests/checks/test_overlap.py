@@ -23,7 +23,7 @@ SLIDE = """<?xml version="1.0"?>
  xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
 <p:cSld><p:spTree>{shapes}</p:spTree></p:cSld></p:sld>"""
 
-BOX = """<p:sp><p:nvSpPr><p:cNvPr id="{id}" name="t{id}"/><p:cNvSpPr txBox="1"/>
+BOX = """<p:sp><p:nvSpPr><p:cNvPr id="{id}" name="{name}"/><p:cNvSpPr txBox="1"/>
 <p:nvPr>{placeholder}</p:nvPr></p:nvSpPr>
 <p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm>
 <a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>
@@ -31,9 +31,9 @@ BOX = """<p:sp><p:nvSpPr><p:cNvPr id="{id}" name="t{id}"/><p:cNvSpPr txBox="1"/>
 <a:r><a:rPr sz="{size}"/><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>"""
 
 
-def a_box(number, x, y, w, h, text, size=1200, align="l", placeholder=""):
+def a_box(number, x, y, w, h, text, size=1200, align="l", placeholder="", name=""):
     return BOX.format(id=number, x=x, y=y, w=w, h=h, text=text, size=size, align=align,
-                      placeholder=placeholder)
+                      placeholder=placeholder, name=name or f"t{number}")
 
 
 class _Page:
@@ -72,6 +72,25 @@ class TextOverText(unittest.TestCase):
         found = _Page([a_box(1, 0, 0, 9000000, 400000, "みぎよせ", align="r"),
                        a_box(2, 0, 100000, 1000000, 400000, "ひだり")]).findings()
         self.assertEqual(found, [], "右寄せの枠を左端から測っている")
+
+
+class TextLaidOverAPart(unittest.TestCase):
+    """組む側が部品の上に重ねた物 (= 名前の印 `layer`) と、その下の物の組は数えない。"""
+
+    def test_words_laid_over_the_words_under_them_are_not_a_finding(self) -> None:
+        found = _Page([a_box(1, 0, 0, 4000000, 400000, "したの文字"),
+                       a_box(2, 0, 100000, 4000000, 400000, "かさねた文字", name="pam:layer:2")]).findings()
+        self.assertEqual(found, [], f"重ねた物と下の物の組が上がった: {[f.why for f in found]}")
+
+    def test_two_parts_laid_over_one_another_are_still_found(self) -> None:
+        found = _Page([a_box(1, 0, 0, 4000000, 400000, "かさねた一つ目", name="pam:layer:1"),
+                       a_box(2, 0, 100000, 4000000, 400000, "かさねた二つ目", name="pam:layer:2")]).findings()
+        self.assertTrue(found, "重ねた物どうしの重なりが上がらない")
+
+    def test_a_name_with_another_tag_is_counted_as_before(self) -> None:
+        found = _Page([a_box(1, 0, 0, 4000000, 400000, "したの文字"),
+                       a_box(2, 0, 100000, 4000000, 400000, "セルの部品", name="pam:cell-part:2")]).findings()
+        self.assertTrue(found, "印 layer でない図形の重なりが上がらない")
 
 
 class TextOverTheLayout(unittest.TestCase):

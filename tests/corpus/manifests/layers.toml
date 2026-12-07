@@ -1,0 +1,64 @@
+# Parts laid over the part of a cell (`layers`): a card over the corner of a card, words over words, and a card over a
+# picture with an arrow to it. A layer stands where `at` puts it on the frame the part under it drew, as a share of
+# that frame ([across, down] from 0 to 1), and the overlap check does not count a layer with what is under it.
+
+specimen = "specimen.pptx"
+out = "layers.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "A note laid over the corner of the card it speaks of"
+condition = "The note stands inside the card, at a share of the card's width and height"
+conclusion = "A layer is as tall as its words, and the card under it keeps its own height"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+weight = 2
+card = { heading = "What the survey asked", body = "Three questions, put to every visitor at the exit:\nWhat did you come to see?\nWhat did you find on the way?\nWould you come back, and with whom?" }
+layers = [
+  { at = [0.6, 0.08], width = 0.36, card = { heading = "Note", body = "the third question was added in week two", tone = "accent" } },
+]
+[[pages.rows.cells]]
+figure = "square.png"
+caption = "The exit where the questions were put"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "A word of warning laid over the words it qualifies"
+condition = "The warning is words over words, and the check does not count the pair"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+text = "Visitors who came with children stayed forty minutes longer on average, and most of them named the hands-on room as the reason. Visitors who came alone stayed about as long as last year."
+role = "statement"
+layers = [
+  { at = [0.62, 0.55], width = 0.36, text = "Small sample: 41 families", role = "note" },
+]
+[[pages.rows]]
+weight = 1
+[[pages.rows.cells]]
+figure = "wide.png"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "A card laid over the picture it names, and an arrow to it from the card beside"
+conclusion = "An arrow ends on a layer that has an id, as on any cell"
+
+[[pages.rows]]
+weight = 1
+[[pages.rows.cells]]
+weight = 2
+figure = "wide.png"
+layers = [
+  { at = [0.04, 0.08], width = 0.3, id = "inlet", card = { heading = "Inlet", body = "where the water comes in" } },
+]
+[[pages.rows.cells]]
+id = "reading"
+card = { heading = "How to read it", body = "The water runs left to right; the inlet is on the far left." }
+
+[[pages.links]]
+from = "reading"
+to = "inlet"
