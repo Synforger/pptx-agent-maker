@@ -113,7 +113,7 @@
 <c:valAx>
 <c:axId val="-2113994440"/>
 <c:scaling/>
-<c:delete/>
+<c:delete val="0"/>
 <c:axPos val="b"/>
 <c:title>
 <c:tx>
@@ -138,7 +138,7 @@
 </c:title>
 <c:majorTickMark val="none"/>
 <c:minorTickMark val="none"/>
-<c:tickLblPos val="nextTo"/>
+<c:tickLblPos val="none"/>
 <c:spPr>
 <a:ln>
 <a:noFill/>

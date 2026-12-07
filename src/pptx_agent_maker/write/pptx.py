@@ -466,7 +466,8 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
     # 範囲を書いたグラフ (= `scale`) だけは、軸と、目盛りごとの薄い線を出す (= 読み手が範囲の中の位置を測る。下)
     across, up = ((_primary(chart), chart.category_axis) if element.plot == "bar"
                   else (chart.category_axis, _primary(chart)))
-    named = element.x_title if across is _primary(chart) else element.y_title
+    # ⚠ 軸の物は呼ぶたびに作り直されるので、物どうしでなく軸の XML の要素どうしで比べる
+    named = element.x_title if across._element is _primary(chart)._element else element.y_title
     _primary(chart).has_major_gridlines = False
     _primary(chart).visible = element.axis or bool(named)
     if named and not element.axis:
