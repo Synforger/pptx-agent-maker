@@ -186,6 +186,9 @@ LEAVER = textwrap.dedent("""
     lock, end = profile.with_name(profile.name + ".lock"), time.monotonic() + 2.0
     while not (lock.exists() and lock.stat().st_size) and time.monotonic() < end:
         time.sleep(0.05)
+    if sys.argv[5:] == ["stay"]:  # the starter lives on, as another process converting on the same cache would
+        print("started", flush=True)
+        time.sleep(3600)
     os._exit(0)
 """)
 
@@ -203,10 +206,38 @@ def _leave_a_conversion(script: Path, pids: Path, profile: Path, deadline: float
                    check=True, timeout=WAIT_SECONDS)
 
 
-def test_a_profile_a_conversion_left_running_is_not_lent_until_that_conversion_has_ended(
+def test_a_profile_another_running_process_converts_on_is_not_lent_until_that_conversion_has_ended(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A new pool waits out a conversion an earlier process left on the profile, before converting on it."""
+    """A conversion another live process runs on the profile is waited out, before converting on it."""
     script, pids = _fake_soffice(tmp_path, ignores_term=False)
+    profile = tmp_path / "profiles" / "profile-0"
+    profile.parent.mkdir()
+    starter = subprocess.Popen([sys.executable, "-c", LEAVER, str(script), str(pids), str(profile),
+                                str(FAKE_SLEEP_SECONDS * 2), "stay"], stdout=subprocess.PIPE, text=True)
+    try:
+        assert starter.stdout.readline().strip() == "started"
+        assert not _all_gone_now(pids)
+
+        seen: list[bool] = []
+        monkeypatch.setattr(render, "soffice_bin", lambda: _record_then_fail(seen, pids))
+        monkeypatch.setattr(render, "CLAIM_POLL_SECONDS", 0.1, raising=False)
+        stopper = threading.Timer(1.5, lambda: [os.kill(int(pid), signal.SIGTERM)
+                                                for pid in pids.read_text().split() if _alive(int(pid))])
+        stopper.start()
+        pool = render.ProfilePool(lambda: profile.parent, 1)
+        with pool.lease() as lent, pytest.raises(RenderError):
+            render.convert_to_pdfs([tmp_path / "deck.pptx"], tmp_path / "out", lent)
+        stopper.join()
+        assert seen == [True]
+    finally:
+        starter.kill()
+        starter.wait()
+
+
+def test_a_conversion_whose_starter_has_ended_is_stopped_at_once_by_the_next_one_on_its_profile(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A conversion left by a process that has ended is stopped with its child well before its deadline."""
+    script, pids = _fake_soffice(tmp_path, ignores_term=True)
     profile = tmp_path / "profiles" / "profile-0"
     profile.parent.mkdir()
     _leave_a_conversion(script, pids, profile, deadline=FAKE_SLEEP_SECONDS * 2)
@@ -215,13 +246,11 @@ def test_a_profile_a_conversion_left_running_is_not_lent_until_that_conversion_h
     seen: list[bool] = []
     monkeypatch.setattr(render, "soffice_bin", lambda: _record_then_fail(seen, pids))
     monkeypatch.setattr(render, "CLAIM_POLL_SECONDS", 0.1, raising=False)
-    stopper = threading.Timer(1.5, lambda: [os.kill(int(pid), signal.SIGTERM) for pid in pids.read_text().split()
-                                            if _alive(int(pid))])
-    stopper.start()
-    pool = render.ProfilePool(lambda: profile.parent, 1)
-    with pool.lease() as lent, pytest.raises(RenderError):
-        render.convert_to_pdfs([tmp_path / "deck.pptx"], tmp_path / "out", lent)
-    stopper.join()
+    monkeypatch.setattr(render, "STOP_GRACE_SECONDS", 0.5, raising=False)
+    start = time.monotonic()
+    with pytest.raises(RenderError):
+        render.convert_to_pdfs([tmp_path / "deck.pptx"], tmp_path / "out", profile)
+    assert time.monotonic() - start < FAKE_SLEEP_SECONDS / 2
     assert seen == [True]
 
 
