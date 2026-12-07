@@ -153,6 +153,20 @@ class AsWrittenOut(unittest.TestCase):
         self.assertNotIn("<c:valAx>", xml)
         self.assertNotIn("<c:catAx>", xml)
 
+    def test_the_words_on_a_slice_read_on_its_colour(self) -> None:
+        """円の大きな切れ目は中に地の上で読める色で、細い切れ目は外に本文の色で。ドーナツは輪の上に地の上で読める色で。"""
+        xml = written(a_chart("pie", highlight="Search", series=[{"name": "s", "values": [42, 27, 25, 6]}]))[1]
+        labels = re.findall(r"<c:dLbl>.*?</c:dLbl>", xml, re.S)
+        self.assertEqual(4, len(labels))
+        self.assertEqual(['ctr', 'ctr', 'ctr', 'outEnd'], [re.search(r'<c:dLblPos val="(\w+)"/>', one).group(1)
+                                                          for one in labels])
+        self.assertIn(f'<a:srgbClr val="{P.paper}"/>', labels[1], "white words on the accent")
+        self.assertIn(f'<a:srgbClr val="{P.paper}"/>', labels[0], "white words on the darkest grey")
+        self.assertIn(f'<a:srgbClr val="{DEFAULT.palette.ink}"/>', labels[3], "words outside in the ink")
+        donut = re.findall(r"<c:dLbl>.*?</c:dLbl>", written(a_chart("donut"))[1], re.S)
+        self.assertEqual(4, len(donut))
+        self.assertIn(f'<a:srgbClr val="{P.paper}"/>', donut[0])
+
     def test_each_slice_is_painted(self) -> None:
         xml = written(a_chart("pie", highlight="Search"))[1]
         points = re.findall(r"<c:dPt>.*?</c:dPt>", xml, re.S)

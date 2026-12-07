@@ -251,6 +251,24 @@ class Pinned:
 
 
 @dataclass(frozen=True)
+class Bands:
+    """The two value axes of a chart with a second one, held so that each amount is drawn in a band of its own.
+
+    左の軸の系列 (= 棒か最初の折れ線) は描く範囲の下の帯に、第 2 の軸の折れ線は上の帯に収まる (= 折れ線の数字が、
+    棒やその数字に重ならない)。どちらの軸も、端から端と目盛りの間を道具が決めて書く。
+    """
+
+    #: 左の値の軸の端から端と、目盛りの間
+    low: float
+    high: float
+    step: float
+    #: 右の第 2 の値の軸の端から端と、目盛りの間
+    second_low: float
+    second_high: float
+    second_step: float
+
+
+@dataclass(frozen=True)
 class Plane:
     """The plot of a chart of points held in one place, so where a point falls can be worked out beforehand.
 
@@ -302,6 +320,8 @@ class Chart(Element):
     plane: Plane | None = None
     #: 右の第 2 の値の軸の名前 (= 単位も含む。`y2` の系列を持つグラフだけが書く)
     y2_title: str = ""
+    #: 2 本の値の軸の範囲 (= 第 2 の軸を持つグラフだけ。無ければ描く側が決める)
+    bands: Bands | None = None
 
 
 @dataclass(frozen=True)

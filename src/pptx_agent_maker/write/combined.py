@@ -11,6 +11,8 @@ python-pptx は 1 つのグラフを 1 つの描き方でしか書けない (= �
   (= PowerPoint の「データの編集」で全部直せる)
 * 第 2 の軸は、元の項目の軸と値の軸の写し。項目の軸は隠し (= 項目の名前は元の軸が出す)、値の軸は右に立つ
   (= 項目の軸のいちばん端で交わる)
+* 2 本の値の軸の範囲 (= `banded`) と、左の値の軸の取り方 (= `primary`) もここが持つ。`pptx._chart` も左の軸は
+  `primary` で取る
 """
 
 from __future__ import annotations
@@ -23,10 +25,12 @@ from pptx.enum.chart import XL_CHART_TYPE
 from pptx.oxml import parse_xml
 from pptx.oxml.ns import qn
 
-from ..layout.parts.elements import Chart
+from ..layout.parts.elements import Bands, Chart
 
 #: 系列の描き方 → python-pptx に書かせる種類 (= 移す先の群の XML の元)
 GROUPS = {"column": XL_CHART_TYPE.COLUMN_CLUSTERED, "line": XL_CHART_TYPE.LINE_MARKERS}
+#: 負の目盛りの数字を出さない書式 (= 正; 負; 0 の 3 つの区切りのうち、負を空に)
+NO_NEGATIVE = "General;;0"
 #: 第 2 の項目の軸と値の軸の番号 (= 元の 2 本の番号と重ならない、ほかでは使わない数)
 SECOND_AXES = ("2094734552", "2094734553")
 
@@ -73,6 +77,29 @@ def combine(chart, element: Chart, data) -> ValueAxis | None:
     values.addnext(hidden)
     hidden.addnext(right)
     return ValueAxis(right)
+
+
+def primary(chart) -> ValueAxis:
+    """The value axis on the left (= the first `c:valAx`), whether or not the chart has a second one.
+
+    ⚠ python-pptx の `value_axis` は、値の軸が 2 本あると 2 本目を返す (= 0 から立てる設定や名前が、右の軸へ付く)。
+    """
+    return ValueAxis(chart._chartSpace.valAx_lst[0])
+
+
+def banded(chart, second, bands: Bands) -> None:
+    """Write the ranges the page worked out on both value axes (= each amount in its band; see `Bands`).
+
+    ⚠ **第 2 の軸の下端は、値が全部 0 以上でも 0 より下になりうる** (= 折れ線を上の帯へ上げるため)。値の無い負の
+    目盛りに数字を出すと、負の率が在るように読めるので、負の目盛りの数字は書式で消す。
+    """
+    left = primary(chart)
+    left.minimum_scale, left.maximum_scale, left.major_unit = bands.low, bands.high, bands.step
+    second.minimum_scale, second.maximum_scale = bands.second_low, bands.second_high
+    second.major_unit = bands.second_step
+    if bands.second_low < 0:
+        second.tick_labels.number_format = NO_NEGATIVE
+        second.tick_labels.number_format_is_linked = False
 
 
 def _group(kind: str, data, kept: list[int]):

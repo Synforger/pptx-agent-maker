@@ -244,6 +244,7 @@
 <c:valAx>
 <c:axId val="2140495176"/>
 <c:scaling>
+<c:max val="160.0"/>
 <c:min val="0.0"/>
 </c:scaling>
 <c:delete val="0"/>
@@ -279,6 +280,7 @@
 </c:spPr>
 <c:crossAx val="2118791784"/>
 <c:crosses val="autoZero"/>
+<c:majorUnit val="20.0"/>
 </c:valAx>
 <c:catAx>
 <c:axId val="2094734552"/>
@@ -299,7 +301,10 @@
 </c:catAx>
 <c:valAx>
 <c:axId val="2094734553"/>
-<c:scaling/>
+<c:scaling>
+<c:max val="14.0"/>
+<c:min val="-4.0"/>
+</c:scaling>
 <c:delete val="0"/>
 <c:axPos val="r"/>
 <c:title>
@@ -323,6 +328,7 @@
 <c:layout/>
 <c:overlay val="0"/>
 </c:title>
+<c:numFmt formatCode="General;;0" sourceLinked="0"/>
 <c:majorTickMark val="none"/>
 <c:minorTickMark val="none"/>
 <c:tickLblPos val="nextTo"/>
@@ -333,6 +339,7 @@
 </c:spPr>
 <c:crossAx val="2094734552"/>
 <c:crosses val="max"/>
+<c:majorUnit val="2.0"/>
 </c:valAx>
 </c:plotArea>
 <c:legend>

@@ -85,6 +85,146 @@
 </c:spPr>
 </c:dPt>
 <c:dLbls>
+<c:dLbl>
+<c:idx val="0"/>
+<c:numFmt formatCode="0%" sourceLinked="0"/>
+<c:spPr/>
+<c:txPr>
+<a:bodyPr/>
+<a:lstStyle/>
+<a:p>
+<a:pPr>
+<a:defRPr sz="1200">
+<a:solidFill>
+<a:srgbClr val="FFFFFF"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:defRPr>
+</a:pPr>
+</a:p>
+</c:txPr>
+<c:dLblPos val="ctr"/>
+<c:showLegendKey val="0"/>
+<c:showVal val="0"/>
+<c:showCatName val="1"/>
+<c:showSerName val="0"/>
+<c:showPercent val="1"/>
+<c:showBubbleSize val="0"/>
+<c:separator>
+</c:separator>
+</c:dLbl>
+<c:dLbl>
+<c:idx val="1"/>
+<c:numFmt formatCode="0%" sourceLinked="0"/>
+<c:spPr/>
+<c:txPr>
+<a:bodyPr/>
+<a:lstStyle/>
+<a:p>
+<a:pPr>
+<a:defRPr sz="1200">
+<a:solidFill>
+<a:srgbClr val="FFFFFF"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:defRPr>
+</a:pPr>
+</a:p>
+</c:txPr>
+<c:dLblPos val="ctr"/>
+<c:showLegendKey val="0"/>
+<c:showVal val="0"/>
+<c:showCatName val="1"/>
+<c:showSerName val="0"/>
+<c:showPercent val="1"/>
+<c:showBubbleSize val="0"/>
+<c:separator>
+</c:separator>
+</c:dLbl>
+<c:dLbl>
+<c:idx val="2"/>
+<c:numFmt formatCode="0%" sourceLinked="0"/>
+<c:spPr/>
+<c:txPr>
+<a:bodyPr/>
+<a:lstStyle/>
+<a:p>
+<a:pPr>
+<a:defRPr sz="1200">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:defRPr>
+</a:pPr>
+</a:p>
+</c:txPr>
+<c:dLblPos val="ctr"/>
+<c:showLegendKey val="0"/>
+<c:showVal val="0"/>
+<c:showCatName val="1"/>
+<c:showSerName val="0"/>
+<c:showPercent val="1"/>
+<c:showBubbleSize val="0"/>
+<c:separator>
+</c:separator>
+</c:dLbl>
+<c:dLbl>
+<c:idx val="3"/>
+<c:numFmt formatCode="0%" sourceLinked="0"/>
+<c:spPr/>
+<c:txPr>
+<a:bodyPr/>
+<a:lstStyle/>
+<a:p>
+<a:pPr>
+<a:defRPr sz="1200">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:defRPr>
+</a:pPr>
+</a:p>
+</c:txPr>
+<c:dLblPos val="ctr"/>
+<c:showLegendKey val="0"/>
+<c:showVal val="0"/>
+<c:showCatName val="1"/>
+<c:showSerName val="0"/>
+<c:showPercent val="1"/>
+<c:showBubbleSize val="0"/>
+<c:separator>
+</c:separator>
+</c:dLbl>
+<c:dLbl>
+<c:idx val="4"/>
+<c:numFmt formatCode="0%" sourceLinked="0"/>
+<c:spPr/>
+<c:txPr>
+<a:bodyPr/>
+<a:lstStyle/>
+<a:p>
+<a:pPr>
+<a:defRPr sz="1200">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:defRPr>
+</a:pPr>
+</a:p>
+</c:txPr>
+<c:dLblPos val="outEnd"/>
+<c:showLegendKey val="0"/>
+<c:showVal val="0"/>
+<c:showCatName val="1"/>
+<c:showSerName val="0"/>
+<c:showPercent val="1"/>
+<c:showBubbleSize val="0"/>
+<c:separator>
+</c:separator>
+</c:dLbl>
 <c:numFmt formatCode="0%" sourceLinked="0"/>
 <c:dLblPos val="bestFit"/>
 <c:showLegendKey val="0"/>

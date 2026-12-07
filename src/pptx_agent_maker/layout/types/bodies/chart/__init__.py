@@ -46,7 +46,8 @@
 軸に名前と単位を持つ。**縦棒か折れ線のグラフの系列に、描き方 (= `kind = "column"` か `"line"`) と、右の第 2 の
 値の軸に載せるか (= `on = "y2"`。載せられるのは折れ線だけ ― 縦棒を 2 本の軸に載せると重なる) を書く。第 2 の軸の
 名前はグラフの `y2` (= `x`・`y` と同じ読み方)。描き方を混ぜたグラフは第 2 の軸を持ち、第 2 の軸は値の数字を
-付けていても目盛りを出す (= 2 つの尺度を目で分ける)。系列は自分の `unit` を持てる (= 書かなければグラフの
+付けていても目盛りを出す (= 2 つの尺度を目で分ける)。2 本の軸の範囲は道具が決め、左の軸の系列を描く範囲の
+下の帯に、第 2 の軸の折れ線を上の帯に置く (= 折れ線の数字が棒に重ならない。`bands`)。系列は自分の `unit` を持てる (= 書かなければグラフの
 `unit`)。第 2 の軸を持つグラフは `scale`・`axis`・`ticks`・`callouts`・`notes` を書けない (= どちらの軸の話か
 決まらない)。CSV (= `data`) には描き方と軸を書く所が無いので、組み合わせは manifest に系列を書く。数は 1 つの
 埋め込みの表に全部の系列が入り、PowerPoint で直せる。
@@ -65,6 +66,7 @@ from ....parts.page import Page
 from ....parts.scales import MOST_TICKS
 from ...core.read import Spec
 from ...core.registry import register
+from .bands import held_bands
 from .bars import KEYS, KINDS, plain, read_plan, readable, waterfall
 from .numbers import SERIES_KEYS
 from .pointing import CALLOUT_KEYS, place_pointed
@@ -114,4 +116,4 @@ def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str) -> None:
     page.chart(Chart(
         "chart", rect, "stacked" if plan.kind == "waterfall" else plan.kind, plan.categories, series,
         legend=legend, axis=plan.axis, frame=frame, pinned=pinned, callouts=callouts, scale=plan.scale,
-        x_title=plan.titles[0], y_title=plan.titles[1], y2_title=plan.y2_title, **look))
+        x_title=plan.titles[0], y_title=plan.titles[1], y2_title=plan.y2_title, bands=held_bands(plan), **look))

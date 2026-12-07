@@ -21,6 +21,7 @@ from pptx import Presentation  # noqa: E402
 
 from pptx_agent_maker import DEFAULT, PageTypeError  # noqa: E402
 from pptx_agent_maker.layout.parts.elements import Chart  # noqa: E402
+from pptx_agent_maker.layout.types.bodies.chart.bands import LOWER_TOP, UPPER_BOTTOM, UPPER_TOP, fraction  # noqa: E402
 from pptx_agent_maker.write import add_page, new_deck, save  # noqa: E402
 from support.pages import build  # noqa: E402
 
@@ -126,6 +127,51 @@ class WhatIsRefused(unittest.TestCase):
         self.assertIn("a CSV has no place to say how a series is drawn", refused(data="numbers.csv"))
 
 
+class EachAmountInItsBand(unittest.TestCase):
+    """折れ線の数字が棒やその数字に重ならないよう、左の軸の系列は下の帯に、第 2 の軸の折れ線は上の帯に収まる。"""
+
+    CASES = {
+        "the corpus's columns and rate": {},
+        "the corpus's two lines": {"kind": "line", "series": [{"name": "Users", "values": [42, 55, 61, 78], "kind": "line"},
+                                                              {"name": "Revenue", "values": [9.8, 9.1, 10.4, 11.2],
+                                                               "on": "y2"}],
+                                    "categories": ["Q1", "Q2", "Q3", "Q4"]},
+        "a flat line over tall columns": {"series": [{"name": "Big", "values": [9000, 9500, 10000]},
+                                                     {**RATE, "values": [50, 50, 50]}]},
+        "a rate far above zero": {"series": [ORDERS, {**RATE, "values": [96.1, 97.4, 98.9]}]},
+        "columns below zero": {"series": [{"name": "Change", "values": [-30, 12, 45]}, RATE]},
+    }
+
+    def test_no_point_of_either_amount_crosses_the_line_between_the_bands(self) -> None:
+        for name, keys in self.CASES.items():
+            with self.subTest(name):
+                chart = a_chart(**keys)
+                bands = chart.bands
+                for series in chart.series:
+                    for value in series.values:
+                        if series.y2:
+                            height = fraction(value, bands.second_low, bands.second_high)
+                            self.assertGreaterEqual(height, UPPER_BOTTOM - 1e-9, (series.name, value))
+                            self.assertLessEqual(height, UPPER_TOP + 1e-9, (series.name, value))
+                        else:
+                            self.assertLessEqual(fraction(value, bands.low, bands.high), LOWER_TOP + 1e-9,
+                                                 (series.name, value))
+                self.assertLess(LOWER_TOP, UPPER_BOTTOM, "the bands leave room for the numbers on the columns")
+
+    def test_each_axis_ends_on_a_tick(self) -> None:
+        for name, keys in self.CASES.items():
+            with self.subTest(name):
+                bands = a_chart(**keys).bands
+                for low, high, step in ((bands.low, bands.high, bands.step),
+                                        (bands.second_low, bands.second_high, bands.second_step)):
+                    ticks = (high - low) / step
+                    self.assertAlmostEqual(ticks, round(ticks))
+                    self.assertAlmostEqual(low / step, round(low / step))
+
+    def test_a_chart_with_no_second_axis_is_left_to_the_drawing_side(self) -> None:
+        self.assertIsNone(a_chart(y2=None, series=[ORDERS, {**ORDERS, "name": "Again"}]).bands)
+
+
 class AsWrittenOut(unittest.TestCase):
     def setUp(self) -> None:
         self.read, self.xml, self.names = written(a_chart())
@@ -164,10 +210,13 @@ class AsWrittenOut(unittest.TestCase):
         self.assertIn("Sheet1!$C$1", self.xml)
 
     def test_the_left_axis_stands_on_zero_and_the_right_shows_its_numbers(self) -> None:
-        """⚠ python-pptx の `value_axis` は軸が 2 本あると 2 本目を返す。0 の下限は左の軸に付く。"""
+        """⚠ python-pptx の `value_axis` は軸が 2 本あると 2 本目を返す。0 の下限と左の帯の上端は左の軸に付く。"""
         left, right = re.findall(r"<c:valAx>.*?</c:valAx>", self.xml, re.S)
+        bands = a_chart().bands
         self.assertIn('<c:min val="0.0"/>', left)
-        self.assertNotIn("<c:min ", right)
+        self.assertIn(f'<c:max val="{float(bands.high)}"/>', left)
+        self.assertIn(f'<c:min val="{float(bands.second_low)}"/>', right)
+        self.assertIn(f'<c:max val="{float(bands.second_high)}"/>', right)
         self.assertIn("Orders (count)", left)
         self.assertNotIn('<c:tickLblPos val="none"/>', right)
         self.assertIn('<c:tickLblPos val="none"/>', left)
@@ -182,6 +231,11 @@ class AsWrittenOut(unittest.TestCase):
     def test_the_line_is_drawn_over_the_columns_whatever_the_chart_kind(self) -> None:
         read, _xml, _names = written(a_chart(kind="line", series=[{**ORDERS, "kind": "column"}, RATE]))
         self.assertEqual(["BarPlot", "LinePlot"], [type(plot).__name__ for plot in read.plots])
+
+    def test_a_right_axis_that_reaches_below_zero_prints_no_negative_tick(self) -> None:
+        right = re.findall(r"<c:valAx>.*?</c:valAx>", self.xml, re.S)[1]
+        self.assertLess(a_chart().bands.second_low, 0)
+        self.assertIn('<c:numFmt formatCode="General;;0" sourceLinked="0"/>', right)
 
     def test_two_lines_on_two_axes(self) -> None:
         read, xml, _names = written(a_chart(kind="line", series=[{**ORDERS, "kind": "line"}, RATE]))

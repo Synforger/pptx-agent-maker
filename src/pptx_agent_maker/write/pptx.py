@@ -22,7 +22,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from pptx import Presentation
-from pptx.chart.axis import ValueAxis
 from pptx.chart.data import CategoryChartData, XyChartData
 from pptx.dml.color import RGBColor
 from pptx.enum.chart import (XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_MARKER_STYLE, XL_TICK_LABEL_POSITION,
@@ -37,7 +36,7 @@ from pptx.util import Emu, Pt
 from ..layout.parts.elements import Bar, Chart, Diamond, Element, Ellipse, Figure, Fill, Lead, Line, Series, Table, Text, TEXT_INSET_Y, bullet_indent
 from ..layout.parts.scales import Scale
 from ..layout.tokens import DEFAULT, MARK_FACE, Theme
-from .combined import combine
+from .combined import banded, combine, primary
 from .lines import write_line
 
 ALIGN = {"left": PP_ALIGN.LEFT, "center": PP_ALIGN.CENTER, "right": PP_ALIGN.RIGHT}
@@ -421,6 +420,8 @@ CHART = {
     "pie": (XL_CHART_TYPE.PIE, XL_LABEL_POSITION.BEST_FIT),
     "donut": (XL_CHART_TYPE.DOUGHNUT, None),
 }
+#: 円の切れ目のうち、名前と割合を切れ目の中に置く物の割合の下限 (= これより細い切れ目には字が入らないので外に置く)
+INSIDE_SHARE = 0.1
 #: 線で描く系列の描き方 (= 色は線と点の印に塗る)
 LINED = ("line",)
 #: 面で描く描き方
@@ -464,16 +465,16 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
 
     # 目盛りの線は引かない。値の数字を棒に付けたグラフは、値の軸も出さない (= 同じ数を 2 度見せない)。
     # 範囲を書いたグラフ (= `scale`) だけは、軸と、目盛りごとの薄い線を出す (= 読み手が範囲の中の位置を測る。下)
-    across, up = ((_primary(chart), chart.category_axis) if element.plot == "bar"
-                  else (chart.category_axis, _primary(chart)))
+    across, up = ((primary(chart), chart.category_axis) if element.plot == "bar"
+                  else (chart.category_axis, primary(chart)))
     # ⚠ 軸の物は呼ぶたびに作り直されるので、物どうしでなく軸の XML の要素どうしで比べる
-    named = element.x_title if across._element is _primary(chart)._element else element.y_title
-    _primary(chart).has_major_gridlines = False
-    _primary(chart).visible = element.axis or bool(named)
+    named = element.x_title if across._element is primary(chart)._element else element.y_title
+    primary(chart).has_major_gridlines = False
+    primary(chart).visible = element.axis or bool(named)
     if named and not element.axis:
-        _primary(chart).tick_label_position = XL_TICK_LABEL_POSITION.NONE
-    _primary(chart).major_tick_mark = XL_TICK_MARK.NONE
-    _primary(chart).format.line.fill.background()
+        primary(chart).tick_label_position = XL_TICK_LABEL_POSITION.NONE
+    primary(chart).major_tick_mark = XL_TICK_MARK.NONE
+    primary(chart).format.line.fill.background()
     chart.category_axis.major_tick_mark = XL_TICK_MARK.NONE
     chart.category_axis.format.line.color.rgb = _colour(element.line)
     if any(value < 0 for series in element.series for value in series.values if value is not None):
@@ -485,20 +486,22 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
         _second_axis(second, element, theme)
     if element.plot in AREAS and any(series.number_format for series in element.series):
         # ⚠ 数字を付けた面は、項目を区間の真ん中に置く (= 既定は枠の端に置き、両端の数字が枠で切れる)
-        _primary(chart)._element.find(qn("c:crossBetween")).set("val", "between")
+        primary(chart)._element.find(qn("c:crossBetween")).set("val", "between")
     if element.plot == "bar":
         # 横棒は最初の項目を上に置く (= 表と同じ読み順。既定は下から積む)。項目の並びを逆にすると
         # 値の軸が上へ回るので、いちばん下の項目の側 (= 逆にした後の端) で交わらせて下に戻す
         chart.category_axis.reverse_order = True
         # ⚠ python-pptx の項目の軸には、この設定の口が無い (= 代入しても黙って何も起きない)。
         # 値の軸の側に「項目の軸のいちばん端で交わる」と直に書く
-        _primary(chart)._element.find(qn("c:crosses")).set("val", "max")
+        primary(chart)._element.find(qn("c:crosses")).set("val", "max")
     if element.scale is not None:
-        _scaled(_primary(chart), chart.category_axis, element.scale)
-        _primary(chart).has_major_gridlines = True
-        grid = _primary(chart).major_gridlines.format.line
+        _scaled(primary(chart), chart.category_axis, element.scale)
+        primary(chart).has_major_gridlines = True
+        grid = primary(chart).major_gridlines.format.line
         grid.color.rgb = _colour(element.line)
         grid.width = Emu(theme.spacing.hairline)
+    elif element.bands is not None:
+        banded(chart, second, element.bands)
     elif not element.axis and element.pinned is None:
         _zero_end(chart, element)
     if element.pinned:
@@ -555,9 +558,9 @@ def _zero_end(chart, element: Chart) -> None:
     """
     values = [value for series in element.series if not series.y2 for value in series.values if value is not None]
     if values and min(values) >= 0:
-        _primary(chart).minimum_scale = 0
+        primary(chart).minimum_scale = 0
     elif values and max(values) <= 0:
-        _primary(chart).maximum_scale = 0
+        primary(chart).maximum_scale = 0
 
 
 def _chip(labels, theme: Theme) -> None:
@@ -571,14 +574,6 @@ def _chip(labels, theme: Theme) -> None:
                        "</a:solidFill></c:spPr>")
     next(child for child in labels if child.tag in (qn("c:txPr"), qn("c:dLblPos"), qn("c:showLegendKey"))
          ).addprevious(ground)
-
-
-def _primary(chart) -> ValueAxis:
-    """The value axis on the left (= the first `c:valAx`), whether or not the chart has a second one.
-
-    ⚠ python-pptx の `value_axis` は、値の軸が 2 本あると 2 本目を返す (= 0 から立てる設定や名前が、右の軸へ付く)。
-    """
-    return ValueAxis(chart._chartSpace.valAx_lst[0])
 
 
 def _second_axis(axis, element: Chart, theme: Theme) -> None:
@@ -599,8 +594,9 @@ def _pie(slide, element: Chart, theme: Theme) -> None:
 
     軸を持たない (= 棒と折れ線の道は軸を触るので、点のグラフと同じに道を分ける)。
     ⚠ **ドーナツは数字の置き場を書けない** (= `c:dLblPos` を書くと PowerPoint が修復を言う)。名前と割合は輪の上に
-    付くので、字の色は切れ目ごとに、その地の上で読める方にする。円の数字は、描く側が切れ目の外か中の読める所に置く
-    (= `bestFit`)。
+    付くので、字の色は切れ目ごとに、その地の上で読める方にする。円は、系列の数字の置き場は描く側に任せ (= `bestFit`)、
+    切れ目ごとに、全体の `INSIDE_SHARE` 以上の切れ目は中 (= 地の上で読める色)、それより細い切れ目は外 (= 本文の色)
+    に置く (= 描く側に任せると、中か外かが決まらず字の色を決められない)。
     """
     kind, where = CHART[element.plot]
     data = CategoryChartData()
@@ -621,20 +617,24 @@ def _pie(slide, element: Chart, theme: Theme) -> None:
     if where is not None:
         labels.position = where
     _two_lines(labels._element)
+    whole = sum(value for value in series.values if value)
     for index, colour in series.points:
         _solid(drawn.points[index].format, colour, series.outline, theme)
-        if where is None:
-            label = drawn.points[index].data_label
-            label.font.size = Pt(element.size)
-            label.font.name = theme.type.family
-            label.font.color.rgb = _colour(theme.palette.words_on(colour, element.size))
-            # ⚠ 点ごとの数字は、系列の数字の設定を継がない (= python-pptx の雛形は値を出し、名前と割合を出さない)
-            found = label._get_or_add_dLbl()
-            for tag, said in (("c:showVal", "0"), ("c:showCatName", "1"), ("c:showPercent", "1")):
-                found.find(qn(tag)).set("val", said)
-            found.find(qn("c:spPr")).addprevious(
-                found.makeelement(qn("c:numFmt"), {"formatCode": series.number_format, "sourceLinked": "0"}))
-            _two_lines(found)
+        # 字を切れ目の上に置く時は、その地の上で読める方の色。円の小さな切れ目は外に置き、字は本文の色
+        inside = where is None or (series.values[index] or 0) >= whole * INSIDE_SHARE
+        label = drawn.points[index].data_label
+        label.font.size = Pt(element.size)
+        label.font.name = theme.type.family
+        label.font.color.rgb = _colour(theme.palette.words_on(colour, element.size) if inside else element.colour)
+        if where is not None:
+            label.position = XL_LABEL_POSITION.CENTER if inside else XL_LABEL_POSITION.OUTSIDE_END
+        # ⚠ 点ごとの数字は、系列の数字の設定を継がない (= python-pptx の雛形は値を出し、名前と割合を出さない)
+        found = label._get_or_add_dLbl()
+        for tag, said in (("c:showVal", "0"), ("c:showCatName", "1"), ("c:showPercent", "1")):
+            found.find(qn(tag)).set("val", said)
+        found.find(qn("c:spPr")).addprevious(
+            found.makeelement(qn("c:numFmt"), {"formatCode": series.number_format, "sourceLinked": "0"}))
+        _two_lines(found)
 
 
 def _two_lines(labels) -> None:
@@ -818,9 +818,9 @@ def _pin(chart, element: Chart) -> None:
     """
     pinned = element.pinned
     _hold(chart, pinned.inner)
-    _primary(chart).minimum_scale = pinned.low
-    _primary(chart).maximum_scale = pinned.high
-    _primary(chart).major_unit = pinned.step
+    primary(chart).minimum_scale = pinned.low
+    primary(chart).maximum_scale = pinned.high
+    primary(chart).major_unit = pinned.step
     if element.plot != "line":
         # ⚠ python-pptx は、既定と同じ値 (= 150) を数字を省いて書く。棒の位置はこの値から計算したので、
         # 読む側の既定に任せず数字で書く
