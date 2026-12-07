@@ -31,9 +31,10 @@ class Rows(Part):
         stack(page, spec, read, rect, what, room.seen)
         return None
 
-    def inner_rows(self, cell: dict) -> list:
+    def inner_rows(self, cell: dict) -> list[list]:
         rows = cell.get("rows")
-        return rows if isinstance(rows, list) else []
+        return [rows] if isinstance(rows, list) and rows else []
 
-    def with_inner_rows(self, cell: dict, rows: list) -> dict:
-        return {**cell, "rows": rows}
+    def with_inner_rows(self, cell: dict, rows: list[list]) -> dict:
+        (inside,) = rows
+        return {**cell, "rows": inside}

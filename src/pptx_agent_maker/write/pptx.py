@@ -33,7 +33,8 @@ from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Emu, Pt
 
-from ..layout.parts.elements import Bar, Chart, Diamond, Element, Ellipse, Figure, Fill, Lead, Line, Series, Table, Text, TEXT_INSET_Y, bullet_indent
+from ..layout.parts.elements import (Bar, Chart, Diamond, Element, Ellipse, Figure, Fill, Lead, Line, Series, Table, Text,
+                                     TEXT_INSET_Y, bullet_indent, shape_name)
 from ..layout.parts.scales import Scale
 from ..layout.tokens import DEFAULT, MARK_FACE, Theme
 from .combined import banded, combine, primary
@@ -65,9 +66,14 @@ def new_deck(theme: Theme = DEFAULT) -> Presentation:
 
 
 def add_page(deck: Presentation, elements: list[Element], theme: Theme = DEFAULT):
-    """Place one declared page onto a new slide."""
+    """Place one declared page onto a new slide.
+
+    印 (`tag`) の付いた要素は、書いた図形の名前を `pam:<印>:<頁の中の番号>` にする (= 検査が pptx の上で読む)。
+    1 つの要素が書く図形が 2 つ以上でも、どれも同じ名前になる。
+    """
     slide = deck.slides.add_slide(deck.slide_layouts[6])  # 6 = blank
-    for element in elements:
+    for number, element in enumerate(elements, start=1):
+        first = len(slide.shapes) if element.tag else 0
         if isinstance(element, Fill):
             _fill(slide, element, theme)
         elif isinstance(element, Bar):
@@ -86,6 +92,9 @@ def add_page(deck: Presentation, elements: list[Element], theme: Theme = DEFAULT
             _table(slide, element, theme)
         elif isinstance(element, Chart):
             _chart(slide, element, theme)
+        if element.tag:
+            for shape in list(slide.shapes)[first:]:
+                shape.name = shape_name(element.tag, number)
     if theme.under.number:
         _number(slide, theme)
     return slide

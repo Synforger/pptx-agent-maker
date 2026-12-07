@@ -75,8 +75,8 @@ def legend_cells(spec: Spec) -> int:
 def _legend_cells(lines) -> int:
     """The cells that hold the legend under these rows (a row is `{ cells = [ … ] }`), however deep they nest.
 
-    読むのは段・マス・部品の中の段 (= 部品の `inner_rows`) だけ (= グラフの `legend` のような、マスの部品の中の
-    同じ名前は数えない)。書き方の誤りは、組む側 (= `compose`) が言う。
+    読むのは段・マス・部品の箱ごとの中の段 (= 部品の `inner_rows`) だけ (= グラフの `legend` のような、マスの部品の
+    中の同じ名前は数えない)。書き方の誤りは、組む側 (= `compose`) が言う。
     """
     found = 0
     for line in lines if isinstance(lines, list) else []:
@@ -84,7 +84,8 @@ def _legend_cells(lines) -> int:
         for cell in cells if isinstance(cells, list) else []:
             if not isinstance(cell, dict):
                 continue
-            found += ("legend" in cell) + sum(_legend_cells(part.inner_rows(cell)) for part in holding(cell))
+            found += ("legend" in cell) + sum(_legend_cells(rows)
+                                              for part in holding(cell) for rows in part.inner_rows(cell))
     return found
 
 

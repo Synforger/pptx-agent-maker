@@ -21,7 +21,7 @@ class Card(Part):
     """One card, the size of its words and the rows it holds (= the whole cell in a deck that uses the page's height)."""
 
     name = "card"
-    traits = PartTraits(stops_short=True, narrows=True, fills_cell=True)
+    traits = PartTraits(stops_short=True, narrows=True, fills_cell=True, grounds_inside=True)
 
     def read(self, spec: Spec, cell: dict, what: str) -> Box:
         where = f"{what}, card"
@@ -46,10 +46,11 @@ class Card(Part):
         # 段を持つカードは字を上から置くので、並ぶカードの字もその見出しと同じ上端に揃える
         return bool(read.rows)
 
-    def inner_rows(self, cell: dict) -> list:
+    def inner_rows(self, cell: dict) -> list[list]:
         card = cell.get("card")
         rows = card.get("rows") if isinstance(card, dict) else None
-        return rows if isinstance(rows, list) else []
+        return [rows] if isinstance(rows, list) and rows else []
 
-    def with_inner_rows(self, cell: dict, rows: list) -> dict:
-        return {**cell, "card": {**cell["card"], "rows": rows}}
+    def with_inner_rows(self, cell: dict, rows: list[list]) -> dict:
+        (inside,) = rows
+        return {**cell, "card": {**cell["card"], "rows": inside}}

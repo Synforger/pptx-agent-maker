@@ -165,11 +165,11 @@ def _cell(where: str, cell, parts: dict[str, dict], calling: tuple[str, ...]):
 
 
 def _inside(where: str, cell: dict, parts: dict[str, dict], calling: tuple[str, ...]) -> dict:
-    """The cell with every cell in the rows it holds inside (= nested rows, a panel's rows) written out."""
+    """The cell with every cell in the rows it holds inside (= nested rows, a panel's rows), box by box, written out."""
     for holder in holding(cell):
-        rows = holder.inner_rows(cell)
-        if rows:
-            cell = holder.with_inner_rows(cell, _rows(where, rows, parts, calling))
+        boxes = holder.inner_rows(cell)
+        if boxes:
+            cell = holder.with_inner_rows(cell, [_rows(where, rows, parts, calling) for rows in boxes])
     return cell
 
 

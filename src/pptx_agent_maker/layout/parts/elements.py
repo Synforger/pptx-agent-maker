@@ -12,12 +12,35 @@ from ..geometry import Rect, pt
 from .scales import Scale
 
 
+#: 印を持つ図形の名前の頭 (= `pam:<印>:<頁の中の番号>`。人が付けた名前や、PowerPoint が付ける名前と見分ける)
+TAG_HEAD = "pam"
+
+
 @dataclass(frozen=True)
 class Element:
-    """Anything placed on the page. `rect` always came from dividing the frame."""
+    """Anything placed on the page. `rect` always came from dividing the frame.
+
+    `tag` は、検査が書き出した pptx の上で見分ける要素の印 (= `"layer"`・`"cell-part"`)。印の付いた要素の図形は、
+    名前が `shape_name` になる。空なら印を持たない (= 図形の名前は書き出しの既定のまま)。
+    """
 
     kind: str
     rect: Rect
+    tag: str = field(default="", kw_only=True)
+
+
+def shape_name(tag: str, number: int) -> str:
+    """The name a shape of a tagged element is written with: `pam:<tag>:<number>` (= its place among the page's elements, from 1)."""
+    return f"{TAG_HEAD}:{tag}:{number}"
+
+
+def name_tag(name: str) -> tuple[str, int] | None:
+    """The tag and the number a shape's name carries (= the pair of `shape_name`); None for a shape no tag names."""
+    head, _, rest = name.partition(":")
+    tag, _, number = rest.rpartition(":")
+    if head != TAG_HEAD or not tag or not number.isdigit():
+        return None
+    return tag, int(number)
 
 
 @dataclass(frozen=True)

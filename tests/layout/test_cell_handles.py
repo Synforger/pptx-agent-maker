@@ -1,0 +1,168 @@
+"""The handles a part that stands outside the rows uses: read, measure and place one cell, find a drawn frame, tag what it draws.
+
+表のセルの部品と重ねる部品は、段とマスの組み方 (= `core/rows.py`) の外で 1 マスの部品を扱う。そのための口が、
+段の中と同じ止める文 (= 前置きが 1 度だけ) で読み・測り・置くこと、前に置いたマスの描いた枠を id で引けること、
+描いた要素に印を付けると書き出しが図形の名前に `pam:<印>:<頁の中の番号>` と書き、印の無い図形は今まで通りの
+名前で残ることを見る。
+"""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "src"))
+sys.path.insert(0, str(REPO / "tests"))
+
+from pptx_agent_maker.layout.geometry import Rect, cm  # noqa: E402
+from pptx_agent_maker.layout.parts.elements import name_tag, shape_name  # noqa: E402
+from pptx_agent_maker.layout.parts.page import Page, PageFullError  # noqa: E402
+from pptx_agent_maker.layout.tokens import DEFAULT  # noqa: E402
+from pptx_agent_maker.layout.types import cells  # noqa: E402, F401 (= 読むと部品が登録される)
+from pptx_agent_maker.layout.types.core.part import LaidCell  # noqa: E402
+from pptx_agent_maker.layout.types.core.read import Spec  # noqa: E402
+from pptx_agent_maker.layout.types.core.registry import PageTypeError  # noqa: E402
+from pptx_agent_maker.layout.types.core.rows import (cell_height, cell_part, drawn_frame, place_cell, stack,  # noqa: E402
+                                                     tagged)
+from pptx_agent_maker.write import add_page, new_deck  # noqa: E402
+
+#: 表のセルの部品が言う前置き (= 段の外の場所。組み方は、渡された前置きをそのまま付ける)
+WHERE = "table 1, row 2, cell 3"
+
+
+def page() -> Page:
+    return Page("A page", DEFAULT)
+
+
+def spec() -> Spec:
+    return Spec({}, None, None, DEFAULT)
+
+
+def row(*cells):
+    return {"cells": list(cells)}
+
+
+class OneCellOutsideTheRows(unittest.TestCase):
+    def test_it_is_read_as_the_part_it_names(self):
+        self.assertEqual("card", cell_part({"card": {"heading": "Head"}}, WHERE).name)
+
+    def test_a_cell_of_two_parts_is_refused_from_where_it_stands(self):
+        with self.assertRaises(PageTypeError) as raised:
+            cell_part({"card": {"heading": "Head"}, "text": "words"}, WHERE)
+        self.assertTrue(str(raised.exception).startswith(f"{WHERE} holds card, text — one part per cell"))
+
+    def test_it_is_measured_as_a_cell_of_a_row_is(self):
+        held = page()
+        laid: list[LaidCell] = []
+        cell = {"card": {"heading": "Head", "body": "one\ntwo\nthree"}}
+        stack(held, spec(), [row(cell)], Rect(0, 0, cm(8), cm(10)), "compose", laid)
+        self.assertEqual(laid[0].drawn.height, cell_height(page(), spec(), cell, cm(8), WHERE))
+
+    def test_a_part_that_takes_the_room_it_is_given_measures_none(self):
+        self.assertIsNone(cell_height(page(), spec(), {"figure": "dot.png"}, cm(8), WHERE))
+
+    def test_it_is_placed_in_the_rect_it_is_given_and_says_the_box_it_drew(self):
+        held = page()
+        cell = {"card": {"heading": "Head"}}
+        rect = Rect(cm(2), cm(3), cm(6), cm(4))
+        drawn = place_cell(held, spec(), cell, rect, cell_height(held, spec(), cell, rect.width, WHERE), True, WHERE, [])
+        self.assertEqual(rect, drawn)
+        self.assertTrue(held.elements)
+
+    def test_a_rect_lower_than_a_part_of_its_own_height_stops_from_where_it_stands(self):
+        held = page()
+        cell = {"card": {"heading": "Head", "body": "one\ntwo\nthree\nfour"}}
+        natural = cell_height(held, spec(), cell, cm(6), WHERE)
+        with self.assertRaises(PageFullError) as raised:
+            place_cell(held, spec(), cell, Rect(0, 0, cm(6), natural // 2), natural, True, WHERE, [])
+        self.assertTrue(str(raised.exception).startswith(f"{WHERE}: this card needs {natural} EMU"))
+
+    def test_what_a_part_stops_with_says_where_it_stands_once(self):
+        with self.assertRaises(PageTypeError) as raised:
+            place_cell(page(), spec(), {"text": "words", "valign": "sideways"}, Rect(0, 0, cm(6), cm(2)), None, True,
+                       WHERE, [])
+        self.assertEqual(1, str(raised.exception).count(WHERE))
+
+
+class TheFrameACellDrew(unittest.TestCase):
+    def test_it_is_found_by_the_id_of_its_cell(self):
+        laid: list[LaidCell] = []
+        stack(page(), spec(), [row({"text": "beside"}, {"card": {"heading": "Head"}, "id": "head"})],
+              Rect(0, 0, cm(20), cm(10)), "compose", laid)
+        self.assertEqual(laid[1].drawn, drawn_frame(laid, "head"))
+        self.assertGreater(drawn_frame(laid, "head").left, cm(9))
+
+    def test_it_is_the_box_drawn_not_the_rest_of_the_cell(self):
+        # 自分の高さで立つ表は、段より低く描かれる (= 引けるのは描いた枠で、マスの余りを含まない)
+        laid: list[LaidCell] = []
+        stack(page(), spec(), [row({"table": [["A", "B"], ["1", "2"]], "id": "numbers"},
+                                   {"card": {"heading": "Tall", "body": "one\ntwo\nthree\nfour\nfive"}})],
+              Rect(0, 0, cm(20), cm(10)), "compose", laid)
+        self.assertLess(drawn_frame(laid, "numbers").height, laid[0].rect.height)
+
+    def test_none_when_no_cell_has_that_id(self):
+        laid: list[LaidCell] = []
+        stack(page(), spec(), [row({"text": "words", "id": "words"})], Rect(0, 0, cm(20), cm(10)), "compose", laid)
+        self.assertIsNone(drawn_frame(laid, "elsewhere"))
+
+    def test_a_cell_inside_a_panel_is_found_too(self):
+        laid: list[LaidCell] = []
+        stack(page(), spec(), [row({"panel": {"heading": "Box", "rows": [row({"text": "in", "id": "inside"})]}})],
+              Rect(0, 0, cm(20), cm(10)), "compose", laid)
+        self.assertIsNotNone(drawn_frame(laid, "inside"))
+
+
+class TaggedShapes(unittest.TestCase):
+    def test_what_is_drawn_inside_the_block_carries_the_tag_and_nothing_else_does(self):
+        held = page()
+        held.text(Rect(0, 0, cm(4), cm(1)), "before")
+        with tagged(held, "cell-part"):
+            held.text(Rect(0, cm(2), cm(4), cm(1)), "inside")
+        held.text(Rect(0, cm(4), cm(4), cm(1)), "after")
+        tags = {element.text: element.tag for element in held.elements if getattr(element, "text", "") in ("before", "inside", "after")}
+        self.assertEqual({"before": "", "inside": "cell-part", "after": ""}, tags)
+
+    def test_a_tag_set_inside_another_block_is_kept(self):
+        held = page()
+        with tagged(held, "layer"):
+            held.text(Rect(0, 0, cm(4), cm(1)), "laid over")
+            with tagged(held, "cell-part"):
+                held.text(Rect(0, cm(2), cm(4), cm(1)), "in a cell")
+        tags = {element.text: element.tag for element in held.elements
+                if getattr(element, "text", "") in ("laid over", "in a cell")}
+        self.assertEqual({"laid over": "layer", "in a cell": "cell-part"}, tags)
+
+    def test_a_tag_that_could_not_be_read_back_from_a_name_is_refused(self):
+        for written in ("", "Layer", "cell:part", "cell part"):
+            with self.subTest(written=written), self.assertRaises(ValueError):
+                with tagged(page(), written):
+                    pass
+
+    def test_the_shapes_of_a_tagged_element_are_named_by_its_tag_and_its_place_on_the_page(self):
+        held = page()
+        held.text(Rect(0, 0, cm(4), cm(1)), "plain")
+        with tagged(held, "layer"):
+            held.text(Rect(0, cm(2), cm(4), cm(1)), "laid over")
+        slide = add_page(new_deck(), held.elements)
+        names = {shape.text_frame.text: shape.name for shape in slide.shapes if shape.has_text_frame}
+        number = [element.tag for element in held.elements].index("layer") + 1
+        self.assertEqual(shape_name("layer", number), names["laid over"])
+        self.assertIsNone(name_tag(names["plain"]))
+
+    def test_a_page_with_no_tags_is_written_with_the_names_it_had(self):
+        held = page()
+        held.text(Rect(0, 0, cm(4), cm(1)), "plain")
+        slide = add_page(new_deck(), held.elements)
+        self.assertFalse(any(shape.name.startswith("pam:") for shape in slide.shapes))
+
+    def test_a_name_gives_back_its_tag_and_number(self):
+        self.assertEqual(("cell-part", 12), name_tag(shape_name("cell-part", 12)))
+        for other in ("TextBox 3", "Title", "pam:layer", "pam::4", "pam:layer:x", "pptx:layer:4"):
+            with self.subTest(other=other):
+                self.assertIsNone(name_tag(other))
+
+
+if __name__ == "__main__":
+    unittest.main()

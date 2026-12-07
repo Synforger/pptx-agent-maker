@@ -10,6 +10,10 @@
 `stack`・`rows_height`・`bare` を、自分の高さで立つ部品が `standing` を)、字の下に段を持つ箱 (= compose のカードと
 流れ図のノードが `Box`・`box_height`・`fitted_box_height`・`place_box` を)。
 
+**段の外で 1 マスの部品を扱う物** (= 表のセルの部品・重ねる部品) は、`cell_part` (読む)・`cell_height` (測る)・
+`place_cell` (矩形に置く) を呼ぶ。どれも止める文の前置きと型の変換をここで付ける。後から描く部品は、描いた枠を
+`drawn_frame` で id から引き、自分の描く要素に `tagged` で印を付ける (= 書き出しが図形の名前に書き、検査が読む)。
+
 **残りの高さを配れない箱 (= 流れ図のノード) の中は `fitting` で組む。**渡された高さを使う部品は、幅から決まる高さ
 (= 部品の `fit`。絵は幅 ÷ 縦横比) を取り分の比にして残りを分け合う。箱がちょうどその高さなら、どの部品も自分の
 高さになり、箱が低く詰められた時は、同じ比で縮む。
@@ -18,13 +22,15 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
+import re
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Iterator
 
 from ...geometry import Rect
 from ...parts.page import Card, Page, PageFullError
-from .part import PARTS, Part, Room, held
+from .part import PARTS, LaidCell, Part, Room, held
 from .read import Spec, only_keys, read_tone, read_weight
 from .registry import PageTypeError
 from .stack import card_height, spread
@@ -54,6 +60,8 @@ GRID_KEEP_SHARE = 0.5
 BACKDROP_KEYS = ("at", "span", "tone")
 #: 背景が地の色を言わない時の役 (= 薄い地。箱が載る背景なので、意味を持たない地)
 BACKDROP_TONE = "band"
+#: 図形の印に書ける形 (= 小文字の語を `-` でつなぐ。書き出しが図形の名前の `:` で区切って書くので、`:` を含まない)
+TAG_FORM = re.compile(r"[a-z]+(-[a-z]+)*")
 
 
 def cell_keys() -> frozenset[str]:
@@ -71,7 +79,7 @@ class Box:
     where: str
 
 
-def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list, *, fitting: bool = False) -> None:
+def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list[LaidCell], *, fitting: bool = False) -> None:
     """Lay rows down inside `area`: natural rows at their own height, the rest sharing what is left (= `fitting`: by what they fit)."""
     gap = page.theme.spacing.gap_y
     laid = _measure(page, spec, rows, area.width, where, fitting=fitting)
@@ -99,9 +107,9 @@ def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list, *, f
             rect = Rect(area.left + column.left, top, column.width, tall)
             what = f"{where}: row {number}, cell {index}"
             at = len(seen)
-            seen.append((str(cell["id"]) if "id" in cell else None, rect, _blank(spec, cell, what), rect))
+            seen.append(LaidCell(str(cell["id"]) if "id" in cell else None, rect, _blank(spec, cell, what), rect))
             try:
-                drawn = _place(page, spec, cell, rect, natural, height is not None, what, seen, by_panel=by_panel)
+                drawn = place_cell(page, spec, cell, rect, natural, height is not None, what, seen, by_panel=by_panel)
             except PageFullError as reason:
                 if height is not None or not fixed:
                     raise
@@ -150,7 +158,7 @@ def fitted_box_height(page: Page, spec: Spec, box: Box, width: int, *, least: bo
     return _with_words(page, box, width, fixed + (0 if least else fitted))
 
 
-def place_box(page: Page, spec: Spec, box: Box, rect: Rect, seen: list, *, fitting: bool = False) -> None:
+def place_box(page: Page, spec: Spec, box: Box, rect: Rect, seen: list[LaidCell], *, fitting: bool = False) -> None:
     """Draw a box in `rect`, its words from the top (= in every look), and the rows it holds laid out under them.
 
     ⚠ **濃い地の箱の中へ、字を直に置かない** (= 入れ物と同じ検査。`bare`)。
@@ -174,22 +182,111 @@ def place_box(page: Page, spec: Spec, box: Box, rect: Rect, seen: list, *, fitti
 def bare(spec: Spec, rows, where: str) -> str:
     """The first part under these rows that would stand straight on the ground of the box above it (= '' for none).
 
-    入れ子の段は下まで見る。自分の地を持つ部品 (= カード・入れ物) の中は、その箱の地の上なので見ない。
+    部品そのものを先に見る: 何かを描き (= 中の段を持たないか、中の段を自分の箱に持つ部品)、自分の地を持たない部品は
+    止める。中は箱ごとの地で見る: 自分の箱の地の上に段を持つ部品 (= `grounds_inside`。カード・入れ物) の中は、
+    その箱の地で描く時に見るので、ここでは見ない。自分では何も描かない部品 (= 入れ子の段) の中は、同じ地の上として
+    下まで見る。
     """
     for number, row in enumerate(rows, start=1):
         for index, cell in enumerate(row["cells"], start=1):
             what = f"{where}: row {number}, cell {index}"
             part = held(cell)
-            if part.own_ground(part.read(spec, cell, what)):
+            read = part.read(spec, cell, what)
+            boxes = part.inner_rows(cell)
+            draws = part.traits.grounds_inside or not boxes
+            if draws and not part.own_ground(read):
+                return part.traits.called_bare or part.name
+            if part.traits.grounds_inside:
                 continue
-            inner = part.inner_rows(cell)
-            if inner:
+            for inner in boxes:
                 found = bare(spec, inner, what)
                 if found:
                     return found
-                continue
-            return part.traits.called_bare or part.name
     return ""
+
+
+def cell_part(cell: dict, what: str) -> Part:
+    """The one part a cell holds, refused when it writes a key another part reads or a `valign` it cannot take.
+
+    止める文は `what` (= どのマスか) から言う。段の外で部品を 1 つ置く物 (= 表のセル・重ねる物) も、ここで読む。
+    """
+    named = [part for part in PARTS.values() if part.name in cell]
+    if not named:
+        raise PageTypeError(f"{what} holds nothing — give it one of: {', '.join(PARTS)}")
+    if len(named) > 1:
+        raise PageTypeError(
+            f"{what} holds {', '.join(part.name for part in named)} — one part per cell; put the others in cells beside it, "
+            "or stack them in this cell with `rows` (= a part, then the next under it), or in a `panel` that holds them")
+    part = named[0]
+    for other in PARTS.values():
+        for key, belongs in other.keys.items():
+            if key in cell and other is not part:
+                raise PageTypeError(f"{what}: `{key}` {belongs}, and this cell holds {part.name}")
+    if "valign" in cell:
+        if not part.traits.keeps_height:
+            keeping = [name for name, each in PARTS.items() if each.traits.keeps_height]
+            raise PageTypeError(f"{what}: `valign` places a part that keeps its own height ({', '.join(keeping)}) "
+                                f"in its cell, and a {part.name} takes the height of its cell — there is nowhere to move it")
+        if cell["valign"] not in VALIGNS:
+            raise PageTypeError(
+                f"{what}: `valign` is {' or '.join(repr(name) for name in VALIGNS)}, not {cell['valign']!r}")
+    return part
+
+
+def cell_height(page: Page, spec: Spec, cell: dict, width: int, what: str) -> int | None:
+    """How tall a cell is for its own words at `width`, or None when it takes whatever room it is given."""
+    part = cell_part(cell, what)
+    with _said(what, typed=False):
+        return part.measure(page, spec, part.read(spec, cell, what), width, what)
+
+
+def place_cell(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | None, own_row: bool,
+               what: str, seen: list[LaidCell], *, by_panel: bool = False) -> Rect | None:
+    """Put one cell's part in its rect; the box it is drawn in, where an arrow ends (= None when that is the cell itself).
+
+    `natural` は `cell_height` が返した高さ。`own_row` は、段が中身の言葉ぶんの高さの段か (= その段のカードは段の
+    高さに揃える)。`by_panel` は、同じ段に入れ物が在るか (= カードの字を、入れ物の見出しと同じ上端から置く)。
+    残りを分け合う段では、自分の高さを持つ部品は自分の高さのまま上に寄る (= 頁の高さを配らない)。
+    頁の高さを使う資料 (= `box_height = "page"`) では、カードと入れ物はどの段でも置かれたマスを使い切る。
+
+    ⚠ **分け合う段が、自分の高さを持つ部品 (= `stops_short`) より低ければ止まる。**段の高さに切り詰めて置いていた
+    間は、カードの字が箱からはみ出し、文章の枠は字より短かった。入れ子の段と表は、自分で同じことを言う。
+
+    返す矩形は、矢印 (`links`) が付く箱 (= マスより低く描いた部品は、描いた箱。マスの余りに矢印を付けない)。
+    """
+    part = cell_part(cell, what)
+    if natural is not None and natural > rect.height and part.traits.stops_short:
+        raise PageFullError(
+            f"{what}: this {part.name} needs {natural} EMU of height and its row has {rect.height} — "
+            "give the row a larger `weight`, or take something off the page; nothing will shrink")
+    fitted = rect if natural is None else standing(rect, min(natural, rect.height), cell.get("valign", "top"))
+    with _said(what, typed=True):
+        return part.draw(page, spec, part.read(spec, cell, what), rect, what, Room(own_row, by_panel, seen, fitted))
+
+
+def drawn_frame(seen: list[LaidCell], cell_id: str) -> Rect | None:
+    """The frame the part of the cell named `cell_id` drew, among the cells laid so far; None when none is named so.
+
+    後から描く部品 (= 表の列に揃えるグラフ) が、前に置いたマスの描いた枠を引く口。同じ id のマスが 2 つあれば、
+    頁の組み方が後で止める (= ここは先の方を返す)。
+    """
+    return next((laid.drawn for laid in seen if laid.cell_id == cell_id), None)
+
+
+@contextmanager
+def tagged(page: Page, tag: str) -> Iterator[None]:
+    """Mark every element drawn on the page inside the block with `tag` (= `"layer"`, `"cell-part"`).
+
+    書き出しが図形の名前に `pam:<印>:<頁の中の番号>` と書き、検査が pptx の上でどの図形が何かを読む。印の無い
+    頁は今まで通りに書き出される。中の塊で印を付けた要素は、その印のまま残す (= 重ねた表のセルの部品は
+    `cell-part`。一番内側の印がその図形が何かを言う)。
+    """
+    if not TAG_FORM.fullmatch(tag):
+        raise ValueError(f"a tag is lower-case words joined by '-', as in \"cell-part\", not {tag!r}")
+    first = len(page.elements)
+    yield
+    page.elements[first:] = [element if element.tag else dataclasses.replace(element, tag=tag)
+                             for element in page.elements[first:]]
 
 
 def standing(rect: Rect, height: int, valign: str) -> Rect:
@@ -198,7 +295,7 @@ def standing(rect: Rect, height: int, valign: str) -> Rect:
     return Rect(rect.left, rect.top + {"top": 0, "middle": spare // 2, "bottom": spare}[valign], rect.width, height)
 
 
-def lay_grid(page: Page, spec: Spec, area: Rect, seen: list) -> None:
+def lay_grid(page: Page, spec: Spec, area: Rect, seen: list[LaidCell]) -> None:
     """Cells on a grid of columns and rows, backdrops under them.
 
     列と行は本体を比で分け合い (= 間は `gap_x` と `gap_y`)、背景は覆う範囲いっぱいに置く。マスの中身 (= 箱・文字・表・
@@ -228,18 +325,17 @@ def lay_grid(page: Page, spec: Spec, area: Rect, seen: list) -> None:
         raise PageFullError(f"{reason}{_columns_that_fit(page, spec, area, widths, down, backdrops, cells, inset)}") from reason
 
 
-def _drawn(seen: tuple, drawn: Rect, cell: dict) -> tuple:
+def _drawn(seen: LaidCell, drawn: Rect, cell: dict) -> LaidCell:
     """A cell's entry once its part is drawn in `drawn`, a rect lower than the cell: where an arrow ends is the box drawn.
 
     矢印の端は、どの部品も描いた箱。矢印が通れない所 (= 障害) は、`obstacle_is_drawn` の部品 (= 入れ物) だけ描いた
     箱で、ほかの部品はマスのまま (= 中身のあるマスは、描いた所の外も塞ぐ。入れ物の余りは前から空きとして横切れる)。
     """
-    name, cell_rect, blank, _ends = seen
-    return (name, drawn if held(cell).traits.obstacle_is_drawn else cell_rect, blank, drawn)
+    return LaidCell(seen.cell_id, drawn if held(cell).traits.obstacle_is_drawn else seen.rect, seen.blank, drawn)
 
 
 def _lay(page: Page, spec: Spec, squares: tuple[list[Rect], list[Rect]], backdrops: list, cells: list, inset: int,
-         seen: list) -> None:
+         seen: list[LaidCell]) -> None:
     """The backdrops, then the cells, on the squares of a grid (= the columns and the rows, as rects)."""
     where = "compose"
     across, down = squares
@@ -265,12 +361,12 @@ def _lay(page: Page, spec: Spec, squares: tuple[list[Rect], list[Rect]], backdro
             raise PageFullError(f"{what}: the squares it covers are too small to keep {inset} EMU round what stands "
                                 "in them — fewer rows or columns, or a larger share for them; nothing will "
                                 "shrink") from reason
-        natural = _natural(page, spec, cell, rect.width, what)
+        natural = cell_height(page, spec, cell, rect.width, what)
         at = len(seen)
-        seen.append((str(cell["id"]) if "id" in cell else None, rect, _blank(spec, cell, what), rect))
+        seen.append(LaidCell(str(cell["id"]) if "id" in cell else None, rect, _blank(spec, cell, what), rect))
         # 格子のカードは字を箱の上端から置く (= 行をまたぐカードと 1 行のカードで箱の高さが違い、縦の中央に
         # 置くと、同じ行から始まるカードの見出しの上端がずれる)
-        drawn = _place(page, spec, cell, rect, natural, True, what, seen, by_panel=True)
+        drawn = place_cell(page, spec, cell, rect, natural, True, what, seen, by_panel=True)
         if drawn is not None:
             seen[at] = _drawn(seen[at], drawn, cell)
 
@@ -337,7 +433,7 @@ def _least_width(page: Page, spec: Spec, cell: dict, width: int, height: int, wi
     幅とする。入る幅と入らない幅で挟み込む (= 幅が広いほど入りやすいとして)。今の幅で入るマスは `GRID_KEEP_SHARE`
     までしか狭めない。
     """
-    if not _part(cell, what).traits.narrows:
+    if not cell_part(cell, what).traits.narrows:
         return width
 
     def fits(at: int) -> bool:
@@ -361,7 +457,7 @@ def _fits(page: Page, spec: Spec, cell: dict, rect: Rect, what: str) -> bool:
     """Whether a cell's part is placed in that rect without stopping (= tried on a scratch copy of the page)."""
     trial = _scratch(page)
     try:
-        _place(trial, spec, cell, rect, _natural(trial, spec, cell, rect.width, what), True, what, [], by_panel=True)
+        place_cell(trial, spec, cell, rect, cell_height(trial, spec, cell, rect.width, what), True, what, [], by_panel=True)
     except PageFullError:
         return False
     return True
@@ -495,7 +591,8 @@ def _grows(page: Page, cell: dict) -> bool:
     if page.theme.box_height != "page":
         return False
     part = held(cell)
-    return part.traits.fills_cell or any(_grows(page, inner) for row in part.inner_rows(cell) for inner in row["cells"])
+    return part.traits.fills_cell or any(_grows(page, inner)
+                                         for rows in part.inner_rows(cell) for row in rows for inner in row["cells"])
 
 
 def _with_words(page: Page, box: Box, width: int, held: int) -> int:
@@ -531,7 +628,7 @@ def _measure(page: Page, spec: Spec, rows, width: int, where: str, *, fitting: b
             only_keys(cell, {"weight", *cell_keys()}, f"{what}, cell {index}")
         weights = [read_weight(cell, f"{what}, cell {index}") for index, cell in enumerate(cells, start=1)]
         columns = Rect(0, 0, width, 1).columns(weights, gap=gap)
-        measured = [(cell, column, _natural(page, spec, cell, column.width, f"{what}, cell {index}"))
+        measured = [(cell, column, cell_height(page, spec, cell, column.width, f"{what}, cell {index}"))
                     for index, (cell, column) in enumerate(zip(cells, columns), start=1)]
         shares = "weight" in row
         naturals = [natural for _cell, _column, natural in measured]
@@ -555,7 +652,7 @@ def _fitted_share(page: Page, spec: Spec, row: dict, measured: list, what: str) 
     for index, (cell, column, natural) in enumerate(measured, start=1):
         if natural is None:
             where = f"{what}, cell {index}"
-            part = _part(cell, where)
+            part = cell_part(cell, where)
             with _said(where, typed=False):
                 natural = part.fit(page, spec, part.read(spec, cell, where), column.width, where)
             if natural is None:
@@ -565,62 +662,6 @@ def _fitted_share(page: Page, spec: Spec, row: dict, measured: list, what: str) 
                     "cell, or in a `panel`")
         heights.append(natural)
     return max(heights)
-
-
-def _part(cell: dict, what: str) -> Part:
-    """The one part a cell holds, refused when it writes a key another part reads or a `valign` it cannot take."""
-    named = [part for part in PARTS.values() if part.name in cell]
-    if not named:
-        raise PageTypeError(f"{what} holds nothing — give it one of: {', '.join(PARTS)}")
-    if len(named) > 1:
-        raise PageTypeError(
-            f"{what} holds {', '.join(part.name for part in named)} — one part per cell; put the others in cells beside it, "
-            "or stack them in this cell with `rows` (= a part, then the next under it), or in a `panel` that holds them")
-    part = named[0]
-    for other in PARTS.values():
-        for key, belongs in other.keys.items():
-            if key in cell and other is not part:
-                raise PageTypeError(f"{what}: `{key}` {belongs}, and this cell holds {part.name}")
-    if "valign" in cell:
-        if not part.traits.keeps_height:
-            keeping = [name for name, each in PARTS.items() if each.traits.keeps_height]
-            raise PageTypeError(f"{what}: `valign` places a part that keeps its own height ({', '.join(keeping)}) "
-                                f"in its cell, and a {part.name} takes the height of its cell — there is nowhere to move it")
-        if cell["valign"] not in VALIGNS:
-            raise PageTypeError(
-                f"{what}: `valign` is {' or '.join(repr(name) for name in VALIGNS)}, not {cell['valign']!r}")
-    return part
-
-
-def _natural(page: Page, spec: Spec, cell: dict, width: int, what: str) -> int | None:
-    """How tall a cell is for its own words, or None when it takes whatever room it is given."""
-    part = _part(cell, what)
-    with _said(what, typed=False):
-        return part.measure(page, spec, part.read(spec, cell, what), width, what)
-
-
-def _place(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | None, own_row: bool,
-           what: str, seen: list, *, by_panel: bool = False) -> Rect | None:
-    """Put one cell's part in its rect; the box it is drawn in, where an arrow ends (= None when that is the cell itself).
-
-    `own_row` は、段が中身の言葉ぶんの高さの段か (= その段のカードは段の高さに揃える)。
-    `by_panel` は、同じ段に入れ物が在るか (= カードの字を、入れ物の見出しと同じ上端から置く)。
-    残りを分け合う段では、自分の高さを持つ部品は自分の高さのまま上に寄る (= 頁の高さを配らない)。
-    頁の高さを使う資料 (= `box_height = "page"`) では、カードと入れ物はどの段でも置かれたマスを使い切る。
-
-    ⚠ **分け合う段が、自分の高さを持つ部品 (= `stops_short`) より低ければ止まる。**段の高さに切り詰めて置いていた
-    間は、カードの字が箱からはみ出し、文章の枠は字より短かった。入れ子の段と表は、自分で同じことを言う。
-
-    返す矩形は、矢印 (`links`) が付く箱 (= マスより低く描いた部品は、描いた箱。マスの余りに矢印を付けない)。
-    """
-    part = _part(cell, what)
-    if natural is not None and natural > rect.height and part.traits.stops_short:
-        raise PageFullError(
-            f"{what}: this {part.name} needs {natural} EMU of height and its row has {rect.height} — "
-            "give the row a larger `weight`, or take something off the page; nothing will shrink")
-    fitted = rect if natural is None else standing(rect, min(natural, rect.height), cell.get("valign", "top"))
-    with _said(what, typed=True):
-        return part.draw(page, spec, part.read(spec, cell, what), rect, what, Room(own_row, by_panel, seen, fitted))
 
 
 @contextmanager

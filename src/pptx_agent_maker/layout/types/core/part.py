@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any, Mapping, Protocol
+from typing import Any, Mapping, NamedTuple, Protocol
 
 from ...geometry import Rect
 from ...parts.page import Page
@@ -28,6 +28,8 @@ class PartTraits:
     `obstacle_is_drawn` = 矢印のよけ先を、マスでなく描いた箱にする (= 箱の余りは空きとして横切れる)。
     `aligns_beside` = 同じ段のカードに、字をこの部品の見出しと同じ上端から置かせる (= 見出しどうしが同じ高さに並ぶ)。
     `called_bare` = 濃い地の箱の中に直に置いた時に、止める文が呼ぶ名前 (= "" は部品の名前)。
+    `grounds_inside` = 中の段が、部品の描く箱の地の上に在る (= カード・入れ物。中の字はその箱の地で読む)。中の段を
+    持ち、これが偽の部品は、自分では何も描かない (= 入れ子の段。中の段は外の地の上に在る)。
     """
 
     keeps_height: bool = False
@@ -37,6 +39,21 @@ class PartTraits:
     obstacle_is_drawn: bool = False
     aligns_beside: bool = False
     called_bare: str = ""
+    grounds_inside: bool = False
+
+
+class LaidCell(NamedTuple):
+    """One cell of the page as it is laid: its id, its rect, whether it holds nothing, and the frame its part drew.
+
+    頁の組み方が、置いたマスごとに 1 つ足す (= 頁のマスの並び。入れ子の段の中のマスも足す)。`drawn` は部品が描いた
+    枠で、矢印 (`links`) が付き、後から描く部品が id で引く (= `core/rows.py` の `drawn_frame`)。描く前と、マスその
+    ものに描いた部品では、マスの矩形。
+    """
+
+    cell_id: str | None
+    rect: Rect
+    blank: bool
+    drawn: Rect
 
 
 @dataclass(frozen=True)
@@ -45,13 +62,13 @@ class Room:
 
     `own_row` = 段が中身の言葉ぶんの高さの段か (= その段のカードは段の高さに揃える)。`by_panel` = 同じ段に入れ物が
     在るか (= カードの字を入れ物の見出しと同じ上端から置く)。`seen` = 頁のマスの並び (= 入れ子の段が自分のマスを
-    足す。`links` が読む)。`stood` = 自分の高さを持つ部品が立つ矩形 (= マスの中の `valign` の位置。高さを持たない
-    部品にはマスそのもの)。
+    足す。`links` が読み、後から描く部品が描いた枠を id で引く)。`stood` = 自分の高さを持つ部品が立つ矩形 (= マスの
+    中の `valign` の位置。高さを持たない部品にはマスそのもの)。
     """
 
     own_row: bool
     by_panel: bool
-    seen: list
+    seen: list[LaidCell]
     stood: Rect
 
 
@@ -109,12 +126,16 @@ class Part(Protocol):
         """Whether the part reads on a deep ground it stands on straight (= it has a ground of its own, or no words)."""
         return False
 
-    def inner_rows(self, cell: dict) -> list:
-        """The rows the cell holds inside this part, as written (= [] when none, or when they are not a list)."""
+    def inner_rows(self, cell: dict) -> list[list]:
+        """The rows the cell holds inside this part, as written: one list of rows for each box that holds some.
+
+        箱を 1 つ持つ部品 (= カード・入れ物・入れ子の段) は 1 つの並びを返す。段を持たない箱と、並びでない書き方は
+        数えない (= 何も持たなければ [])。
+        """
         return []
 
-    def with_inner_rows(self, cell: dict, rows: list) -> dict:
-        """A copy of the cell with the rows inside this part replaced (= the pair of `inner_rows`)."""
+    def with_inner_rows(self, cell: dict, rows: list[list]) -> dict:
+        """A copy of the cell with the rows inside this part replaced, box by box (= the pair of `inner_rows`)."""
         return cell
 
 
