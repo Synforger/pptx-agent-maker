@@ -49,8 +49,8 @@ new = "        return True"
 [[mutant]]
 name = "the numbers are printed although the page said not to"
 file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
-old = "    number_format = value_format(plan) if plan.labels else \"\""
-new = "    number_format = value_format(plan)"
+old = "        number_format = value_format(plan, index=index) if plan.labels else \"\""
+new = "        number_format = value_format(plan, index=index)"
 
 [[mutant]]
 name = "a number is printed as a whole number whatever places were written"
@@ -61,13 +61,13 @@ new = "    number = \"#,##0\""
 [[mutant]]
 name = "the unit is left off the numbers"
 file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
-old = "    unit = f'\"{plan.unit}\"' if plan.unit else \"\""
+old = "    unit = f'\"{said}\"' if said else \"\""
 new = "    unit = \"\""
 
 [[mutant]]
 name = "the numbers inside stacked columns are all set in the colour of the body"
 file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
-old = "label_colour=palette.words_on(colour, page.theme.type.body) if stacked else \"\","
+old = "label_colour=palette.words_on(colour, page.theme.type.body) if plan.kind == \"stacked\" else \"\","
 new = "label_colour=\"\","
 
 [[mutant]]
@@ -205,14 +205,14 @@ new = ""
 [[mutant]]
 name = "the grid is left on"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "    chart.value_axis.has_major_gridlines = False\n"
+old = "    primary(chart).has_major_gridlines = False\n"
 new = ""
 
 [[mutant]]
 name = "the value axis is always there"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "    chart.value_axis.visible = element.axis or bool(named)\n"
-new = "    chart.value_axis.visible = True\n"
+old = "    primary(chart).visible = element.axis or bool(named)\n"
+new = "    primary(chart).visible = True\n"
 
 [[mutant]]
 name = "a negative bar loses its colour"
@@ -333,8 +333,8 @@ new = "        pass"
 [[mutant]]
 name = "a series on a light ground is drawn with no edge"
 file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
-old = "            outline=edge or (palette.paper if stacked else \"\")))"
-new = "            outline=palette.paper if stacked else \"\"))"
+old = "            outline=edge or (palette.paper if stacked else \"\"),"
+new = "            outline=palette.paper if stacked else \"\","
 
 # -- a chart of points ----------------------------------------------------------
 
@@ -383,8 +383,8 @@ new = "    if False:\n        _scatter(slide, element, theme)"
 [[mutant]]
 name = "the scale is read and dropped"
 file = "src/pptx_agent_maker/layout/types/bodies/chart/__init__.py"
-old = "callouts=callouts, scale=plan.scale, x_title=plan.titles[0], y_title=plan.titles[1], **look))"
-new = "callouts=callouts, x_title=plan.titles[0], y_title=plan.titles[1], **look))"
+old = "pinned=pinned, callouts=callouts, scale=plan.scale,"
+new = "pinned=pinned, callouts=callouts,"
 
 [[mutant]]
 name = "a chart with a scale hides its axis once its numbers are on the bars"
@@ -395,7 +395,7 @@ new = "        return not self.bare and not self.labels"
 [[mutant]]
 name = "the scale draws no lines at its steps"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "        chart.value_axis.has_major_gridlines = True\n        grid = chart.value_axis.major_gridlines.format.line\n        grid.color.rgb = _colour(element.line)\n        grid.width = Emu(theme.spacing.hairline)\n"
+old = "        primary(chart).has_major_gridlines = True\n        grid = primary(chart).major_gridlines.format.line\n        grid.color.rgb = _colour(element.line)\n        grid.width = Emu(theme.spacing.hairline)\n"
 new = ""
 
 [[mutant]]
