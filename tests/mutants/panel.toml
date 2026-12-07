@@ -188,14 +188,14 @@ new = "        if False:\n            return None"
 [[mutant]]
 name = "a panel that is too tall for its row is let through"
 file = "src/pptx_agent_maker/layout/types/cells/panel.py"
-old = "traits = PartTraits(stops_short=True, narrows=True, fills_cell=True, obstacle_is_drawn=True, aligns_beside=True)"
-new = "traits = PartTraits(narrows=True, fills_cell=True, obstacle_is_drawn=True, aligns_beside=True)"
+old = "traits = PartTraits(stops_short=True, narrows=True, fills_cell=True, obstacle_is_drawn=True, aligns_beside=True,"
+new = "traits = PartTraits(narrows=True, fills_cell=True, obstacle_is_drawn=True, aligns_beside=True,"
 
 [[mutant]]
 name = "a deck that uses the page height does not stretch a panel"
 file = "src/pptx_agent_maker/layout/types/cells/panel.py"
-old = "traits = PartTraits(stops_short=True, narrows=True, fills_cell=True, obstacle_is_drawn=True, aligns_beside=True)"
-new = "traits = PartTraits(stops_short=True, narrows=True, obstacle_is_drawn=True, aligns_beside=True)"
+old = "traits = PartTraits(stops_short=True, narrows=True, fills_cell=True, obstacle_is_drawn=True, aligns_beside=True,"
+new = "traits = PartTraits(stops_short=True, narrows=True, obstacle_is_drawn=True, aligns_beside=True,"
 
 [[mutant]]
 name = "a panel in a row of its own words is drawn only as tall as its words"

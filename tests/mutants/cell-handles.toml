@@ -1,0 +1,79 @@
+# The handles a part outside the rows builds on: the rows inside a part walked box by box, the deep ground judged on
+# the part before its boxes, the frame a cell drew found by its id, and the tag a drawn element carries into the
+# names of its shapes.
+
+tests = ["tests/layout/test_cell_handles.py", "tests/layout/test_cell_parts.py"]
+
+# -- the rows inside a part, box by box --
+
+[[mutant]]
+name = "the legend of the page counts the first box of a part only"
+file = "src/pptx_agent_maker/layout/types/core/frame.py"
+old = "for part in holding(cell) for rows in part.inner_rows(cell))"
+new = "for part in holding(cell) for rows in part.inner_rows(cell)[:1])"
+
+[[mutant]]
+name = "a recipe part is written out in the first box of a part only"
+file = "src/pptx_agent_maker/project/files/recipes.py"
+old = "[_rows(where, rows, parts, calling) for rows in boxes]"
+new = "[_rows(where, rows, parts, calling) for rows in boxes[:1]] + boxes[1:]"
+
+[[mutant]]
+name = "a part whose boxes hold rows is let onto a deep ground for what its boxes hold"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "            draws = part.traits.grounds_inside or not boxes"
+new = "            draws = not boxes"
+
+[[mutant]]
+name = "the words on a card's own ground are judged on the ground under the card"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = """            if part.traits.grounds_inside:
+                continue"""
+new = """            if False:
+                continue"""
+
+# -- the frame a cell drew --
+
+[[mutant]]
+name = "the frame found by an id is the whole cell, not the box drawn in it"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "return next((laid.drawn for laid in seen if laid.cell_id == cell_id), None)"
+new = "return next((laid.rect for laid in seen if laid.cell_id == cell_id), None)"
+
+# -- the tag of a drawn element --
+
+[[mutant]]
+name = "what is drawn inside a tagged block keeps no tag"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    page.elements[first:] = [element if element.tag else dataclasses.replace(element, tag=tag)"
+new = "    page.elements[first:] = [element if True else dataclasses.replace(element, tag=tag)"
+
+[[mutant]]
+name = "an outer tag is written over the tag an inner block set"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    page.elements[first:] = [element if element.tag else dataclasses.replace(element, tag=tag)"
+new = "    page.elements[first:] = [dataclasses.replace(element, tag=tag) if True else element"
+
+[[mutant]]
+name = "a tag that a shape's name cannot give back is taken"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if not TAG_FORM.fullmatch(tag):"
+new = "    if False:"
+
+[[mutant]]
+name = "the shapes of a tagged element keep the names python-pptx gave them"
+file = "src/pptx_agent_maker/write/pptx.py"
+old = "                shape.name = shape_name(element.tag, number)"
+new = "                pass"
+
+[[mutant]]
+name = "the place of a tagged element on its page is counted from 0"
+file = "src/pptx_agent_maker/write/pptx.py"
+old = "    for number, element in enumerate(elements, start=1):"
+new = "    for number, element in enumerate(elements):"
+
+[[mutant]]
+name = "a name whose number is not a number is read as a tag"
+file = "src/pptx_agent_maker/layout/parts/elements.py"
+old = "    if head != TAG_HEAD or not tag or not number.isdigit():"
+new = "    if head != TAG_HEAD or not tag:"

@@ -23,7 +23,8 @@ class Panel(Part):
     """A box that holds rows: the height of its heading and its rows, or what is left when a row inside shares it."""
 
     name = "panel"
-    traits = PartTraits(stops_short=True, narrows=True, fills_cell=True, obstacle_is_drawn=True, aligns_beside=True)
+    traits = PartTraits(stops_short=True, narrows=True, fills_cell=True, obstacle_is_drawn=True, aligns_beside=True,
+                        grounds_inside=True)
 
     def read(self, spec: Spec, cell: dict, what: str) -> tuple[PanelBox, list]:
         return read_panel(spec, cell["panel"], f"{what}, panel"), cell["panel"]["rows"]
@@ -55,10 +56,11 @@ class Panel(Part):
     def own_ground(self, read: tuple[PanelBox, list]) -> bool:
         return True
 
-    def inner_rows(self, cell: dict) -> list:
+    def inner_rows(self, cell: dict) -> list[list]:
         panel = cell.get("panel")
         rows = panel.get("rows") if isinstance(panel, dict) else None
-        return rows if isinstance(rows, list) else []
+        return [rows] if isinstance(rows, list) and rows else []
 
-    def with_inner_rows(self, cell: dict, rows: list) -> dict:
-        return {**cell, "panel": {**cell["panel"], "rows": rows}}
+    def with_inner_rows(self, cell: dict, rows: list[list]) -> dict:
+        (inside,) = rows
+        return {**cell, "panel": {**cell["panel"], "rows": inside}}
