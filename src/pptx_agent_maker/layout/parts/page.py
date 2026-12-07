@@ -693,7 +693,7 @@ class Page:
         return placed
 
     def chart(self, chart: Chart) -> None:
-        """A chart, already worked out (= `types/bodies/chart.py` decides what is drawn and how).
+        """A chart, already worked out (= `types/bodies/chart/` decides what is drawn and how).
 
         グラフは頁の図解に数える (= 数字を形で見せている)。
         """

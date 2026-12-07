@@ -1,90 +1,90 @@
 # A chart drawn from its numbers: what is drawn, how it is written out, and how it travels with its page.
 
-tests = ["tests/layout/test_chart.py", "tests/layout/test_scatter.py"]
+tests = ["tests/layout/test_chart.py", "tests/layout/test_scatter.py", "tests/layout/test_scales.py"]
 
-# -- what is drawn (layout/types/bodies/chart.py) --------------------------------
+# -- what is drawn (layout/types/bodies/chart/) --------------------------------
 
 [[mutant]]
 name = "with a highlight, everything is grey"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "return (_standing_colour(page, standing_tone) if standing_out else palette.muted), \"\""
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
+old = "return (standing_colour(page, standing_tone) if standing_out else palette.muted), \"\""
 new = "return palette.muted, \"\""
 
 [[mutant]]
 name = "the category that stands out is not painted"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "points=((one_category, _standing_colour(page, plan.highlight_tone)),) if one_category is not None else (),"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
+old = "points=((one_category, standing_colour(page, plan.highlight_tone)),) if one_category is not None else (),"
 new = "points=(),"
 
 [[mutant]]
 name = "series nobody coloured are all drawn in the accent"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
 old = "        return getattr(palette, UNSAID[index]), \"\""
 new = "        return palette.accent, \"\""
 
 [[mutant]]
 name = "a fourth series nobody coloured is drawn in the first colour again"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
 old = "    if index < len(UNSAID):\n        return getattr(palette, UNSAID[index]), \"\""
 new = "    if True:\n        return getattr(palette, UNSAID[index % len(UNSAID)]), \"\""
 
 [[mutant]]
 name = "a series' tone is not read"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
 old = "        colour, _words, edge = page.ground(tone)"
 new = "        colour, _words, edge = palette.accent, \"\", \"\""
 
 [[mutant]]
 name = "the legend is there for one series too"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "    return tuple(drawn), len(drawn) > 1"
 new = "    return tuple(drawn), True"
 
 [[mutant]]
 name = "the bars carry their numbers and the axis repeats them"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/plan.py"
 old = "        return not self.bare and (not self.labels or self.scale is not None)"
 new = "        return True"
 
 [[mutant]]
 name = "the numbers are printed although the page said not to"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "    number_format = _format(plan) if plan.labels else \"\""
-new = "    number_format = _format(plan)"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
+old = "    number_format = value_format(plan) if plan.labels else \"\""
+new = "    number_format = value_format(plan)"
 
 [[mutant]]
 name = "a number is printed as a whole number whatever places were written"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
 old = "    number = \"#,##0\" + (\".\" + \"0\" * places if places else \"\")"
 new = "    number = \"#,##0\""
 
 [[mutant]]
 name = "the unit is left off the numbers"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
 old = "    unit = f'\"{plan.unit}\"' if plan.unit else \"\""
 new = "    unit = \"\""
 
 [[mutant]]
 name = "the numbers inside stacked columns are all set in the colour of the body"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "label_colour=palette.words_on(colour, page.theme.type.body) if stacked else \"\","
 new = "label_colour=\"\","
 
 [[mutant]]
 name = "the words of a chart are set at the size of a caption"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/__init__.py"
 old = "size=theme.type.body, colour=palette.ink"
 new = "size=theme.type.caption, colour=palette.ink"
 
 [[mutant]]
 name = "a category may stand out among several series"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "        if in_categories and len(names) > 1:"
 new = "        if False:"
 
 [[mutant]]
 name = "a highlight and a tone are both taken"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "        if toned:\n            raise PageTypeError(f\"{what}: `highlight` already says"
 new = "        if False:\n            raise PageTypeError(f\"{what}: `highlight` already says"
 
@@ -92,43 +92,43 @@ new = "        if False:\n            raise PageTypeError(f\"{what}: `highlight`
 
 [[mutant]]
 name = "true is read as the number one"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
 old = "if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):"
 new = "if not isinstance(value, (int, float)) or not math.isfinite(value):"
 
 [[mutant]]
 name = "a number that is not finite is drawn"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
 old = "if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):"
 new = "if isinstance(value, bool) or not isinstance(value, (int, float)):"
 
 [[mutant]]
 name = "a series with too few numbers is not refused"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
 old = "if not isinstance(values, list) or len(values) != len(categories):"
 new = "if not isinstance(values, list):"
 
 [[mutant]]
 name = "a category written twice is not refused"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "    if len(set(categories)) != len(categories):"
 new = "    if False:"
 
 [[mutant]]
 name = "the numbers may come from a file and from the page at once"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "        if \"categories\" in written or \"series\" in written:"
 new = "        if False:"
 
 [[mutant]]
 name = "a whole number from a file is read as a fraction"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
 old = "value = int(cell) if cell.strip().lstrip(\"+-\").isdigit() else float(cell)"
 new = "value = float(cell)"
 
 [[mutant]]
 name = "a row of another length in a file is read as far as it goes"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
 old = "        if len(row) != len(rows[0]) or not row[0].strip():"
 new = "        if not row[0].strip():"
 
@@ -136,61 +136,61 @@ new = "        if not row[0].strip():"
 
 [[mutant]]
 name = "a total that does not match the steps is drawn as written"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "            if index and step != running:"
 new = "            if False:"
 
 [[mutant]]
 name = "the first total is held to the steps before it, of which there are none"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "            if index and step != running:"
 new = "            if step != running:"
 
 [[mutant]]
 name = "the steps after a total carry on from before it"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "            running = step\n"
 new = ""
 
 [[mutant]]
 name = "a step up stands on where it ends, not where it began"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "foot = max(before, running) if below else min(before, running)"
 new = "foot = min(before, running) if below else max(before, running)"
 
 [[mutant]]
 name = "a step below zero is stacked upward"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "        tall = -abs(value) if below else abs(value)"
 new = "        tall = abs(value)"
 
 [[mutant]]
 name = "a step across zero is drawn"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "        if before * running < 0:"
 new = "        if False:"
 
 [[mutant]]
 name = "the steps are added as binary fractions"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "        step = Decimal(str(value))"
 new = "        step = Decimal(value)"
 
 [[mutant]]
 name = "a step down is filed with the steps up"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "up.append(tall if value >= 0 else None), down.append(tall if value < 0 else None), total.append(None)"
 new = "up.append(tall), down.append(None), total.append(None)"
 
 [[mutant]]
 name = "the base of a waterfall is painted"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "        Series(\"(base)\", tuple(base)),"
 new = "        Series(\"(base)\", tuple(base), palette.rule),"
 
 [[mutant]]
 name = "a step down is printed with a plus"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "**labelled(\"-\", palette.bad)),"
 new = "**labelled(\"+\", palette.bad)),"
 
@@ -332,7 +332,7 @@ new = "            pass"
 
 [[mutant]]
 name = "a series on a light ground is drawn with no edge"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "            outline=edge or (palette.paper if stacked else \"\")))"
 new = "            outline=palette.paper if stacked else \"\"))"
 
@@ -340,25 +340,25 @@ new = "            outline=palette.paper if stacked else \"\"))"
 
 [[mutant]]
 name = "a scatter is let through with an axis nobody named"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "        if not isinstance(title, str) or not title.strip():"
 new = "        if False:"
 
 [[mutant]]
 name = "a scatter takes the keys of a chart of categories"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "    unknown = sorted(set(written) - set(POINT_KEYS))"
 new = "    unknown = []"
 
 [[mutant]]
 name = "the x of every point is its y"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "xs=tuple(x for x, _y in points)))"
 new = "xs=tuple(y for _x, y in points)))"
 
 [[mutant]]
 name = "an empty cell of a scatter's file is read as a point at zero"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "            if cell.strip():\n                points[column - 2].append((x, number(cell, row_number, column)))"
 new = "            if True:\n                points[column - 2].append((x, number(cell or \"0\", row_number, column)))"
 
@@ -382,13 +382,13 @@ new = "    if False:\n        _scatter(slide, element, theme)"
 
 [[mutant]]
 name = "the scale is read and dropped"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = 'callouts=callouts, scale=plan.scale, log=plan.log, x_title=plan.titles[0], y_title=plan.titles[1], **look))'
-new = 'callouts=callouts, log=plan.log, x_title=plan.titles[0], y_title=plan.titles[1], **look))'
+file = "src/pptx_agent_maker/layout/types/bodies/chart/__init__.py"
+old = "callouts=callouts, scale=plan.scale, x_title=plan.titles[0], y_title=plan.titles[1], **look))"
+new = "callouts=callouts, x_title=plan.titles[0], y_title=plan.titles[1], **look))"
 
 [[mutant]]
 name = "a chart with a scale hides its axis once its numbers are on the bars"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/plan.py"
 old = "        return not self.bare and (not self.labels or self.scale is not None)"
 new = "        return not self.bare and not self.labels"
 
@@ -401,25 +401,25 @@ new = ""
 [[mutant]]
 name = "the axis is left to PowerPoint whatever the scale says"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "        chart.value_axis.minimum_scale = low\n"
-new = "        pass\n"
+old = "    axis.minimum_scale = scale.low\n"
+new = "    pass\n"
 
 [[mutant]]
 name = "a value past the axis is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "    if outside:\n        raise PageTypeError(f\"{where}: {', '.join(outside)} fall outside"
-new = "    if False:\n        raise PageTypeError(f\"{where}: {', '.join(outside)} fall outside"
+file = "src/pptx_agent_maker/layout/parts/scales.py"
+old = "        if outside:\n            raise ScaleError(f\"{where}: {', '.join(outside)} fall outside"
+new = "        if False:\n            raise ScaleError(f\"{where}: {', '.join(outside)} fall outside"
 
 [[mutant]]
 name = "steps that do not divide the axis are let through"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/parts/scales.py"
 old = "abs(ticks - round(ticks)) > 1e-9 or "
 new = ""
 
 [[mutant]]
 name = "a stacked column may start above zero"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = 'if plan.kind == "stacked" and low > 0:'
+file = "src/pptx_agent_maker/layout/parts/scales.py"
+old = "if kind == \"stacked\" and low > 0:"
 new = "if False:"
 
 [[mutant]]
@@ -432,31 +432,31 @@ new = ""
 
 [[mutant]]
 name = "a bare chart still prints the numbers on its bars"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "highlight, unit, labels and not bare,"
 new = "highlight, unit, labels,"
 
 [[mutant]]
 name = "a bare chart still draws its value axis"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/plan.py"
 old = "        return not self.bare and (not self.labels or self.scale is not None)"
 new = "        return not self.labels or self.scale is not None"
 
 [[mutant]]
 name = "bare is taken for any kind of chart"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "    if kind not in BARE:"
 new = "    if False:"
 
 [[mutant]]
 name = "bare is written beside the keys that speak of numbers"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "    if said:\n        raise PageTypeError(f\"{what}: `bare` shows"
 new = "    if False:\n        raise PageTypeError(f\"{what}: `bare` shows"
 
 [[mutant]]
 name = "bare is read as true for anything written"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "    if not isinstance(bare, bool):\n        raise PageTypeError(f\"{what}: `bare`"
 new = "    if False:\n        raise PageTypeError(f\"{what}: `bare`"
 
@@ -464,67 +464,67 @@ new = "    if False:\n        raise PageTypeError(f\"{what}: `bare`"
 
 [[mutant]]
 name = "a note is set centred instead of to the names' edge"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/pointing.py"
 old = 'align="right", size=small'
 new = 'align="center", size=small'
 
 [[mutant]]
 name = "a note is set above its name"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/pointing.py"
 old = "round(inner.top + slot * (index + 0.5) + line / 2)"
 new = "round(inner.top + slot * (index + 0.5) - line / 2 - height)"
 
 [[mutant]]
 name = "a note does not keep the names' distance from the axis"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/pointing.py"
 old = "inner.left - theme.spacing.bar_pad_y - width"
 new = "inner.left - width"
 
 [[mutant]]
 name = "the plot does not stand clear of a note wider than every name"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/pointing.py"
 old = "+ [theme.width(note, small) for note in plan.notes], default=0)"
 new = "+ [], default=0)"
 
 [[mutant]]
 name = "a note is set as big and as dark as a name"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/pointing.py"
 old = "size=small, colour=theme.palette.muted)"
 new = 'size=0, colour="")'
 
 [[mutant]]
 name = "a category with nothing to add still gets a note"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/pointing.py"
 old = "for index, note in enumerate(plan.notes) if note)"
 new = "for index, note in enumerate(plan.notes))"
 
 [[mutant]]
 name = "bars too close for their notes print the notes over the next name"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/pointing.py"
 old = "    if slot < line + height:"
 new = "    if False:"
 
 [[mutant]]
 name = "notes do not have to be one for each category"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/pointing.py"
 old = "or len(listed) != len(categories)"
 new = "or False"
 
 [[mutant]]
 name = "notes are taken for any kind of chart"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/pointing.py"
 old = "    if kind not in (\"bar\", \"strip\"):\n        raise PageTypeError(f\"{what}: `notes` are set"
 new = "    if False:\n        raise PageTypeError(f\"{what}: `notes` are set"
 
 [[mutant]]
 name = "notes are written beside a scale"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "    if plan.notes:\n        raise PageTypeError(f\"{where}: a chart with notes"
-new = "    if False:\n        raise PageTypeError(f\"{where}: a chart with notes"
+file = "src/pptx_agent_maker/layout/parts/scales.py"
+old = "    if values.notes:\n        raise ScaleError(f\"{where}: a chart with notes"
+new = "    if False:\n        raise ScaleError(f\"{where}: a chart with notes"
 
 [[mutant]]
 name = "a chart with notes alone is left to powerpoint, and its notes never placed"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/__init__.py"
 old = "if plan.callouts or plan.notes"
 new = "if plan.callouts"
 
@@ -548,7 +548,7 @@ new = 'callout.colour or element.colour, align="center")'
 
 [[mutant]]
 name = "each note has a box as wide as its own words, so the left edges drift"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/pointing.py"
 old = "    width = max(theme.width(note, small) for note in plan.notes)"
 new = "    width = theme.width(plan.notes[0], small)"
 
@@ -556,85 +556,85 @@ new = "    width = theme.width(plan.notes[0], small)"
 
 [[mutant]]
 name = "the grid of a scatter is asked for and never coloured"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/__init__.py"
 old = 'grid=page.theme.palette.rule if points.grid else "",'
 new = 'grid="",'
 
 [[mutant]]
 name = "grid is read as true for anything written"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "    if not isinstance(grid, bool):\n        raise PageTypeError"
 new = "    if False:\n        raise PageTypeError"
 
 [[mutant]]
 name = "the name of a point is not read"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = 'label = point[2] if len(point) == 3 else ""'
 new = 'label = ""'
 
 [[mutant]]
 name = "a name of a point may be empty, a number or two lines"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = '            if len(point) == 3 and (not isinstance(label, str) or not label.strip() or "\n" in label):'
 new = "            if False:"
 
 [[mutant]]
 name = "named points are left to powerpoint's own axes"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "plane = _plane(page, rect, points, what) if points.named else None"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/__init__.py"
+old = "plane = hold_plane(page, rect, points, what) if points.named else None"
 new = "plane = None"
 
 [[mutant]]
 name = "a name at the right edge is set to the right and runs off the chart"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "for words, toward_left in ((right, False), (left, True)):"
 new = "for words, toward_left in ((right, False),):"
 
 [[mutant]]
 name = "names printing over each other are let through"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "            if apart.overlaps(there):"
 new = "            if False:"
 
 [[mutant]]
 name = "words that fit on neither side are let through"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "                if rect.contains(words):\n                    break"
 new = "                if True:\n                    break"
 
 [[mutant]]
 name = "the numbers under a name are printed to no places"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "    places = (_places(x for one in series for x in one.xs), _places(y for one in series for y in one.values))"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
+old = "    places = (decimal_places(x for one in series for x in one.xs), decimal_places(y for one in series for y in one.values))"
 new = "    places = (0, 0)"
 
 [[mutant]]
 name = "the axes of named points have no room round the points"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "ROOM = 0.08"
 new = "ROOM = 0.0"
 
 [[mutant]]
 name = "the plot of named points takes no room for the legend"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "    below = line + pad if len(points.series) > 1 else 0\n    left = "
 new = "    below = 0\n    left = "
 
 [[mutant]]
 name = "the plot of named points takes no room for the name and numbers of the y axis"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "    left = rect.left + pad + line + pad + max(theme.width(f\"{tick:g}\") for tick in ticks) + pad"
 new = "    left = rect.left + pad"
 
 [[mutant]]
 name = "the plot of named points takes no room for the x axis words"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "    bottom = rect.bottom - below - 2 * (line + pad) - pad"
 new = "    bottom = rect.bottom - below"
 
 [[mutant]]
 name = "named points are drawn in a size the words were not placed for"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
 old = "found.append(replace(one, labels=tuple(labels), mark=MARK))"
 new = "found.append(replace(one, labels=tuple(labels)))"
 
@@ -671,178 +671,178 @@ new = "    plane = element.plane"
 [[mutant]]
 name = "the axes of a scatter with names run as powerpoint pleases"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "        axis.maximum_scale = high\n        axis.major_unit = step\n    if plane.log:"
-new = "        axis.major_unit = step\n    if plane.log:"
+old = "    axis.maximum_scale = scale.high\n    axis.major_unit = scale.step\n"
+new = "    axis.major_unit = scale.step\n"
 
 # -- a strip of points on a log axis (`kind = "strip"`) -----------------------------
 
 [[mutant]]
 name = "a strip is taken without saying its axis"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = '    if written.get("axis") != "log":'
-new = "    if False:"
+file = "src/pptx_agent_maker/layout/parts/scales.py"
+old = "        if written.get(\"axis\") != cls.NAME:"
+new = "        if False:"
 
 [[mutant]]
 name = "ticks that are not every power of ten in turn are let through"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/parts/scales.py"
 old = "or any(after - before != 1 for before, after in zip(powers, powers[1:])))"
 new = "or False)"
 
 [[mutant]]
 name = "a tick that is not a power of ten is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/parts/scales.py"
 old = "abs(10.0 ** power - tick) > 1e-9 * tick"
 new = "False"
 
 [[mutant]]
 name = "a row written twice is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "    if len(set(rows)) != len(rows):\n        raise PageTypeError(f\"{what}: a row is written twice"
 new = "    if False:\n        raise PageTypeError(f\"{what}: a row is written twice"
 
 [[mutant]]
 name = "a series with the wrong number of rows is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "if not isinstance(values, list) or len(values) != len(rows) or any("
 new = "if not isinstance(values, list) or any("
 
 [[mutant]]
 name = "a point off the axis is let through to be cut off"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "                if not ticks[0] <= value <= ticks[-1]:"
+file = "src/pptx_agent_maker/layout/parts/scales.py"
+old = "                if not ticks[0] <= value.number <= ticks[-1]:"
 new = "                if False:"
 
 [[mutant]]
 name = "a series with no point at all is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "        if not any(values):"
 new = "        if False:"
 
 [[mutant]]
 name = "a series called Median is let through to meet the ring"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "    if len(set(names)) != len(names) or MEDIAN in names:"
 new = "    if len(set(names)) != len(names):"
 
 [[mutant]]
 name = "the median of an even number of points is the upper of the two in the middle"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "return ordered[half] if len(ordered) % 2 else (ordered[half - 1] + ordered[half]) / 2"
 new = "return ordered[half]"
 
 [[mutant]]
 name = "marks of one row are all set on the row's middle line"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "    candidates = [0.0] + [sign * size * k for k in range(1, steps + 1) for sign in (1, -1)]"
 new = "    candidates = [0.0]"
 
 [[mutant]]
 name = "marks of one row may not leave the middle line at all"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "offsets = _swarm([across(value) for value, _index in found], mark, slot / 2 - mark / 2)"
 new = "offsets = _swarm([across(value) for value, _index in found], mark, 0)"
 
 [[mutant]]
 name = "a row too low for the name it holds is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "    if slot < tallest:"
 new = "    if False:"
 
 [[mutant]]
 name = "the plot of a strip takes no line above it for the axis words"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "    top = rect.top + line + pad\n    bottom = rect.bottom - ((line + pad) if legend else 0) - pad"
 new = "    top = rect.top\n    bottom = rect.bottom - ((line + pad) if legend else 0) - pad"
 
 [[mutant]]
 name = "the plot of a strip takes no line below it for the legend"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "    bottom = rect.bottom - ((line + pad) if legend else 0) - pad"
 new = "    bottom = rect.bottom - pad"
 
 [[mutant]]
 name = "the plot of a strip starts under the names of its rows"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "    left = rect.left + lead + pad\n    right = rect.right"
 new = "    left = rect.left\n    right = rect.right"
 
 [[mutant]]
 name = "the plot of a strip runs on under the notes"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "    right = rect.right - ((trail + pad) if trail else pad)"
 new = "    right = rect.right - pad"
 
 [[mutant]]
 name = "a strip shows a legend whatever the page said"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "    legend = plan.legend if plan.legend is not None else len(plan.series) + plan.median > 1"
 new = "    legend = True"
 
 [[mutant]]
 name = "a strip with the numbers 0.1 and up marks its axis like one from 1"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = '                  x_format="#,##0" if plan.ticks[0] >= 1 else "General")'
-new = '                  x_format="#,##0")'
+file = "src/pptx_agent_maker/layout/parts/scales.py"
+old = "\"#,##0\" if self.low >= 1 else \"General\""
+new = "\"#,##0\""
 
 [[mutant]]
 name = "the rows of a strip are counted from the numbers they hold"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "(plan.ticks[0], plan.ticks[-1], 10), (0.5, count + 0.5, 1), log=True, down=True,"
-new = "(plan.ticks[0], plan.ticks[-1], 10), (0, count, 1), log=True, down=True,"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
+old = "Linear(0.5, count + 0.5, 1), down=True)"
+new = "Linear(0, count, 1), down=True)"
 
 [[mutant]]
 name = "a strip runs its rows from the bottom"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "(0.5, count + 0.5, 1), log=True, down=True,"
-new = "(0.5, count + 0.5, 1), log=True, down=False,"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
+old = "Linear(0.5, count + 0.5, 1), down=True)"
+new = "Linear(0.5, count + 0.5, 1), down=False)"
 
 [[mutant]]
 name = "a strip is drawn on a plain axis"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "(0.5, count + 0.5, 1), log=True, down=True,"
-new = "(0.5, count + 0.5, 1), log=False, down=True,"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
+old = "plan.scale, Linear(0.5, count + 0.5, 1), down=True)"
+new = "Linear(plan.scale.low, plan.scale.high, plan.scale.step), Linear(0.5, count + 0.5, 1), down=True)"
 
 [[mutant]]
 name = "a strip shows the axis of its rows"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "legend=legend, axis=False, grid=palette.rule,"
 new = "legend=legend, axis=True, grid=palette.rule,"
 
 [[mutant]]
 name = "a strip draws no grid between its rows and along its ticks"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "legend=legend, axis=False, grid=palette.rule,"
 new = 'legend=legend, axis=False, grid="",'
 
 [[mutant]]
 name = "the median ring is filled in the ground's colour"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = '        drawn.append(Series(MEDIAN, tuple(row for _value, row in middles), "",'
 new = "        drawn.append(Series(MEDIAN, tuple(row for _value, row in middles), palette.paper,"
 
 [[mutant]]
 name = "the median ring has no edge"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "xs=tuple(value for value, _row in middles), outline=palette.ink, mark=STRIP_MARK + RING_OVER))"
 new = 'xs=tuple(value for value, _row in middles), outline="", mark=STRIP_MARK + RING_OVER))'
 
 [[mutant]]
 name = "a row with no note is given an empty one"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "        if plan.notes[row] if plan.notes else False:"
 new = "        if plan.notes:"
 
 [[mutant]]
 name = "the marks of a strip are drawn in the default size, not the size they were kept apart for"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "drawn.append(Series(name, tuple(columns[index]), colour, xs=tuple(xs[index]), mark=STRIP_MARK))"
 new = "drawn.append(Series(name, tuple(columns[index]), colour, xs=tuple(xs[index])))"
 
 [[mutant]]
 name = "the written strip is drawn on a plain axis"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "    if plane.log:"
-new = "    if False:"
+old = "    if scale.base:\n"
+new = "    if False:\n"
 
 [[mutant]]
 name = "the written strip runs its rows from the bottom"
@@ -853,8 +853,8 @@ new = "    if False:"
 [[mutant]]
 name = "the written strip prints its ticks as powerpoint pleases"
 file = "src/pptx_agent_maker/write/pptx.py"
-old = "    if plane.x_format:"
-new = "    if False:"
+old = "    if scale.number_format():\n"
+new = "    if False:\n"
 
 [[mutant]]
 name = "the written strip shows the axis of its rows"
@@ -888,36 +888,36 @@ new = "    holder = slide"
 
 [[mutant]]
 name = "the median ring is as small as the marks, so a point of the row hides it"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/strip.py"
 old = "outline=palette.ink, mark=STRIP_MARK + RING_OVER))"
 new = "outline=palette.ink, mark=STRIP_MARK))"
 
 [[mutant]]
 name = "the one that stands out is painted in the accent whatever `highlight_tone` says"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
 old = "    return page.ground(tone)[0] if tone else page.theme.palette.accent"
 new = "    return page.theme.palette.accent"
 
 [[mutant]]
 name = "a `highlight_tone` with no `highlight` is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
 old = "    if not highlight:\n        raise PageTypeError(f\"{what}: `highlight_tone`"
 new = "    if False:\n        raise PageTypeError(f\"{what}: `highlight_tone`"
 
 [[mutant]]
 name = "bars lower than their names are drawn over each other"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "        if slot < line:\n            raise PageFullError(f\"{what}: each of the {len(plan.categories)} bars has {max(slot, 0)"
 new = "        if False:\n            raise PageFullError(f\"{what}: each of the {len(plan.categories)} bars has {max(slot, 0)"
 
 [[mutant]]
 name = "columns whose numbers take half the plot are squashed under them"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "        if plot <= 0 or (line + s.bar_pad_y) * 2 >= plot:"
 new = "        if plot <= 0:"
 
 [[mutant]]
 name = "only a chart with callouts or notes is held to the height its bars need"
-file = "src/pptx_agent_maker/layout/types/bodies/chart.py"
-old = "    _readable(page, plan, rect, legend, what)\n"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/__init__.py"
+old = "    readable(page, plan, rect, legend, what)\n"
 new = ""
