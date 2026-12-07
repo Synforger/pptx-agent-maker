@@ -11,8 +11,8 @@
 流れ図のノードが `Box`・`box_height`・`fitted_box_height`・`place_box` を)。
 
 **段の外で 1 マスの部品を扱う物** (= 表のセルの部品・重ねる部品) は、`cell_part` (読む)・`cell_height` (測る)・
-`place_cell` (矩形に置く) を呼ぶ。どれも止める文の前置きと型の変換をここで付ける。後から描く部品は、描いた枠を
-`drawn_frame` で id から引き、自分の描く要素に `tagged` で印を付ける (= 書き出しが図形の名前に書き、検査が読む)。
+`cell_fit` (幅から決まる高さ)・`place_cell` (矩形に置く) を呼ぶ。どれも止める文の前置きと型の変換をここで付ける。
+後から描く部品は、描いた枠を `drawn_frame` で id から引き、自分の描く要素に `tagged` で印を付ける (= 書き出しが図形の名前に書き、検査が読む)。
 
 **残りの高さを配れない箱 (= 流れ図のノード) の中は `fitting` で組む。**渡された高さを使う部品は、幅から決まる高さ
 (= 部品の `fit`。絵は幅 ÷ 縦横比) を取り分の比にして残りを分け合う。箱がちょうどその高さなら、どの部品も自分の
@@ -95,19 +95,29 @@ def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list[LaidC
     growing = sum(1 for _row, _cells, height, _weight, grows in laid if grows and height is not None)
     more = iter(spread(left_over, growing) if growing else [])
     top = area.top
+    # 描く前に、全部の段のマスを頁のマスの並びに足す (= 上の段の部品が描く時に、下の段のマスを `drawn_frame` で
+    # 引ける。描いた枠は、描くまでマスの矩形)。入れ子の段の中のマスは、その後に描きながら足される
+    framed = []
     for number, (row, cells, height, weight, grows) in enumerate(laid, start=1):
         if height is None:
             tall = int(left_over * weight / shares)
         else:
             tall = height + (next(more) if grows and not shares else 0)
+        ats = []
+        for index, (cell, column, natural) in enumerate(cells, start=1):
+            rect = Rect(area.left + column.left, top, column.width, tall)
+            ats.append(len(seen))
+            seen.append(LaidCell(str(cell["id"]) if "id" in cell else None, rect,
+                                 _blank(spec, cell, f"{where}: row {number}, cell {index}"), rect))
+        framed.append((number, cells, height, ats))
+        top += tall + gap
+    for number, cells, height, ats in framed:
         # 入れ物 (= と段を持つカード) と並ぶカードは、字をその見出しと同じ上端から置く (= 見出しどうしが同じ高さに並ぶ)
         by_panel = any(_aligns_beside(spec, cell, f"{where}: row {number}, cell {index}")
                        for index, (cell, _column, _natural) in enumerate(cells, start=1))
-        for index, (cell, column, natural) in enumerate(cells, start=1):
-            rect = Rect(area.left + column.left, top, column.width, tall)
+        for index, ((cell, _column, natural), at) in enumerate(zip(cells, ats), start=1):
+            rect = seen[at].rect
             what = f"{where}: row {number}, cell {index}"
-            at = len(seen)
-            seen.append(LaidCell(str(cell["id"]) if "id" in cell else None, rect, _blank(spec, cell, what), rect))
             try:
                 drawn = place_cell(page, spec, cell, rect, natural, height is not None, what, seen, by_panel=by_panel)
             except PageFullError as reason:
@@ -119,7 +129,6 @@ def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list[LaidC
                     f"{area.height}, and they take {fixed} — shorter rows beside it give it more)") from reason
             if drawn is not None:
                 seen[at] = _drawn(seen[at], drawn, cell)
-        top += tall + gap
 
 
 def rows_height(page: Page, spec: Spec, rows, width: int, where: str, *, fitting: bool = False) -> int | None:
@@ -238,6 +247,16 @@ def cell_height(page: Page, spec: Spec, cell: dict, width: int, what: str) -> in
     part = cell_part(cell, what)
     with _said(what, typed=False):
         return part.measure(page, spec, part.read(spec, cell, what), width, what)
+
+
+def cell_fit(page: Page, spec: Spec, cell: dict, width: int, what: str) -> int | None:
+    """The height a cell whose part takes the room it is given asks for at `width`; None when its width tells none.
+
+    部品の `fit` (= 絵は幅 ÷ 縦横比)。`cell_height` が None を返す部品の、幅から決まる高さを引く口。
+    """
+    part = cell_part(cell, what)
+    with _said(what, typed=False):
+        return part.fit(page, spec, part.read(spec, cell, what), width, what)
 
 
 def place_cell(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | None, own_row: bool,
@@ -652,13 +671,11 @@ def _fitted_share(page: Page, spec: Spec, row: dict, measured: list, what: str) 
     for index, (cell, column, natural) in enumerate(measured, start=1):
         if natural is None:
             where = f"{what}, cell {index}"
-            part = cell_part(cell, where)
-            with _said(where, typed=False):
-                natural = part.fit(page, spec, part.read(spec, cell, where), column.width, where)
+            natural = cell_fit(page, spec, cell, column.width, where)
             if natural is None:
                 raise PageTypeError(
-                    f"{where}: the height of this {part.name} cannot be told from its width, and a box that is as tall "
-                    "as what it holds (= a node of a flow) has no rest to give it — put it in a `card` of a compose "
+                    f"{where}: the height of this {cell_part(cell, where).name} cannot be told from its width, and a box "
+                    "that is as tall as what it holds (= a node of a flow) has no rest to give it — put it in a `card` of a compose "
                     "cell, or in a `panel`")
         heights.append(natural)
     return max(heights)

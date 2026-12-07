@@ -77,3 +77,29 @@ name = "a name whose number is not a number is read as a tag"
 file = "src/pptx_agent_maker/layout/parts/elements.py"
 old = "    if head != TAG_HEAD or not tag or not number.isdigit():"
 new = "    if head != TAG_HEAD or not tag:"
+
+# -- the height a cell's width tells, and the cells of every row before any is drawn --
+
+[[mutant]]
+name = "a cell's width tells no height"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = """    with _said(what, typed=False):
+        return part.fit(page, spec, part.read(spec, cell, what), width, what)"""
+new = """    with _said(what, typed=False):
+        return None"""
+
+[[mutant]]
+name = "what a part stops with when it tells its height from its width does not say where it stands"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = """    with _said(what, typed=False):
+        return part.fit(page, spec, part.read(spec, cell, what), width, what)"""
+new = """    if True:
+        return part.fit(page, spec, part.read(spec, cell, what), width, what)"""
+
+[[mutant]]
+name = "the cells of the rows below are laid with no id until they are drawn"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = """            seen.append(LaidCell(str(cell["id"]) if "id" in cell else None, rect,
+                                 _blank(spec, cell, f"{where}: row {number}, cell {index}"), rect))"""
+new = """            seen.append(LaidCell(str(cell["id"]) if "id" in cell and number == 1 else None, rect,
+                                 _blank(spec, cell, f"{where}: row {number}, cell {index}"), rect))"""
