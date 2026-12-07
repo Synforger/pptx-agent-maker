@@ -16,9 +16,9 @@ new = "    tall = page.legend_height(area.width, names) + page.theme.spacing.gap
 
 [[mutant]]
 name = "the words of a dotted line are left out of a legend cell"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "            page.legend(fitted, legend.names, dotted=legend.dotted, down=True)"
-new = "            page.legend(fitted, legend.names, down=True)"
+file = "src/pptx_agent_maker/layout/types/cells/legend.py"
+old = "page.legend(room.stood, legend.names, dotted=legend.dotted, down=True)"
+new = "page.legend(room.stood, legend.names, down=True)"
 
 [[mutant]]
 name = "the sample of a dotted line is drawn solid"

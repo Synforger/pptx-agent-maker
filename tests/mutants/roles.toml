@@ -34,13 +34,13 @@ new = "return self.theme.wrapped_height(text, width) + 2 * s.pad"
 
 [[mutant]]
 name = "a display text is measured at the body's size"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'size, bold = page.text_face(cell.get("role"))'
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "size, bold = page.text_face(read.get(\"role\"))"
 new = "size, bold = (None, False)"
 
 [[mutant]]
 name = "a statement is not a role a text may take"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
 old = 'ROLES = ("display", "statement", "label", "note", "mono")'
 new = 'ROLES = ("display", "label", "note", "mono")'
 

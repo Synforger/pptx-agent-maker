@@ -23,13 +23,13 @@ new = "if False:"
 [[mutant]]
 name = "parts inside a part are left unexpanded"
 file = "src/pptx_agent_maker/project/files/recipes.py"
-old = '        written["rows"] = _rows(where, written["rows"], parts, calling + (name,))'
-new = "        pass"
+old = "    return _inside(where, {**filled, **own}, parts, calling + (name,))"
+new = "    return {**filled, **own}"
 
 [[mutant]]
 name = "cells inside rows are not looked into"
 file = "src/pptx_agent_maker/project/files/recipes.py"
-old = '        return {**cell, "rows": _rows(where, cell["rows"], parts, calling)} if "rows" in cell else cell'
+old = "        return _inside(where, cell, parts, calling)"
 new = "        return cell"
 
 [[mutant]]

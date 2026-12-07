@@ -149,73 +149,71 @@ new = "if False:"
 
 [[mutant]]
 name = "the rows of a panel are divided in the whole box"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "page.panel(rect, panel), where, seen)"
-new = "rect, where, seen)"
+file = "src/pptx_agent_maker/layout/types/cells/panel.py"
+old = "page.panel(box, panel), where, room.seen)"
+new = "box, where, room.seen)"
 
 # -- how tall it is --
 
 [[mutant]]
 name = "the height of a panel leaves out its heading"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "+ page.panel_head(panel, inside) + 2 * s.pad)"
-new = "+ 2 * s.pad)"
+file = "src/pptx_agent_maker/layout/types/cells/panel.py"
+old = "return held + page.panel_head(panel, inside) + 2 * s.pad"
+new = "return held + 2 * s.pad"
 
 [[mutant]]
 name = "the height of a panel leaves out its padding"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "+ page.panel_head(panel, inside) + 2 * s.pad)"
-new = "+ page.panel_head(panel, inside))"
+file = "src/pptx_agent_maker/layout/types/cells/panel.py"
+old = "return held + page.panel_head(panel, inside) + 2 * s.pad"
+new = "return held + page.panel_head(panel, inside)"
 
 [[mutant]]
 name = "the rows of a panel are measured as wide as the panel"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/panel.py"
 old = "inside = max(width - 2 * s.pad, 1)"
 new = "inside = width"
 
 [[mutant]]
 name = "the height of a panel leaves out the gaps between its rows"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "+ s.gap_y * (len(laid) - 1)\n                + page.panel_head"
-new = "+ page.panel_head"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "return sum(height for _r, _c, height, _w, _g in laid) + page.theme.spacing.gap_y * (len(laid) - 1)"
+new = "return sum(height for _r, _c, height, _w, _g in laid)"
 
 [[mutant]]
 name = "a panel with a picture in it is given a height of its words"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = '''f"{what}, panel")
-        if any(height is None'''
-new = '''f"{what}, panel")
-        if False and any(height is None'''
+file = "src/pptx_agent_maker/layout/types/cells/panel.py"
+old = "        if held is None:\n            return None"
+new = "        if False:\n            return None"
 
 [[mutant]]
 name = "a panel that is too tall for its row is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'part in ("card", "panel", "text"'
-new = 'part in ("card", "text"'
+file = "src/pptx_agent_maker/layout/types/cells/panel.py"
+old = "traits = PartTraits(stops_short=True, narrows=True, fills_cell=True, obstacle_is_drawn=True, aligns_beside=True)"
+new = "traits = PartTraits(narrows=True, fills_cell=True, obstacle_is_drawn=True, aligns_beside=True)"
 
 [[mutant]]
 name = "a deck that uses the page height does not stretch a panel"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = '"card" in cell or "panel" in cell or any('
-new = '"card" in cell or any('
+file = "src/pptx_agent_maker/layout/types/cells/panel.py"
+old = "traits = PartTraits(stops_short=True, narrows=True, fills_cell=True, obstacle_is_drawn=True, aligns_beside=True)"
+new = "traits = PartTraits(stops_short=True, narrows=True, obstacle_is_drawn=True, aligns_beside=True)"
 
 [[mutant]]
 name = "a panel in a row of its own words is drawn only as tall as its words"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "rect if own_row or page.theme.box_height == \"page\" else fitted, what, seen)"
-new = "fitted, what, seen)"
+file = "src/pptx_agent_maker/layout/types/cells/panel.py"
+old = "box = rect if room.own_row or page.theme.box_height == \"page\" else room.stood"
+new = "box = room.stood"
 
 [[mutant]]
 name = "a panel in a row that shares what is left fills the row"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "rect if own_row or page.theme.box_height == \"page\" else fitted, what, seen)"
-new = "rect, what, seen)"
+file = "src/pptx_agent_maker/layout/types/cells/panel.py"
+old = "box = rect if room.own_row or page.theme.box_height == \"page\" else room.stood"
+new = "box = rect"
 
 # -- the links --
 
 [[mutant]]
 name = "an arrow leaves the cell of a panel, not the panel as it is drawn"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = """            if drawn is not None:
                 seen[at] = _drawn(seen[at], drawn, cell)"""
 new = """            if drawn is not None:
@@ -231,39 +229,39 @@ new = "if False:"
 
 [[mutant]]
 name = "words stand straight on the deep ground of a panel"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/panel.py"
 old = "if not page.reads_ink(panel.style):"
 new = "if False:"
 
 [[mutant]]
 name = "the rows nested in a panel are not looked into"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'found = _bare(cell["rows"])'
-new = 'found = ""'
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "found = bare(spec, inner, what)"
+new = "found = \"\""
 
 [[mutant]]
 name = "a card is not let stand on the deep ground of a panel"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'OWN_GROUND = ("card", "panel",'
-new = 'OWN_GROUND = ("panel",'
+file = "src/pptx_agent_maker/layout/types/cells/card.py"
+old = "    def own_ground(self, read: BoxCard) -> bool:\n        return True"
+new = "    def own_ground(self, read: BoxCard) -> bool:\n        return False"
 
 [[mutant]]
 name = "the box of code is not let stand on the deep ground of a panel"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'if named == "text" and cell.get("role") == "mono":'
-new = "if False:"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "return read.get(\"role\") == \"mono\""
+new = "return False"
 
 [[mutant]]
 name = "a picture with a name stands on the deep ground of a panel"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'if named == "figure" and ("caption" in cell or "marks" in cell):'
-new = "if False:"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
+old = "return not (\"caption\" in read or \"marks\" in read)"
+new = "return True"
 
 [[mutant]]
 name = "a picture with marks stands on the deep ground of a panel"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'if named == "figure" and ("caption" in cell or "marks" in cell):'
-new = 'if named == "figure" and "caption" in cell:'
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
+old = "return not (\"caption\" in read or \"marks\" in read)"
+new = "return \"caption\" not in read"
 
 [[mutant]]
 name = "a deep panel in an outlined deck is held to the same limit"
@@ -287,9 +285,9 @@ new = "return True"
 
 [[mutant]]
 name = "the part a cell may hold no longer includes a panel"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'PARTS = ("card", "panel", "figure",'
-new = 'PARTS = ("card", "figure",'
+file = "src/pptx_agent_maker/layout/types/cells/__init__.py"
+old = "register(Panel())\n"
+new = ""
 
 [[mutant]]
 name = "a panel without rows is let through"
@@ -337,9 +335,9 @@ new = 'return Panel(heading.strip(), read_style(spec, item, what, "accent", also
 
 [[mutant]]
 name = "a card beside a panel sets its words in the middle of its box again"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "[_the_card(spec, cell, what)], top=by_panel)"
-new = "[_the_card(spec, cell, what)], top=False)"
+file = "src/pptx_agent_maker/layout/types/cells/card.py"
+old = "page.boxes(box, [read], top=room.by_panel)"
+new = "page.boxes(box, [read], top=False)"
 
 [[mutant]]
 name = "an outlined card asked to start at the top still stands in the middle"
@@ -349,7 +347,7 @@ new = "middle = outlined"
 
 [[mutant]]
 name = "a panel left too low by the rows beside it does not say what they take"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "if height is not None or not fixed:"
 new = "if True:"
 

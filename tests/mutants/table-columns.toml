@@ -29,14 +29,14 @@ new = "theme.column_widths(rows, width)"
 
 [[mutant]]
 name = "a table in a cell is placed at the widths of its words, not the ratio"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "            page.table(fitted, rows, shares=_table_columns(cell, rows, what))"
-new = "            page.table(fitted, rows)"
+file = "src/pptx_agent_maker/layout/types/cells/table.py"
+old = "page.table(room.stood, rows, shares=shares)"
+new = "page.table(room.stood, rows)"
 
 [[mutant]]
 name = "a table in a cell is counted at the widths of its words, not the ratio"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "theme.column_widths(rows, width, _table_columns(cell, rows, what))"
+file = "src/pptx_agent_maker/layout/types/cells/table.py"
+old = "theme.column_widths(rows, width, shares)"
 new = "theme.column_widths(rows, width)"
 
 [[mutant]]
@@ -65,6 +65,6 @@ new = "    if False:"
 
 [[mutant]]
 name = "a cell that holds no table takes the ratio"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = '    if "table_columns" in cell and named[0] != "table":'
-new = "    if False:"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "if key in cell and other is not part:"
+new = "if key in cell and other is not part and key != \"table_columns\":"
