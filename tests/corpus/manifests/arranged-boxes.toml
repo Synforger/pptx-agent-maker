@@ -1,5 +1,6 @@
-# Boxes of a ring and a tree, and a bar of a timeline, that hold cells under their words. A ring's boxes stand as
-# tall as the tallest, a tree's box holds words and a table, and a bar holds a row of icons under its name.
+# Boxes of a ring and a tree, and a bar of a timeline, that hold cells under their words; and flows whose pictures
+# are brought down row by row. A ring's boxes stand as tall as the tallest, a tree's box holds words and a table, a
+# bar holds a row of icons under its name, and a flow that lines up its rows or runs down shrinks only its pictures.
 
 specimen = "specimen.pptx"
 out = "arranged-boxes.pptx"
@@ -68,3 +69,43 @@ name = "Build"
 bars = [
   { from = 1, to = 5, text = "build what the plan says" },
 ]
+
+[[pages]]
+kind = "declare"
+type = "flow"
+title = "A flow whose rows line up, its pictures brought down to fit the page"
+conclusion = "The rows give up height by what their pictures can give"
+align_rows = true
+
+[[pages.stages]]
+name = "Arrive"
+nodes = [
+  { heading = "The part", body = "as it comes in", rows = [ { cells = [ { figure = "square.png" } ] } ] },
+  { heading = "The papers", body = "that come with it", rows = [ { cells = [ { figure = "wide.png" } ] } ] },
+]
+
+[[pages.stages]]
+name = "Check"
+nodes = [["Measure", "the three sizes that matter"], ["Read", "what the papers promise"]]
+
+[[pages.stages]]
+name = "Ship"
+nodes = [["Pack", "in the order the list says"], ["File", "with the part's number"]]
+
+[[pages]]
+kind = "declare"
+type = "flow"
+title = "A flow that runs down, its pictures brought down to fit the page"
+conclusion = "Each stage gives up height by what its pictures can give"
+direction = "down"
+
+[[pages.stages]]
+name = "Arrive"
+nodes = [
+  { heading = "The part", body = "as it comes in", rows = [ { cells = [ { figure = "wide.png" } ] } ] },
+]
+
+[[pages.stages]]
+name = "Check"
+nodes = [["Measure", "the three sizes that matter"], ["Sort", "keep, fix, or send back"]]
+settled = "one list a day"

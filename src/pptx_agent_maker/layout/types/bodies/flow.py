@@ -1,8 +1,11 @@
 """Stages left to right, each holding its nodes — or, turned, stages top to bottom.
 
 ノードは字の下に段 (= `rows`。compose の頁と同じ書き方) を持てる。ノードは自分の中身の高さで積まれ、残りの高さを
-配る先が無いので、中の段は `fitting` で数える (= 絵は幅 ÷ 縦横比。`core/rows.py`)。段に入りきらない時は、幅から
-高さを決めた段だけを、その段の残りまで縮める。幅から高さを決められない部品 (= グラフ・輪・重なり・型) は止める。
+配る先が無いので、中の段は `fitting` で数える (= 絵は幅 ÷ 縦横比。`core/rows.py`)。本体に入りきらない時は、幅から
+高さを決めた段 (= 中の絵) だけを縮める。足りない量を、縮められる分 (= 箱の高さと、絵に 0 を配った時の高さの差) の
+比で配る。配る先は、右向きの流れ図では段ごとのノード、行を揃えた流れ図 (`align_rows`) では行、下向きの流れ図では
+段 (= 横に並ぶノードは同じ高さなので、その中で一番縮められないノードが段の縮められる分を決める)。幅から高さを
+決められない部品 (= グラフ・輪・重なり・型) は止める。
 ノードの中の `id` も止める (= 流れ図はノードの中のマスへ矢印を引かない)。
 """
 
@@ -68,8 +71,10 @@ def _flow(page: Page, spec: Spec, area: Rect) -> None:
         (page.theme.wrapped_height(str(stage["settled"]), wide - 2 * page.theme.spacing.text_inset)
          for stage in stages if stage.get("settled")), default=0)
     wanted = head_height + gap + stack + (gap + settled_height if settled_height else 0)
-    if wanted > area.height and not aligned:
-        stacks, stack = _capped(page, spec, stacks, stack, area.height - (wanted - stack), wide)
+    if wanted > area.height:
+        room = area.height - (wanted - stack)
+        capped = _capped_rows if aligned else _capped
+        stacks, stack = capped(page, spec, stacks, stack, room, wide)
         wanted = head_height + gap + stack + (gap + settled_height if settled_height else 0)
     if wanted > area.height:
         raise PageFullError(
@@ -105,7 +110,8 @@ def _down(page: Page, spec: Spec, stages: list, area: Rect) -> None:
     * 段の下の 1 行 (= `settled`) は、その段のノードの下に置く
     * 段と段の間に、向きの字を 1 つ (= 高さは、その字 1 行ぶん)
 
-    ⚠ **収まらない流れは止まる** (= 縮めない)。段を減らすか、2 頁に分ける。
+    ⚠ **収まらない流れは止まる** (= 字は縮めない)。縮むのはノードの中の絵だけで、足りない量を段ごとの縮められる
+    分の比で配る。それでも入らなければ、段を減らすか、2 頁に分ける。
     """
     theme, s = page.theme, page.theme.spacing
     if "align_rows" in spec.data:
@@ -119,6 +125,7 @@ def _down(page: Page, spec: Spec, stages: list, area: Rect) -> None:
     names, nodes_area = area.columns([named, area.width - named - s.gap_m], gap=s.gap_m)
 
     rows = []
+    floors: list[int] = []                 # 段ごとの、ノードの中の絵に 0 を配った時の高さ (= 縮められる下限)
     for number, stage in enumerate(stages, start=1):
         nodes = [_node(spec, node, f"flow: stage {number}, node {index}")
                  for index, node in enumerate(stage.get("nodes", []), start=1)]
@@ -127,8 +134,10 @@ def _down(page: Page, spec: Spec, stages: list, area: Rect) -> None:
         if any(node.rows for node in nodes):
             widths = Rect(0, 0, nodes_area.width, 1).columns(len(nodes), s.gap_m)
             tall = max(_node_height(page, spec, node, column.width) for node, column in zip(nodes, widths))
+            floors.append(max(_least(page, spec, node, column.width) for node, column in zip(nodes, widths)))
         else:
             tall = card_height(page, [node.card for node in nodes], nodes_area.width, len(nodes))
+            floors.append(tall)
         settled = str(stage["settled"]) if stage.get("settled") else ""
         under = theme.wrapped_height(settled, nodes_area.width - 2 * s.text_inset) if settled else 0
         rows.append((str(stage["name"]), nodes, tall, settled, under))
@@ -136,6 +145,10 @@ def _down(page: Page, spec: Spec, stages: list, area: Rect) -> None:
     arrow = theme.line_height(theme.type.marker)
     wanted = (sum(tall + (gap + under if under else 0) for _n, _c, tall, _s, under in rows)
               + (len(rows) - 1) * (arrow + 2 * gap))
+    cut = _cut([tall for _n, _c, tall, _s, _u in rows], floors, wanted - area.height) if wanted > area.height else None
+    if cut is not None:
+        rows = [(name, nodes, tall, settled, under) for (name, nodes, _tall, settled, under), tall in zip(rows, cut)]
+        wanted = area.height
     if wanted > area.height:
         raise PageFullError(
             f"this flow needs {wanted} EMU of height and the body has {area.height} — "
@@ -199,16 +212,42 @@ def _capped(page: Page, spec: Spec, stacks: list, stack: int, room: int, wide: i
     capped = []
     for column in stacks:
         over = stood([tall for _node, tall in column], gap) - room
-        gives = [tall - _least(page, spec, node, wide) for node, tall in column]
-        if over <= 0 or sum(gives) < over:
-            capped.append(column)
-            continue
-        cuts = [over * give // sum(gives) for give in gives]
-        # 割り切れずに残った分は、縮められる最後の箱が持つ
-        last = max(index for index, give in enumerate(gives) if give)
-        cuts[last] += over - sum(cuts)
-        capped.append([(node, tall - cut) for (node, tall), cut in zip(column, cuts)])
+        cut = _cut([tall for _node, tall in column], [_least(page, spec, node, wide) for node, _tall in column],
+                   over) if over > 0 else None
+        capped.append(column if cut is None else [(node, tall) for (node, _tall), tall in zip(column, cut)])
     return capped, max(stood([tall for _node, tall in column], gap) for column in capped)
+
+
+def _capped_rows(page: Page, spec: Spec, stacks: list, stack: int, room: int, wide: int) -> tuple[list, int]:
+    """The stacks of a flow whose rows line up, brought down to `room` row by row, as far as they can be.
+
+    行は段をまたいで同じ高さなので、縮める単位は行。行の縮められる分は、行の高さと、その行のノードの下限の最大の差
+    (= 一番縮められないノードが決める)。入らなければ、そのまま返す (= 呼ぶ側が止める)。
+    """
+    gap = page.theme.spacing.gap_s
+    count = max(map(len, stacks))
+    heights = [next(column[index][1] for column in stacks if index < len(column)) for index in range(count)]
+    floors = [max(_least(page, spec, column[index][0], wide) for column in stacks if index < len(column))
+              for index in range(count)]
+    cut = _cut(heights, floors, stack - room)
+    if cut is None:
+        return stacks, stack
+    return [[(node, cut[index]) for index, (node, _tall) in enumerate(column)] for column in stacks], stood(cut, gap)
+
+
+def _cut(heights: list[int], floors: list[int], over: int) -> list[int] | None:
+    """Heights brought down by `over` in all, each by its share of what it can give above its floor.
+
+    縮められる分 (= 高さ − 下限) の比で配る。足りなければ None (= 縮めきっても入らない)。
+    """
+    gives = [tall - floor for tall, floor in zip(heights, floors)]
+    if sum(gives) < over:
+        return None
+    cuts = [over * give // sum(gives) for give in gives]
+    # 割り切れずに残った分は、縮められる最後の箱が持つ
+    last = max(index for index, give in enumerate(gives) if give)
+    cuts[last] += over - sum(cuts)
+    return [tall - cut for tall, cut in zip(heights, cuts)]
 
 
 def _least(page: Page, spec: Spec, node: Box, width: int) -> int:

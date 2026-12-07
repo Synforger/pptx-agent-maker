@@ -1,9 +1,10 @@
-"""Boxes of a ring and a tree, and a bar of a timeline, that hold cells under their words.
+"""Boxes of a ring and a tree, and a bar of a timeline, that hold cells under their words; flows that shrink row by row.
 
 見張るのは、輪と木の箱が字の下に段を持ち (= 中は幅から決まる高さで数え、輪の箱は一番高い箱に揃い、中のマスの `id`
 に矢印が引け、濃い地の箱の中の字は止まり、中を歩く所が箱の中も歩く)、線表の棒が名前の下に絵の 1 行を持つこと
 (= 名前は上で隣へ出ず、絵とアイコンだけを置け、またがる棒・字の部品・名・`id`・凡例を止める)、棒の名前を上に寄せる
-口 (`Page.bar(words=)`) が書き出しまで届くこと。
+口 (`Page.bar(words=)`) が書き出しまで届くこと、揃えた流れ図と下向きの流れ図が、足りない量を縮められる分の比で
+行と段に配ること。
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from support.pages import build, named  # noqa: E402
 from pptx_agent_maker import DEFAULT  # noqa: E402
 from pptx_agent_maker.layout.parts.look import Style  # noqa: E402
 from pptx_agent_maker.layout.geometry import Rect  # noqa: E402
-from pptx_agent_maker.layout.parts.page import Page  # noqa: E402
+from pptx_agent_maker.layout.parts.page import Page, PageFullError  # noqa: E402
 from pptx_agent_maker.layout.tokens import theme_from  # noqa: E402
 from pptx_agent_maker.layout.types.cells.ring import Ring  # noqa: E402
 from pptx_agent_maker.layout.types.cells.tree import Tree  # noqa: E402
@@ -230,6 +231,41 @@ class TheWordsOfABarStandOnTop(unittest.TestCase):
         self.assertIn('anchor="t"', shape_of(xml, "review"))
         self.assertIn(f'tIns="{S.bar_pad_y}"', shape_of(xml, "review"))
         self.assertIn('anchor="ctr"', shape_of(xml, "ship"))
+
+
+class AFlowShrinksItsPicturesRowByRow(unittest.TestCase):
+    def test_a_flow_whose_rows_line_up_shares_what_is_missing_by_what_each_row_can_give(self):
+        seen = {"heading": "Seen", "rows": [row({"figure": WIDE})]}
+        under = {"heading": "Under", "rows": [row({"figure": DOT})]}
+        wordy = ["Wordy", " ".join(["word"] * 48)]
+
+        def flow(first, second, **extra):
+            return build({"type": "flow", "title": "A page", "align_rows": True, "stages": [
+                {"name": "One", "nodes": [first, second]}, {"name": "Two", "nodes": [wordy, ["Then", "more"]]}],
+                **extra})
+
+        page = flow(seen, under)
+        self.assertLessEqual(box_round(page, "Under").bottom, page.body.bottom)
+        self.assertEqual(box_round(page, "Seen").height, box_round(page, "Wordy").height)
+        self.assertEqual(box_round(page, "Under").height, box_round(page, "Then").height)
+        # 行の下限は、その行で一番縮められないノード (= 字の多いノード) が決める。絵は縮んでも、字は切れない
+        words_only = flow(["Seen", ""], ["Under", ""], no_figure="words alone")
+        self.assertGreaterEqual(box_round(page, "Wordy").height, box_round(words_only, "Wordy").height)
+
+    def test_a_flow_that_runs_down_brings_its_pictures_down_to_the_body(self):
+        node = {"heading": "Seen", "rows": [row({"figure": DOT})]}
+        page = build({"type": "flow", "title": "A page", "direction": "down", "stages": [
+            {"name": "One", "nodes": [node]}, {"name": "Two", "nodes": [["Next", "step"]]}]})
+        self.assertLessEqual(box_round(page, "Next").bottom, page.body.bottom)
+        picture = of(page, "figure")[0].rect
+        self.assertLess(picture.height, page.body.width)
+
+    def test_a_flow_whose_words_alone_do_not_fit_is_still_refused(self):
+        nodes = [["Step", "words " * 40] for _ in range(4)]
+        with self.assertRaises(PageFullError):
+            build({"type": "flow", "title": "A page", "align_rows": True, "stages": [
+                {"name": "One", "nodes": nodes + [{"heading": "Seen", "rows": [row({"figure": DOT})]}]},
+                {"name": "Two", "nodes": nodes}]})
 
 
 if __name__ == "__main__":

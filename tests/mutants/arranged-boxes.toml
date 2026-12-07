@@ -1,8 +1,9 @@
-# Boxes of a ring and a tree, and a bar of a timeline, that hold cells under their words. The rows are counted by
-# what they fit, the ring's boxes stand as tall as the tallest, the walks go into the boxes, a bar's name stands on top
-# in the written deck, and what a bar cannot hold is stopped.
+# Boxes of a ring and a tree, and a bar of a timeline, that hold cells under their words; and flows that shrink their
+# pictures row by row. The rows are counted by what they fit, the ring's boxes stand as tall as the tallest, the walks
+# go into the boxes, a bar's name stands on top in the written deck, what a bar cannot hold is stopped, and what is
+# missing is shared out by what each row can give.
 
-tests = ["tests/layout/test_arranged_boxes_hold_rows.py", "tests/layout/test_arrange.py", "tests/layout/test_timeline.py", "tests/layout/test_timeline_bars.py", "tests/layout/test_boxes_hold_rows.py"]
+tests = ["tests/layout/test_arranged_boxes_hold_rows.py", "tests/layout/test_arrange.py", "tests/layout/test_timeline.py", "tests/layout/test_timeline_bars.py", "tests/layout/test_flow.py", "tests/layout/test_flow_down.py", "tests/layout/test_boxes_hold_rows.py"]
 
 [[mutant]]
 name = "the rows of a box of a ring or a tree are not drawn"
@@ -117,3 +118,27 @@ name = "the icon of a bar with words on top stands in the middle of the bar"
 file = "src/pptx_agent_maker/layout/parts/page.py"
 old = "        band = rect if words is None else Rect(rect.left, rect.top + self.theme.spacing.bar_pad_y, rect.width, words)"
 new = "        band = rect"
+
+[[mutant]]
+name = "a flow whose rows line up is not brought down"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "        capped = _capped_rows if aligned else _capped"
+new = "        capped = (lambda page, spec, stacks, stack, room, wide: (stacks, stack)) if aligned else _capped"
+
+[[mutant]]
+name = "a row gives what its lowest node could, not what its highest floor lets it"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "    floors = [max(_least(page, spec, column[index][0], wide) for column in stacks if index < len(column))"
+new = "    floors = [min(_least(page, spec, column[index][0], wide) for column in stacks if index < len(column))"
+
+[[mutant]]
+name = "a flow that runs down is not brought down"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "    cut = _cut([tall for _n, _c, tall, _s, _u in rows], floors, wanted - area.height) if wanted > area.height else None"
+new = "    cut = None"
+
+[[mutant]]
+name = "what is missing is shared out equally, not by what each can give"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "    cuts = [over * give // sum(gives) for give in gives]"
+new = "    cuts = [over // len(gives) for give in gives]"
