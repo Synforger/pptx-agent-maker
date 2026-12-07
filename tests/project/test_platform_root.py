@@ -18,6 +18,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "preview" / "src"))
@@ -33,6 +35,9 @@ SCENARIO = REPO / "tests" / "support" / "platform_root_scenario.py"
 TOOL = "pptx-agent-maker"
 #: 置き場を決める環境変数 (= 試験の外の機械の値が混ざらないよう、毎回消してから始める)
 VARIABLES = (ROOT_VARIABLE, "XDG_CACHE_HOME")
+#: 別の process で LibreOffice を立てて頁を焼く 1 本の上限 (秒)。単独で 7〜11 秒かかるので、全体の上限 12 秒
+#: (= `pyproject.toml`) では、同じ機械で別の試験と並んだ時に止まっていなくても切られる。一番遅い 11 秒の 3 倍
+SCENARIO_LIMIT = 33
 
 
 def _examples_folder() -> Path:
@@ -216,6 +221,7 @@ class NothingIsWrittenOutsideTheRoot(Machine):
     def entries(folder: Path) -> list[str]:
         return sorted(str(path.relative_to(folder)) for path in folder.rglob("*"))
 
+    @pytest.mark.timeout(SCENARIO_LIMIT)
     def test_with_a_root_every_file_is_under_it(self) -> None:
         root = self.dir / "platform"
         self.prepare(root / "config" / TOOL, root / "references" / TOOL / "examples")
@@ -232,6 +238,7 @@ class NothingIsWrittenOutsideTheRoot(Machine):
         self.assertTrue(list(pages.glob("_libreoffice/profile-*")), "LibreOffice's profile is not in the root's cache")
         self.assertTrue((root / "references" / TOOL / "examples" / "INDEX.md").is_file())
 
+    @pytest.mark.timeout(SCENARIO_LIMIT)
     def test_without_a_root_the_files_are_where_they_were(self) -> None:
         self.prepare(self.home / ".config" / TOOL, self.home / ".local" / "share" / TOOL / "examples")
 
