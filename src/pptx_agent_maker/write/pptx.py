@@ -519,6 +519,11 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
         _zero_end(chart, element)
     if element.pinned:
         _pin(chart, element)
+    if element.aligned:
+        # 表の列に揃えたグラフ: 項目の名前は表が持つので出さない。項目は区間の真ん中に置く (= 描く範囲を項目の数で
+        # 等分した区間の中心が、表の値の列の中心。折れ線の既定は区間の境に点を置く)
+        chart.category_axis.tick_label_position = XL_TICK_LABEL_POSITION.NONE
+        _between(primary(chart)._element)
     _words(holder, element, theme)
 
     for drawn in (drawn for plot in chart.plots for drawn in plot.series):
@@ -839,6 +844,21 @@ def _pin(chart, element: Chart) -> None:
         # 読む側の既定に任せず数字で書く
         chart.plots[0].gap_width = pinned.gap
         chart.plots[0]._element.find(qn("c:gapWidth")).set("val", str(pinned.gap))
+
+
+def _between(axis) -> None:
+    """Write `c:crossBetween val="between"` on a value axis (= the categories stand in the middle of their stretch).
+
+    ⚠ **縦棒の値の軸には、python-pptx がこの要素を書かない。**並びは決まっている (= 交わる所 `c:crosses` の後、
+    目盛りの間 `c:majorUnit` の前)。並びを違えた file を PowerPoint は修復しようとする。
+    """
+    found = axis.find(qn("c:crossBetween"))
+    if found is None:
+        found = axis.makeelement(qn("c:crossBetween"), {})
+        after = next(axis.find(qn(tag)) for tag in ("c:crosses", "c:crossesAt", "c:crossAx")
+                     if axis.find(qn(tag)) is not None)
+        after.addnext(found)
+    found.set("val", "between")
 
 
 def _solid(format, colour: str, outline: str = "", theme: Theme | None = None) -> None:

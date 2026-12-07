@@ -347,6 +347,9 @@ class Chart(Element):
     y2_title: str = ""
     #: 2 本の値の軸の範囲 (= 第 2 の軸を持つグラフだけ。無ければ描く側が決める)
     bands: Bands | None = None
+    #: 表の列に揃えたグラフ (= `align_to`)。項目の名前を出さず、項目を区間の真ん中に置く (= `crossBetween` を
+    #: `between` と書く)。描く範囲は `pinned` が持つ
+    aligned: bool = False
 
 
 @dataclass(frozen=True)

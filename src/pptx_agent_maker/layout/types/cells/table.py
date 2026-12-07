@@ -20,13 +20,13 @@ from typing import NamedTuple
 
 from ...geometry import Rect
 from ...parts.elements import Chart, Fill, Text
-from ...parts.page import Held, Page, PageFullError
+from ...parts.page import Held, Page
 from ...tokens import contrast, reading_floor
 from ..bodies.chart.bars import read_plan
 from ..core.part import PARTS, Part, PartTraits, Room
 from ..core.read import Spec, only_keys, read_table, read_table_columns
 from ..core.registry import PageTypeError
-from ..core.rows import cell_height, cell_keys, cell_part, place_cell, tagged
+from ..core.rows import cell_fit, cell_height, cell_keys, cell_part, place_cell, tagged
 
 #: 表のセルに置ける部品 (= 幅から高さが決まる部品。グラフは `bare` の物だけで、別に確かめる)
 HELD_PARTS = ("figure", "points", "card", "voices")
@@ -51,6 +51,8 @@ class TableRead(NamedTuple):
     rows: list[list[str]]
     shares: tuple[float, ...] | None
     held: dict[tuple[int, int], dict]
+    #: 値の列 (= 見出しの列を除く列) を同じ幅に割るか (= グラフが `align_to` でこの表に揃える)
+    even: bool = False
 
 
 class Table(Part):
@@ -75,18 +77,25 @@ class Table(Part):
         for (r, c), part_cell in held.items():
             _check_held(spec, part_cell, _where(what, r, c))
             rows[r][c] = Held()
-        return TableRead(rows, shares, held)
+        even = "id" in cell and _aligned_to(spec.data, str(cell["id"]))
+        if even and shares is not None and len(set(shares[1:])) > 1:
+            raise PageTypeError(
+                f"{what}: table_columns gives the value columns {', '.join(f'{share:g}' for share in shares[1:])}, and "
+                "a chart aligns its bars to this table (= `align_to`) — the columns after the first share alike, "
+                f"as in table_columns = [{shares[0]:g}, {', '.join(['1'] * (len(shares) - 1))}]")
+        return TableRead(rows, shares, held, even)
 
     def measure(self, page: Page, spec: Spec, read: TableRead, width: int, what: str) -> int | None:
         theme = page.theme
-        widths = theme.column_widths(read.rows, width, read.shares)
+        widths = theme.column_widths(read.rows, width, _shares(theme, read, width))
         return theme.table_height(read.rows, widths, _held_heights(page, spec, read, widths, what))
 
     def draw(self, page: Page, spec: Spec, read: TableRead, rect: Rect, what: str, room: Room) -> Rect | None:
         s = page.theme.spacing
-        widths = page.theme.column_widths(read.rows, room.stood.width, read.shares)
+        shares = _shares(page.theme, read, room.stood.width)
+        widths = page.theme.column_widths(read.rows, room.stood.width, shares)
         heights = _held_heights(page, spec, read, widths, what)
-        laid = page.laid_table(room.stood, read.rows, shares=read.shares, held=heights or None)
+        laid = page.laid_table(room.stood, read.rows, shares=shares, held=heights or None)
         for (r, c), part_cell in read.held.items():
             where = _where(what, r, c)
             inner = laid.cell(r, c).inset(x=s.cell_pad_x, y=s.cell_pad_y)
@@ -96,6 +105,39 @@ class Table(Part):
                            True, where, room.seen)
             _readable(page, first, laid.grounds[r])
         return room.stood
+
+
+def value_columns(page: Page, spec: Spec, cell: dict, frame: Rect, what: str) -> list[tuple[int, int]]:
+    """Where the value columns (= all but the heading column) of a table cell's table stand: (left, width) each.
+
+    表の列にグラフの棒を揃える部品 (= `cells/chart.py` の `align_to`) が、表の描いた枠 `frame` から引く。列の幅は、
+    表が自分を描く時と同じ数え方 (= 揃えの相手の表は値の列を同じ幅に割る)。
+    """
+    read = TABLE.read(spec, cell, what)
+    widths = page.theme.column_widths(read.rows, frame.width, _shares(page.theme, read, frame.width))
+    return [(frame.left + sum(widths[:index]), widths[index]) for index in range(1, len(widths))]
+
+
+def _shares(theme, read: TableRead, width: int) -> tuple[float, ...] | None:
+    """The shares the table is laid out by: as written, or, for a table a chart aligns to, its value columns alike.
+
+    比を書いていない揃えの相手は、字の量で割った幅の見出しの列をそのままに、残りを等分する (= その幅を比にして
+    渡す。比のとおりに割れば同じ幅に戻る)。比を書いた揃えの相手は、読む時に値の列の比が等しいことを確かめてある。
+    """
+    if read.shares is not None or not read.even:
+        return read.shares
+    return tuple(float(each) for each in theme.even_values(theme.column_widths(read.rows, width)))
+
+
+def _aligned_to(written, cell_id: str) -> bool:
+    """Whether a chart anywhere in the page as written aligns to the cell named `cell_id` (= `align_to`)."""
+    if isinstance(written, dict):
+        if "chart" in written and written.get("align_to") == cell_id:
+            return True
+        return any(_aligned_to(value, cell_id) for value in written.values())
+    if isinstance(written, list):
+        return any(_aligned_to(value, cell_id) for value in written)
+    return False
 
 
 def _where(what: str, row: int, column: int) -> str:
@@ -185,25 +227,11 @@ def _part_height(page: Page, spec: Spec, cell: dict, width: int, where: str) -> 
     natural = cell_height(page, spec, cell, width, where)
     if natural is not None:
         return natural
-    fitted = _fit(page, spec, cell, width, where)
+    fitted = cell_fit(page, spec, cell, width, where)
     if fitted is None:
         raise PageTypeError(f"{where}: the height of this {cell_part(cell, where).name} cannot be told from its "
                             "width, and a table row takes its height from its cells — a figure without `marks`")
     return fitted
-
-
-def _fit(page: Page, spec: Spec, cell: dict, width: int, where: str) -> int | None:
-    """The height a part that takes the height it is given asks for at `width` (= its `fit`).
-
-    TODO: 子 2 の `cell_fit` (= `core/rows.py`) が入ったら、それを呼ぶ形に差し替え、ここの前置きの付け方を消す
-    """
-    part = cell_part(cell, where)
-    try:
-        return part.fit(page, spec, part.read(spec, cell, where), width, where)
-    except (PageTypeError, PageFullError) as reason:
-        if str(reason).startswith(where):
-            raise
-        raise type(reason)(f"{where}: {reason}") from reason
 
 
 def _natural(page: Page, spec: Spec, cell: dict, width: int, where: str) -> int | None:
@@ -234,3 +262,7 @@ def _on_own_ground(rect: Rect, below: list) -> bool:
     return any(isinstance(element, Fill) and element.colour
                and element.rect.left <= x <= element.rect.right and element.rect.top <= y <= element.rect.bottom
                for element in below)
+
+
+#: 揃えの相手の表を読む部品 (= `value_columns`。登録した物と同じ読み方)
+TABLE = Table()

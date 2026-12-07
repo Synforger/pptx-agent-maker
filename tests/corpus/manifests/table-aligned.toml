@@ -1,0 +1,26 @@
+# A chart whose bars stand over the value columns of the table right under it (= `align_to`): the table says the
+# numbers and the names, and each bar stands at the middle of its column.
+
+specimen = "specimen.pptx"
+out = "table-aligned.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "Orders by quarter, each bar over the column that gives its numbers"
+conclusion = "Q4 carried the year in both regions"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+align_to = "orders"
+chart = { kind = "column", categories = ["Q1", "Q2", "Q3", "Q4"], series = [{ name = "Total", values = [23, 29, 38, 34] }], highlight = "Q3" }
+
+[[pages.rows]]
+[[pages.rows.cells]]
+id = "orders"
+table = [
+  ["Region", "Q1", "Q2", "Q3", "Q4"],
+  ["North", "12k", "15k", "18k", "21k"],
+  ["South", "11k", "14k", "20k", "13k"],
+  ["Total", "23k", "29k", "38k", "34k"],
+]

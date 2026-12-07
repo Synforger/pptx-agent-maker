@@ -885,6 +885,19 @@ class Theme:
         return widths
 
     @staticmethod
+    def even_values(widths: Sequence[int]) -> list[int]:
+        """The same widths with the value columns (= all but the first, the heading column) shared alike.
+
+        表の列にグラフの棒を揃える時 (= `align_to`)、値の列の中心が等しい間隔で並ぶようにする。見出しの列はそのまま。
+        割り切れない分は最後の列が取る (= 幅の合計は変わらない)。
+        """
+        first, values = widths[0], len(widths) - 1
+        if values < 1:
+            return list(widths)
+        each = (sum(widths) - first) // values
+        return [first, *[each] * (values - 1), sum(widths) - first - each * (values - 1)]
+
+    @staticmethod
     def shared_widths(shares: Sequence[float], total: int) -> list[int]:
         """`total` divided in the ratio of `shares`; the last column takes what rounding leaves (= the widths add up to `total`)."""
         whole = sum(shares)

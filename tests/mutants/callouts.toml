@@ -67,8 +67,8 @@ new = "    share = 0\n"
 [[mutant]]
 name = "the value axis ends wherever the numbers end"
 file = "src/pptx_agent_maker/layout/types/bodies/chart/pointing.py"
-old = "    high, low = math.ceil(round(high / step, 9)) * step, math.floor(round(low / step, 9)) * step"
-new = "    high, low = high, low"
+old = "    return math.floor(round(low / step, 9)) * step, math.ceil(round(high / step, 9)) * step, step"
+new = "    return low, high, step"
 
 [[mutant]]
 name = "the steps of the axis are powers of ten only"

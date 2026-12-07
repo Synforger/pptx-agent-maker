@@ -95,6 +95,7 @@ src/pptx_agent_maker/layout   | tests/layout/test_shaded_cells.py              |
 src/pptx_agent_maker/layout   | tests/layout/test_stickers_and_marks.py        | A sticker on a page, and a status mark in a table's cell.
 src/pptx_agent_maker/layout   | tests/layout/test_table_columns.py             | A table's columns can be given a ratio: `table_columns = [1, 2, 2]`, beside the table.
 src/pptx_agent_maker/layout   | tests/layout/test_table_cell_parts.py          | A cell of a table's body rows holds a part instead of words, its row as tall as the part, where a part may stand.
+src/pptx_agent_maker/layout   | tests/layout/test_chart_aligned.py             | A column or line chart stands its categories over the value columns of the table right above or below it.
 src/pptx_agent_maker/layout   | tests/layout/test_table_data.py                | A table can name a CSV among the assets instead of listing its rows: `table = { data = "x.csv" }`.
 src/pptx_agent_maker/layout   | tests/layout/test_table_plain.py               | A table in the plain look, and a row that divides a table.
 src/pptx_agent_maker/layout   | tests/layout/test_table_widths.py              | How a table's width is shared out among its columns, and how tall its rows are counted.

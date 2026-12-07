@@ -66,6 +66,7 @@ from ....parts.page import Page
 from ....parts.scales import MOST_TICKS
 from ...core.read import Spec
 from ...core.registry import register
+from .aligned import place_aligned
 from .bands import held_bands
 from .bars import KEYS, KINDS, plain, read_plan, readable, waterfall
 from .numbers import SERIES_KEYS
@@ -85,11 +86,18 @@ def _chart(page: Page, spec: Spec, area: Rect) -> None:
     place_chart(page, spec, spec.get("chart"), area, "chart")
 
 
-def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str) -> None:
-    """Read a chart as written and put it in `rect` (= as a page's body, or in a cell of a compose)."""
+def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str, *,
+                aligned: list[tuple[int, int]] | None = None) -> None:
+    """Read a chart as written and put it in `rect` (= as a page's body, or in a cell of a compose).
+
+    `aligned` は、項目を揃える表の値の列 (= (左端, 幅) の並び。マスの `align_to` を組み方が引いた物)。
+    """
     theme, palette = page.theme, page.theme.palette
     # どのグラフも同じ: 字は本文の大きさと色、軸の線は区切りの線の色
     look = dict(size=theme.type.body, colour=palette.ink, line=palette.rule)
+    if aligned is not None:
+        place_aligned(page, spec, written, rect, aligned, what, look)
+        return
     if isinstance(written, dict) and written.get("kind") == "strip":
         place_strip(page, spec, written, rect, what, look)
         return
