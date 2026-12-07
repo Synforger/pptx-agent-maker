@@ -21,12 +21,12 @@ from pptx_agent_maker.layout.parts.elements import name_tag, shape_name  # noqa:
 from pptx_agent_maker.layout.parts.page import Page, PageFullError  # noqa: E402
 from pptx_agent_maker.layout.tokens import DEFAULT  # noqa: E402
 from pptx_agent_maker.layout.types import cells  # noqa: E402, F401 (= 読むと部品が登録される)
-from pptx_agent_maker.layout.types.core.part import LaidCell  # noqa: E402
+from pptx_agent_maker.layout.types.core.part import PARTS, LaidCell, Part, PartTraits, Room, register  # noqa: E402
 from pptx_agent_maker.layout.types.core.read import Spec  # noqa: E402
 from pptx_agent_maker.layout.types.core.registry import PageTypeError  # noqa: E402
-from pptx_agent_maker.layout.types.core.rows import (cell_height, cell_part, drawn_frame, place_cell, stack,  # noqa: E402
-                                                     tagged)
-from pptx_agent_maker.write import add_page, new_deck  # noqa: E402
+from pptx_agent_maker.layout.types.core.rows import (cell_fit, cell_height, cell_part, drawn_frame,  # noqa: E402
+                                                     place_cell, stack, tagged)
+from pptx_agent_maker.write import add_page, aspect, new_deck  # noqa: E402
 
 #: 表のセルの部品が言う前置き (= 段の外の場所。組み方は、渡された前置きをそのまま付ける)
 WHERE = "table 1, row 2, cell 3"
@@ -42,6 +42,33 @@ def spec() -> Spec:
 
 def row(*cells):
     return {"cells": list(cells)}
+
+
+class Peek(Part):
+    """Made up for the test: notes, when it is drawn, the frame of the cell named `peek` and the rect it was given."""
+
+    name = "peek"
+    traits = PartTraits()
+    seen: list = []
+
+    def read(self, spec: Spec, cell: dict, what: str) -> str:
+        return cell["peek"]
+
+    def fit(self, page: Page, spec: Spec, read: str, width: int, what: str) -> int | None:
+        if read == "refuse":
+            raise PageTypeError("this peek cannot tell its height")
+        return None
+
+    def draw(self, page: Page, spec: Spec, read: str, rect: Rect, what: str, room: Room) -> Rect | None:
+        Peek.seen.append((drawn_frame(room.seen, read), rect))
+        return None
+
+
+class WithPeek(unittest.TestCase):
+    def setUp(self):
+        register(Peek())
+        Peek.seen = []
+        self.addCleanup(PARTS.pop, "peek")
 
 
 class OneCellOutsideTheRows(unittest.TestCase):
@@ -84,6 +111,30 @@ class OneCellOutsideTheRows(unittest.TestCase):
             place_cell(page(), spec(), {"text": "words", "valign": "sideways"}, Rect(0, 0, cm(6), cm(2)), None, True,
                        WHERE, [])
         self.assertEqual(1, str(raised.exception).count(WHERE))
+
+
+class TheHeightACellsWidthTells(WithPeek):
+    def test_a_picture_is_as_tall_as_its_width_makes_it(self):
+        found = Spec({}, lambda name: REPO / "tests" / "data" / name, aspect, DEFAULT)
+        self.assertEqual(cm(4) // 4, cell_fit(page(), found, {"figure": "wide.png"}, cm(4), WHERE))
+
+    def test_a_part_whose_width_tells_no_height_says_none(self):
+        self.assertIsNone(cell_fit(page(), spec(), {"peek": "x"}, cm(4), WHERE))
+
+    def test_what_its_part_stops_with_says_where_it_stands_once(self):
+        with self.assertRaises(PageTypeError) as raised:
+            cell_fit(page(), spec(), {"peek": "refuse"}, cm(4), WHERE)
+        self.assertEqual(f"{WHERE}: this peek cannot tell its height", str(raised.exception))
+
+
+class ACellOfARowBelowBeforeItIsDrawn(WithPeek):
+    def test_a_part_of_a_row_above_finds_the_cell_of_the_row_below(self):
+        laid: list[LaidCell] = []
+        stack(page(), spec(), [row({"peek": "below"}), row({"card": {"heading": "Below"}, "id": "below"})],
+              Rect(0, 0, cm(20), cm(10)), "compose", laid)
+        ((found, above),) = Peek.seen
+        self.assertIsNotNone(found)
+        self.assertGreater(found.top, above.bottom)
 
 
 class TheFrameACellDrew(unittest.TestCase):
