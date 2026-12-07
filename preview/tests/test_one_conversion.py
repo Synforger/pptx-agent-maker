@@ -1,4 +1,7 @@
-"""One conversion per deck, a deadline on each, and a profile never shared with a conversion left running.
+"""One conversion per deck, a deadline on each, no profile shared with a conversion left running, and none left.
+
+Starting the preview again (= `exec` when the toolkit changed) stops its conversions first, and a start removes the
+work folders that earlier starts left.
 
 LibreOffice is not started: the deck's conversion is swapped for a fake that waits, and soffice for a small
 shell script that sleeps, so the tests see what the preview starts and stops without converting anything.
@@ -175,15 +178,24 @@ LEAVER = textwrap.dedent("""
     render.conversion_deadline = lambda decks: deadline
     deck = profile.parent / "left.pptx"
     deck.write_bytes(b"deck")
-    threading.Thread(target=render.convert_to_pdfs, args=([deck], profile.parent / "left", profile),
-                     daemon=True).start()
-    while not (pids.exists() and len(pids.read_text().split()) == 2):
+    converting = threading.Thread(target=render.convert_to_pdfs, args=([deck], profile.parent / "left", profile),
+                                  daemon=True)
+    converting.start()
+    while not (pids.exists() and len(pids.read_text().split()) == 2) and converting.is_alive():
         time.sleep(0.05)
     lock, end = profile.with_name(profile.name + ".lock"), time.monotonic() + 2.0
     while not (lock.exists() and lock.stat().st_size) and time.monotonic() < end:
         time.sleep(0.05)
     os._exit(0)
 """)
+
+
+def _move_the_deadline_back(profile: Path) -> None:
+    """Make the conversion left on `profile` one past its deadline, as if it had run that long."""
+    lock = profile.with_name(profile.name + ".lock")
+    holder = lock.read_text().split() if lock.exists() else []
+    if holder:  # a preview without the lock writes none, and its left conversion is not told apart
+        lock.write_text(f"{holder[0]} {time.time() - 1:.0f}\n")
 
 
 def _leave_a_conversion(script: Path, pids: Path, profile: Path, deadline: float) -> None:
@@ -219,8 +231,9 @@ def test_a_conversion_left_running_past_its_deadline_is_stopped_by_the_next_one_
     script, pids = _fake_soffice(tmp_path, ignores_term=True)
     profile = tmp_path / "profiles" / "profile-0"
     profile.parent.mkdir()
-    _leave_a_conversion(script, pids, profile, deadline=SHORT_DEADLINE_SECONDS)
+    _leave_a_conversion(script, pids, profile, deadline=FAKE_SLEEP_SECONDS * 2)
     assert not _all_gone_now(pids)
+    _move_the_deadline_back(profile)
 
     seen: list[bool] = []
     monkeypatch.setattr(render, "soffice_bin", lambda: _record_then_fail(seen, pids))
@@ -232,3 +245,89 @@ def test_a_conversion_left_running_past_its_deadline_is_stopped_by_the_next_one_
     assert time.monotonic() - start < FAKE_SLEEP_SECONDS / 2
     assert seen == [True]
 
+
+
+class _Stop(Exception):
+    """Ends the toolkit's watching loop from inside a test, in place of starting again."""
+
+
+def _gone_for_good(pid: int) -> bool:
+    """The process has ended and is collected: not even a zombie is left of it."""
+    return not subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+
+
+def test_starting_again_stops_every_conversion_first_and_leaves_no_zombie(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """When the toolkit changed, the preview stops its conversions (and what they started) before `exec`."""
+    from pptx_agent_maker import __main__ as entry
+
+    script, pids = _fake_soffice(tmp_path, ignores_term=True)
+    monkeypatch.setattr(render, "soffice_bin", lambda: str(script))
+    monkeypatch.setattr(render, "STOP_GRACE_SECONDS", 0.5, raising=False)
+    deck = tmp_path / "deck.pptx"
+    deck.write_bytes(b"deck")
+    failed: list[Exception] = []
+
+    def convert() -> None:
+        try:
+            render.convert_to_pdfs([deck], tmp_path / "out", tmp_path / "profile-0")
+        except RenderError as error:
+            failed.append(error)
+
+    converting = threading.Thread(target=convert, daemon=True)
+    converting.start()
+    end = time.monotonic() + WAIT_SECONDS
+    while not (pids.exists() and len(pids.read_text().split()) == 2) and time.monotonic() < end:
+        time.sleep(0.05)
+    shell, child = (int(pid) for pid in pids.read_text().split())
+
+    seen: list[tuple[bool, bool]] = []
+
+    def starting_again(*_arguments: object) -> None:
+        seen.append((_gone_for_good(shell), not _alive(child)))
+        raise _Stop
+
+    monkeypatch.setattr(entry, "RESTART_POLL_S", 0.0)
+    monkeypatch.setattr(entry, "_fingerprint", lambda: "changed")
+    monkeypatch.setattr(entry.os, "execv", starting_again)
+    with pytest.raises(_Stop):
+        entry._restart_when_changed("start")
+    assert seen == [(True, True)]
+    converting.join(WAIT_SECONDS)
+    assert len(failed) == 1  # the stopped conversion fails as any stopped one does; the new start draws it again
+
+
+def _work_folder(root: Path, pid: int, start: str) -> Path:
+    folder = root / "_work" / f"work-{pid}-{start}-left"
+    folder.mkdir(parents=True)
+    (folder / "deck.pdf").write_bytes(b"pdf")
+    return folder
+
+
+def test_a_start_removes_the_work_folders_earlier_starts_left_and_works_under_the_cache(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A dead process's folder and this process's from before `exec` go; a living process's stays."""
+    fake = BlockingConversion()
+    fake.release.set()
+    used: list[Path] = []
+
+    def to_pdf(pptx: Path, work_dir: Path, profile: Path) -> Path:
+        used.append(work_dir)
+        return fake.to_pdf(pptx, work_dir, profile)
+
+    monkeypatch.setattr(st, "to_pdf", to_pdf)
+    monkeypatch.setattr(st, "rasterize", fake.rasterize)
+    root = st.private_cache_root()
+    ended = subprocess.Popen(["/usr/bin/true"])
+    ended.wait()
+    left_by_the_dead = _work_folder(root, ended.pid, "0123abcd")
+    left_before_exec = _work_folder(root, os.getpid(), "0123abcd")
+    still_used = _work_folder(root, os.getppid(), "0123abcd")
+    pptx = tmp_path / "deck.pptx"
+    pptx.write_bytes(b"deck")
+
+    assert st.DeckState(pptx, cache_dir=tmp_path / "cache").rerender_if_stale(force=True)
+    assert not left_by_the_dead.exists() and not left_before_exec.exists()
+    assert still_used.exists()
+    assert len(used) == 1 and used[0].parent == root / "_work"
+    assert not used[0].exists()

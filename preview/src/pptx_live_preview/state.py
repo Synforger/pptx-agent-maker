@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import secrets
+import shutil
 import threading
 import traceback
 import unicodedata
@@ -31,6 +34,48 @@ MAX_RENDER_WORKERS = 4
 # LibreOffice のプロファイル置き場。デッキの絵と同じくプロセスの寿命から切り離す
 # (= 使い回さないと 1 本ごとに初期化の分だけ遅い、理由は render.ProfilePool)。
 PROFILES = ProfilePool(lambda: private_cache_root() / "_libreoffice", MAX_RENDER_WORKERS)
+
+#: Where decks are converted: under the cache, a folder a conversion, named after the process and this start of it.
+#: ⚠ **`exec` and SIGKILL run no clean-up**, so the folder of a conversion they cut off stays (= a copy of the deck
+#: and its PDF, tens of MB); a start removes the ones no running start uses (`work_root`).
+WORK_FOLDER = "_work"
+_THIS_START = secrets.token_hex(4)
+_WORK_NAME = re.compile(r"work-(\d+)-([0-9a-f]+)-")
+_swept: set[Path] = set()
+_sweep_lock = threading.Lock()
+
+
+def work_root() -> Path:
+    """The folder conversions work in, rid of what earlier starts left there the first time it is asked for."""
+    root = private_cache_root() / WORK_FOLDER
+    with _sweep_lock:
+        if root not in _swept:
+            root.mkdir(parents=True, exist_ok=True)
+            for folder in root.iterdir():
+                if folder.is_dir() and _is_left(folder.name):
+                    shutil.rmtree(folder, ignore_errors=True)
+            _swept.add(root)
+    return root
+
+
+def _is_left(name: str) -> bool:
+    """Whether a work folder belongs to a start that runs no more (= a name of another form is left alone).
+
+    ⚠ **The same process number can be an earlier start of this process**, which replaced itself with `exec`.
+    """
+    found = _WORK_NAME.match(name)
+    if found is None:
+        return False
+    pid, start = int(found.group(1)), found.group(2)
+    if pid == os.getpid():
+        return start != _THIS_START
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    except PermissionError:  # a process of another user runs under that number
+        return False
+    return False
 
 
 class DeckState:
@@ -160,7 +205,7 @@ class DeckState:
         if not rebuild and self.cache.matches_source(source):
             return self._clear_error()
 
-        with TemporaryDirectory(prefix="pptx-live-work-") as tmp:
+        with TemporaryDirectory(prefix=f"work-{os.getpid()}-{_THIS_START}-", dir=work_root()) as tmp:
             work = Path(tmp)
             try:
                 if self.is_album:

@@ -19,10 +19,11 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 import zipfile
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -350,27 +351,36 @@ def convert_to_pdfs(decks: list[Path], work_dir: Path, profile: Path) -> list[Pa
     deadline = conversion_deadline(decks)
     lock = _claim(profile)
     try:
-        process = subprocess.Popen(
-            [*_HOLDER, soffice_bin(), "--headless", "--norestore", f"-env:UserInstallation=file://{profile}",
-             "--convert-to", "pdf", "--outdir", str(work_dir), *map(str, decks)],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            # 1 つのプロファイルは 1 本の変換だけが借りる。その設定と cache もプロファイルごとに分ける
-            env=soffice_environment(profile),
-            # A group of its own, so the shell, soffice and whatever soffice starts are stopped together
-            start_new_session=True,
-            pass_fds=(lock,),
-        )
-        os.pwrite(lock, f"{process.pid} {time.time() + deadline:.0f}\n".encode(), 0)
+        command = [*_HOLDER, soffice_bin(), "--headless", "--norestore", f"-env:UserInstallation=file://{profile}",
+                   "--convert-to", "pdf", "--outdir", str(work_dir), *map(str, decks)]
+        with _RUNNING.lock:
+            if _RUNNING.is_stopping:
+                raise RenderError("the preview is starting again; the deck is drawn once it has started")
+            process = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                # 1 つのプロファイルは 1 本の変換だけが借りる。その設定と cache もプロファイルごとに分ける
+                env=soffice_environment(profile),
+                # A group of its own, so the shell, soffice and whatever soffice starts are stopped together
+                start_new_session=True,
+                pass_fds=(lock,),
+            )
+            _RUNNING.processes[process.pid] = process
         try:
+            os.pwrite(lock, f"{process.pid} {time.time() + deadline:.0f}\n".encode(), 0)
             stdout, stderr = process.communicate(timeout=deadline)
         except subprocess.TimeoutExpired:
-            _stop_group(process.pid, process)
+            _stop_groups([(process.pid, process)])
+            process.communicate()
             raise RenderError(f"soffice did not finish within {deadline:.0f} s and was stopped") from None
         except BaseException:
-            _stop_group(process.pid, process)
+            _stop_groups([(process.pid, process)])
             raise
+        finally:
+            with _RUNNING.lock:
+                _RUNNING.processes.pop(process.pid, None)
     finally:
         os.close(lock)
     said = stderr.strip() or stdout.strip()
@@ -402,7 +412,7 @@ def _claim(profile: Path) -> int:
         holder = os.pread(lock, 64, 0).split()
         # The holder's group cannot have gone while it holds the lock, so the number is not someone else's
         if len(holder) == 2 and time.time() > int(holder[1]):
-            _stop_group(int(holder[0]))
+            _stop_groups([(int(holder[0]), None)])
         else:
             time.sleep(CLAIM_POLL_SECONDS)
     os.ftruncate(lock, 0)
@@ -415,37 +425,87 @@ def _claim(profile: Path) -> int:
 _GROUP_GONE = (ProcessLookupError, PermissionError)
 
 
-def _stop_group(group: int, leader: subprocess.Popen | None = None) -> None:
-    """Stop every process of `group`: SIGTERM, then SIGKILL to what is left after `STOP_GRACE_SECONDS`."""
+class _Running:
+    """The conversions this process runs now, and whether it is stopping them to start again."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.processes: dict[int, subprocess.Popen] = {}
+        self.is_stopping = False
+
+
+_RUNNING = _Running()
+
+
+@contextmanager
+def conversions_stopped() -> Iterator[None]:
+    """Stop every conversion this process runs, collect its shell, and start none until the block ends.
+
+    For the moment before the process replaces itself with `os.execv`: what `exec` leaves running holds its profile
+    and burns the machine with no one to wait for it, and its shell stays a zombie. The decks it was drawing fail,
+    and the new start draws them again. The block ends only when `execv` did not replace the process.
+    """
+    with _RUNNING.lock:
+        _RUNNING.is_stopping = True
+        running = list(_RUNNING.processes.values())
     try:
-        os.killpg(group, signal.SIGTERM)
-        is_running = True
-    except _GROUP_GONE:
-        is_running = False
-    end = time.monotonic() + STOP_GRACE_SECONDS
-    while is_running and time.monotonic() < end:
-        # Collect the shell once it ends, or the group still counts it. A shell left by this process before it
-        # started itself again with `exec` is still its child, though no Popen knows it.
-        if leader is not None:
-            leader.poll()
-        else:
-            try:
-                os.waitpid(group, os.WNOHANG)
-            except ChildProcessError:
-                pass
+        _stop_groups([(process.pid, process) for process in running])
+        yield
+    finally:
+        with _RUNNING.lock:
+            _RUNNING.is_stopping = False
+
+
+def _stop_groups(groups: list[tuple[int, subprocess.Popen | None]]) -> None:
+    """Stop every process of each group: SIGTERM, then SIGKILL to what is left after `STOP_GRACE_SECONDS`.
+
+    A group is given with its shell's Popen when this process started it, so the shell is collected once it ends.
+    """
+    running = []
+    for group, leader in groups:
         try:
-            os.killpg(group, 0)
+            os.killpg(group, signal.SIGTERM)
+            running.append((group, leader))
         except _GROUP_GONE:
-            is_running = False
-        else:
+            _collect(group, leader)
+    end = time.monotonic() + STOP_GRACE_SECONDS
+    while running and time.monotonic() < end:
+        left = []
+        for group, leader in running:
+            _collect(group, leader)  # a shell not collected still counts as a member of its group
+            try:
+                os.killpg(group, 0)
+                left.append((group, leader))
+            except _GROUP_GONE:
+                pass
+        running = left
+        if running:
             time.sleep(0.1)
-    if is_running:
+    for group, _leader in running:
         try:
             os.killpg(group, signal.SIGKILL)
         except _GROUP_GONE:
             pass
+    for group, leader in groups:
+        if leader is not None:
+            leader.wait()
+        else:
+            _collect(group, None)
+
+
+def _collect(group: int, leader: subprocess.Popen | None) -> None:
+    """Collect the group's shell if it has ended.
+
+    ⚠ **A shell left by this process before it started itself again with `exec` is still its child**, though no
+    Popen knows it.
+    """
     if leader is not None:
-        leader.communicate()
+        leader.poll()
+        return
+    try:
+        os.waitpid(group, os.WNOHANG)
+    except ChildProcessError:
+        pass
 
 
 def _slices(total: int, parts: int) -> list[tuple[int, int]]:
