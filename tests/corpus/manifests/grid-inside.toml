@@ -1,6 +1,7 @@
 # A grid in a cell of the page's grid: the cell is divided again into columns and rows of its own, with no room kept a
-# second time round its cells. And backdrops over rows of a page written in rows: a ground under two rows, whose cards
-# are kept off its edges by half the gap between boxes.
+# second time round its cells but those on a backdrop of its own, which stand off the backdrop's edges. And backdrops
+# over rows of a page written in rows: a ground under two rows, whose cards are kept off its edges by half the gap
+# between boxes.
 
 specimen = "specimen.pptx"
 out = "grid-inside.pptx"
@@ -20,6 +21,7 @@ caption = "The part as it arrives"
 [[pages.cells]]
 at = [1, 2]
 grid = { columns = [1, 1], rows = [1, 1] }
+backdrops = [ { at = [2, 1], span = [1, 2] } ]
 cells = [
   { at = [1, 1], card = { heading = "Size", body = "three measures, each within a tenth of a millimetre" } },
   { at = [1, 2], card = { heading = "Surface", body = "no scratch longer than a fingernail" } },

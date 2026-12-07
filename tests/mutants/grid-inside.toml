@@ -9,20 +9,32 @@ tests = ["tests/layout/test_grid_inside.py", "tests/layout/test_grid.py"]
 [[mutant]]
 name = "a grid in a cell keeps room round its cells a second time"
 file = "src/pptx_agent_maker/layout/types/cells/grid.py"
-old = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, 0, room.seen)"
-new = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, round(page.theme.spacing.gap_m / 2), room.seen)"
+old = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, (0, on_backdrop),"
+new = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, (on_backdrop, on_backdrop),"
 
 [[mutant]]
 name = "the backdrops of a grid in a cell are left out"
 file = "src/pptx_agent_maker/layout/types/cells/grid.py"
-old = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, 0, room.seen)"
-new = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], None, rect, what, 0, room.seen)"
+old = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, (0, on_backdrop),"
+new = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], None, rect, what, (0, on_backdrop),"
 
 [[mutant]]
 name = "what a cell of a grid in a cell says does not name the outer cell"
 file = "src/pptx_agent_maker/layout/types/cells/grid.py"
-old = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, 0, room.seen)"
-new = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, \"compose\", 0, room.seen)"
+old = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, (0, on_backdrop),"
+new = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, \"compose\", (0, on_backdrop),"
+
+[[mutant]]
+name = "a cell on a backdrop of a grid in a cell keeps no room off the backdrop's edges"
+file = "src/pptx_agent_maker/layout/types/cells/grid.py"
+old = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, (0, on_backdrop),"
+new = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdrops\"), rect, what, (0, 0),"
+
+[[mutant]]
+name = "every cell of a grid keeps the room of a cell on a backdrop"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    return on_backdrop if _squares(first, last) & backed else bare"
+new = "    return on_backdrop"
 
 [[mutant]]
 name = "grids nest three deep"

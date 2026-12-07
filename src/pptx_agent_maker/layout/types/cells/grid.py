@@ -1,8 +1,9 @@
 """A grid in a cell of a grid: columns and rows of its own, cells on them, backdrops under them.
 
 `grid = { columns = [1, 1], rows = [1, 2] }` と `cells = [ { at = [1, 1], card = … }, … ]` (= 頁の格子と同じ書き方)、
-任意の `backdrops`。中の格子は、外のマスが寄せた枠をそのまま割る (= 寄せ幅 0)。組み方は `core/rows.py` の
-`lay_cells`。
+任意の `backdrops`。中の格子は、外のマスが寄せた枠をそのまま割る (= 寄せ幅 0)。ただし背景の有る升を覆うマスは、
+覆う範囲の四方から `gap_m` の `GRID_INSET` だけ内へ寄せる (= 背景の縁が見える。段の背景と同じ決まり)。組み方は
+`core/rows.py` の `lay_cells`。
 
 ⚠ **置けるのは頁の格子のマスだけで、入れ子は 2 段まで** (= 中の格子のマスは格子を持てない)。段のマスと、重ねる
 部品には置けない (= `core/rows.py` が止める)。
@@ -17,7 +18,7 @@ from ...parts.page import Page
 from ..core.part import Part, PartTraits, Room
 from ..core.read import Spec
 from ..core.registry import PageTypeError
-from ..core.rows import lay_cells
+from ..core.rows import GRID_INSET, lay_cells
 
 
 class Grid(Part):
@@ -38,7 +39,9 @@ class Grid(Part):
         return cell
 
     def draw(self, page: Page, spec: Spec, read: dict, rect: Rect, what: str, room: Room) -> Rect | None:
-        lay_cells(page, spec, read["grid"], read["cells"], read.get("backdrops"), rect, what, 0, room.seen)
+        on_backdrop = round(page.theme.spacing.gap_m * GRID_INSET)
+        lay_cells(page, spec, read["grid"], read["cells"], read.get("backdrops"), rect, what, (0, on_backdrop),
+                  room.seen)
         return None
 
     def inner_rows(self, cell: dict) -> list[list]:

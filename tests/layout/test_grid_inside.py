@@ -1,7 +1,7 @@
 """A grid in a cell of the page's grid, and backdrops that cover rows of a page written in rows.
 
-中の格子は、外のマスが寄せた枠をそのまま割り (= 寄せ幅 0)、中のマスの `id`・凡例も頁の格子と同じに扱われ、
-入れ子は 2 段まで。段の背景 (`from`・`to`) は覆う段を背景の四方から `gap_m` の半分だけ内へ寄せ、背景をマスより
+中の格子は、外のマスが寄せた枠をそのまま割り (= 寄せ幅 0。背景の有る升のマスだけは背景の縁から寄せる)、中のマスの
+`id`・凡例も頁の格子と同じに扱われ、入れ子は 2 段まで。段の背景 (`from`・`to`) は覆う段を背景の四方から `gap_m` の半分だけ内へ寄せ、背景をマスより
 先に描き、格子の頁の背景の書き方 (`at`・`span`) とは混ざらない。
 """
 
@@ -64,13 +64,20 @@ class AGridInACellOfAGrid(unittest.TestCase):
         self.assertEqual((DEFAULT.spacing.gap_x, DEFAULT.spacing.gap_y, a.left, b.right),
                          (b.left - a.right, c.top - a.bottom, c.left, c.right))
 
-    def test_its_backdrops_lie_under_its_cells(self):
+    def test_its_backdrops_lie_under_its_cells_and_the_cells_on_them_stand_off_their_edges(self):
         built = grid_page(inner(card("A", at=[1, 1]), card("C", at=[2, 1], span=[1, 2]),
                                 backdrops=[{"at": [2, 1], "span": [1, 2]}]))
         elements = built.build()
         backdrop = next(index for index, element in enumerate(elements) if element.kind == "backdrop")
         self.assertLess(backdrop, elements.index(box_of(built, "C")))
-        self.assertEqual(elements[backdrop].rect, box_of(built, "C").rect)
+        self.assertEqual(elements[backdrop].rect.inset(INSET), box_of(built, "C").rect)
+
+    def test_a_cell_on_no_backdrop_keeps_to_the_edge_of_the_outer_cell(self):
+        # 背景の有る中の格子でも、背景の無い升のマスは寄せない (= 外のマスの枠と揃う)
+        plain = grid_page(inner(card("A", at=[1, 1]), card("C", at=[2, 1], span=[1, 2])))
+        backed = grid_page(inner(card("A", at=[1, 1]), card("C", at=[2, 1], span=[1, 2]),
+                                 backdrops=[{"at": [2, 1], "span": [1, 2]}]))
+        self.assertEqual(box_of(plain, "A").rect, box_of(backed, "A").rect)
 
     def test_an_arrow_ends_on_a_cell_inside_it(self):
         built = build({"type": "compose", "title": "A page", "grid": {"columns": [1, 2], "rows": [1]},

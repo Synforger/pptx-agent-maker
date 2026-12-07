@@ -14,8 +14,8 @@ new = "            rect = _frame(across, down, first, last)"
 [[mutant]]
 name = "the room kept round a cell is the small gap, not half the gap between boxes"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "              round(page.theme.spacing.gap_m * GRID_INSET), seen)"
-new = "              round(page.theme.spacing.gap_s * GRID_INSET), seen)"
+old = "    inset = round(page.theme.spacing.gap_m * GRID_INSET)\n    lay_cells("
+new = "    inset = round(page.theme.spacing.gap_s * GRID_INSET)\n    lay_cells("
 
 [[mutant]]
 name = "the room kept is taken off the left and the right only"
@@ -289,7 +289,7 @@ new = "drawn = place_cell(page, spec, cell, rect, natural, True, what, seen)"
 [[mutant]]
 name = "the words a grid stops with leave out the columns that fit"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = '''            f"{reason}{_columns_that_fit(page, spec, area, widths, down, backdrops, cells, inset, where)}") from reason'''
+old = '''            f"{reason}{_columns_that_fit(page, spec, area, widths, down, backdrops, cells, insets, where)}") from reason'''
 new = '''            f"{reason}") from reason'''
 
 [[mutant]]
