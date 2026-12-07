@@ -140,6 +140,7 @@ preview/src/pptx_live_preview | preview/tests/test_named_page.py               |
 preview/src/pptx_live_preview | preview/tests/test_notes.py                    | Speaker notes are read page by page, and a page with no notes does not shift the notes of the others.
 preview/src/pptx_live_preview | preview/tests/test_numbering.py                | Page numbers in the preview match PowerPoint when a deck starts counting elsewhere or hides pages.
 preview/src/pptx_live_preview | preview/tests/test_one_conversion.py           | A deck converts once at a time, a stuck conversion is stopped with all it started, no profile is shared with one left running, and starting again leaves no conversion, zombie or work folder behind.
+preview/src/pptx_live_preview | preview/tests/test_start.py                    | The preview takes its port before the first drawing of its decks ends, so the page answers at once.
 preview/src/pptx_live_preview | preview/tests/test_projects.py                 | Several projects behind one page (= Switchboard).
 preview/src/pptx_live_preview | preview/tests/test_request_guard.py            | Which requests the preview's server answers, asked of a real server over HTTP.
 preview/src/pptx_live_preview | preview/tests/test_server.py                   | The preview's HTTP paths answer what they should, and a crafted picture name is refused.
