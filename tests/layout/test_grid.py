@@ -32,8 +32,8 @@ from pptx_agent_maker.checks.rules import near_alignment  # noqa: E402
 from pptx_agent_maker.layout.geometry import Rect  # noqa: E402
 from pptx_agent_maker.layout.parts.page import Page, PageFullError  # noqa: E402
 from pptx_agent_maker.layout.tokens import theme_from  # noqa: E402
-from pptx_agent_maker.layout.types.bodies import compose as compose_module  # noqa: E402
-from pptx_agent_maker.layout.types.bodies.compose import GRID_INSET, GRID_KEEP_SHARE  # noqa: E402
+from pptx_agent_maker.layout.types.core import rows as rows_module  # noqa: E402
+from pptx_agent_maker.layout.types.core.rows import GRID_INSET, GRID_KEEP_SHARE  # noqa: E402
 from pptx_agent_maker.layout.types.core.frame import legend_cells  # noqa: E402
 from pptx_agent_maker.layout.types.core.read import Spec  # noqa: E402
 from pptx_agent_maker.layout.types.core.registry import PageTypeError  # noqa: E402
@@ -674,7 +674,7 @@ class AGridThatStopsSaysWhichColumnsFit(unittest.TestCase):
     def test_a_grid_of_more_cells_than_the_search_may_try_stops_with_its_own_words_only(self) -> None:
         cells = [card("Tall", "word " * 400, at=[1, 1]), card("Next", "w", at=[1, 2])]
         self.assertIn("no ratio", self.stopped(cells, (1, 1)))
-        with mock.patch.object(compose_module, "GRID_PROBE_LIMIT", 2 * (compose_module.GRID_SEARCH_STEPS + 2) - 1):
+        with mock.patch.object(rows_module, "GRID_PROBE_LIMIT", 2 * (rows_module.GRID_SEARCH_STEPS + 2) - 1):
             words = self.stopped(cells, (1, 1))
         self.assertNotIn("columns = [", words)
         self.assertNotIn("no ratio", words)
@@ -687,11 +687,11 @@ class AGridThatStopsSaysWhichColumnsFit(unittest.TestCase):
         self.assertIn("nothing will shrink", self.stopped(cells, tighter))
 
     def test_columns_cannot_be_found_for_needs_that_add_up_to_more_than_the_body(self) -> None:
-        self.assertIsNone(compose_module._widths_near([100, 100], [(0, 0, 150), (1, 1, 150)]))
+        self.assertIsNone(rows_module._widths_near([100, 100], [(0, 0, 150), (1, 1, 150)]))
 
     def test_a_column_below_what_it_needs_is_raised_and_the_ones_with_room_pay_for_it_by_their_room(self) -> None:
-        self.assertEqual([150.0, 50.0], compose_module._widths_near([100, 100], [(0, 0, 150)]))
-        widths = compose_module._widths_near([100, 100, 100], [(0, 0, 150), (1, 1, 90)])
+        self.assertEqual([150.0, 50.0], rows_module._widths_near([100, 100], [(0, 0, 150)]))
+        widths = rows_module._widths_near([100, 100, 100], [(0, 0, 150), (1, 1, 90)])
         self.assertEqual(150, widths[0])
         self.assertGreaterEqual(widths[1], 90)
         self.assertAlmostEqual(300, sum(widths))

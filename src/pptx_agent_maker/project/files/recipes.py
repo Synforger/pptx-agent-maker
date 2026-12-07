@@ -53,6 +53,8 @@ import re
 import tomllib
 from pathlib import Path
 
+from ...layout.types.core.part import holding
+
 FILENAME = "recipes.toml"
 
 #: 頁の運び方に属するキー (= recipe には入れない)
@@ -113,7 +115,7 @@ def load_parts(root: Path | str) -> dict[str, dict]:
 
 
 def expand_parts(where: str, page: dict, parts: dict[str, dict]) -> dict:
-    """The page with every cell that names a part written out (= rows inside cells too)."""
+    """The page with every cell that names a part written out (= in the rows inside cells and parts too)."""
     if "rows" not in page:
         return page
     return {**page, "rows": _rows(where, page["rows"], parts, ())}
@@ -139,7 +141,7 @@ def _cell(where: str, cell, parts: dict[str, dict], calling: tuple[str, ...]):
     if "fill" in cell and "part" not in cell:
         raise RecipeError(f"{where}: `fill` belongs to a cell that names a `part`")
     if "part" not in cell:
-        return {**cell, "rows": _rows(where, cell["rows"], parts, calling)} if "rows" in cell else cell
+        return _inside(where, cell, parts, calling)
     name = str(cell["part"])
     if name not in parts:
         known = ", ".join(sorted(parts)) or "none — the project's recipes.toml has no [parts.<name>] yet"
@@ -159,10 +161,16 @@ def _cell(where: str, cell, parts: dict[str, dict], calling: tuple[str, ...]):
     unused = sorted(set(fill) - used)
     if unused:
         raise RecipeError(f"{where}: `fill` names {', '.join(unused)}, which part {name!r} has no hole for")
-    written = {**filled, **own}
-    if "rows" in written:
-        written["rows"] = _rows(where, written["rows"], parts, calling + (name,))
-    return written
+    return _inside(where, {**filled, **own}, parts, calling + (name,))
+
+
+def _inside(where: str, cell: dict, parts: dict[str, dict], calling: tuple[str, ...]) -> dict:
+    """The cell with every cell in the rows it holds inside (= nested rows, a panel's rows) written out."""
+    for holder in holding(cell):
+        rows = holder.inner_rows(cell)
+        if rows:
+            cell = holder.with_inner_rows(cell, _rows(where, rows, parts, calling))
+    return cell
 
 
 def expand(where: str, page: dict, recipes: dict[str, dict]) -> dict:

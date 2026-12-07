@@ -227,6 +227,17 @@ class ExpandingAPart(unittest.TestCase):
         self.assertIn("rows", inner)
         self.assertNotIn("part", inner)
 
+    def test_cells_inside_a_panel_are_written_out_too(self) -> None:
+        panel = {"heading": "Held", "rows": [{"cells": [{"part": "big_number", "fill": {"figure": "1", "meaning": "m"}}]}]}
+        (cell,) = expand_parts("p", _composed({"panel": panel}), PARTS)["rows"][0]["cells"]
+        self.assertEqual("Held", cell["panel"]["heading"])
+        self.assertEqual({"rows": [{"cells": [{"text": "1", "role": "display"}]}, {"cells": [{"text": "m"}]}]},
+                         cell["panel"]["rows"][0]["cells"][0])
+
+    def test_a_panel_with_no_part_inside_is_left_as_written(self) -> None:
+        page = _composed({"panel": {"rows": [{"cells": [{"text": "x"}]}]}})
+        self.assertEqual(page, expand_parts("p", page, PARTS))
+
     def test_a_cell_cannot_change_what_its_part_fixes(self) -> None:
         with self.assertRaises(RecipeError) as raised:
             expand_parts("p", _composed({"part": "big_number", "fill": {"figure": "1", "meaning": "m"},

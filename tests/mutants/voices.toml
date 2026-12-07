@@ -34,15 +34,15 @@ new = 'align="left"))'
 
 [[mutant]]
 name = "the tone a voice asks for is ignored"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/cells/voices.py"
 old = 'Style(read_tone(spec, item, where, "box") if "tone" in item else "box")'
 new = 'Style("box")'
 
 [[mutant]]
 name = "voices that do not fit are let through"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = 'part in ("card", "panel", "text", "points", "voices", "tree", "legend"):'
-new = 'part in ("card", "panel", "text", "points", "tree", "legend"):'
+file = "src/pptx_agent_maker/layout/types/cells/voices.py"
+old = "traits = PartTraits(keeps_height=True, stops_short=True, narrows=True)"
+new = "traits = PartTraits(keeps_height=True, narrows=True)"
 
 [[mutant]]
 name = "the tail is left where the preset puts it"

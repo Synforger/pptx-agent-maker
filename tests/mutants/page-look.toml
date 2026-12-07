@@ -192,30 +192,30 @@ new = "        cell = band.split_top(tall)[0]"
 
 [[mutant]]
 name = "a compose of text height grows"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = "    if page.theme.box_height != \"page\":\n        return False\n    return \"card\" in cell"
-new = "    if False:\n        return False\n    return \"card\" in cell"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if page.theme.box_height != \"page\":\n        return False\n    part = held(cell)"
+new = "    if False:\n        return False\n    part = held(cell)"
 
 [[mutant]]
 name = "a cell of rows holding a card is not counted as growing"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = '''    return "card" in cell or "panel" in cell or any(_grows(page, inner) for row in cell.get("rows", []) for inner in row["cells"])'''
-new = '''    return "card" in cell or "panel" in cell'''
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    return part.traits.fills_cell or any(_grows(page, inner) for row in part.inner_rows(cell) for inner in row[\"cells\"])"
+new = "    return part.traits.fills_cell"
 
 [[mutant]]
 name = "a row that grows takes no share of what is left"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "            tall = height + (next(more) if grows and not shares else 0)"
 new = "            tall = height"
 
 [[mutant]]
 name = "a row of cards grows even when a picture wants the rest"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "            tall = height + (next(more) if grows and not shares else 0)"
 new = "            tall = height + (next(more) if grows else 0)"
 
 [[mutant]]
 name = "a card in a row that shares the rest stands at its words' height"
-file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
-old = '            box = rect if own_row or page.theme.box_height == "page" else fitted'
-new = "            box = rect if own_row else fitted"
+file = "src/pptx_agent_maker/layout/types/cells/card.py"
+old = "box = rect if room.own_row or page.theme.box_height == \"page\" else room.stood"
+new = "box = rect if room.own_row else room.stood"

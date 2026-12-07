@@ -19,7 +19,9 @@ sys.path.insert(0, str(REPO / "src"))
 from pptx_agent_maker.layout import types  # noqa: E402
 from pptx_agent_maker.layout.types.bodies import chart as charts  # noqa: E402
 from pptx_agent_maker.layout.types.bodies.arrange import LINK_KEYS  # noqa: E402
-from pptx_agent_maker.layout.types.bodies.compose import BACKDROP_KEYS, BODIES, GRID_KEYS, PARTS, ROLES, TEXT_LOOKS  # noqa: E402
+from pptx_agent_maker.layout.types.cells.text import ROLES, TEXT_LOOKS  # noqa: E402
+from pptx_agent_maker.layout.types.core.part import PARTS  # noqa: E402
+from pptx_agent_maker.layout.types.core.rows import BACKDROP_KEYS, GRID_KEYS  # noqa: E402
 from pptx_agent_maker.layout.parts.look import TONES  # noqa: E402
 from pptx_agent_maker.layout.types.core.registry import TYPES, EXTRA_KEYS, FRAME_KEYS  # noqa: E402
 from pptx_agent_maker.layout.tokens import DERIVED  # noqa: E402
@@ -96,7 +98,7 @@ class TheCorpusUsesEverything(unittest.TestCase):
         self.assertEqual(set(types.names()) - WORDS_IN_BOXES, {page["type"] for page in DECLARED} - WORDS_IN_BOXES)
 
     def test_every_type_made_of_words_in_boxes_stands_in_a_cell(self) -> None:
-        self.assertEqual(set(BODIES) & WORDS_IN_BOXES, {name for name in WORDS_IN_BOXES if bodies_in_cells(name)})
+        self.assertEqual(set(PARTS) & WORDS_IN_BOXES, {name for name in WORDS_IN_BOXES if bodies_in_cells(name)})
 
     def test_every_key_a_type_reads(self) -> None:
         for name, (_filler, needs, takes, _figure) in TYPES.items():
@@ -117,7 +119,7 @@ class TheCorpusUsesEverything(unittest.TestCase):
 
     def test_every_part_and_every_type_a_cell_may_hold(self) -> None:
         used = {key for cell in CELLS for key in cell}
-        self.assertEqual(set(), {"rows", "weight", "caption", *PARTS, *BODIES} - used)
+        self.assertEqual(set(), {"weight", "caption", *PARTS} - used)
 
     def test_every_role_a_text_may_have_and_every_look_it_takes(self) -> None:
         texts = [cell for cell in CELLS if "text" in cell]
@@ -319,7 +321,7 @@ class TheCorpusUsesEverything(unittest.TestCase):
         self.assertEqual(set(apart), {page.get("use") for page in DECLARED} & set(apart))
 
     def test_every_place_a_picture_may_stand_in_its_cell(self) -> None:
-        from pptx_agent_maker.layout.types.bodies.compose import VALIGNS
+        from pptx_agent_maker.layout.types.core.rows import VALIGNS
         self.assertEqual(set(VALIGNS), {cell["valign"] for cell in CELLS if "figure" in cell and "valign" in cell})
 
     def test_words_stand_in_the_middle_and_at_the_bottom_of_their_cell(self) -> None:
