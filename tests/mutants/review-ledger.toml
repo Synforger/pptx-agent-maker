@@ -1,0 +1,9 @@
+# Two builds that record their decks at once in one workspace both stay recorded as the toolkit's own.
+
+tests = ["tests/review/test_ledger.py"]
+
+[[mutant]]
+name = "two builds read and write the ledger back at once"
+file = "src/pptx_agent_maker/review/ledger.py"
+old = "        fcntl.flock(lock, fcntl.LOCK_EX)  # the lock goes when the file is closed, however the block ends"
+new = "        pass"
