@@ -15,16 +15,16 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-_R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
-_P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
-_A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
-_REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
 
-_NOTES_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide"
-_SLIDE_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide"
+NOTES_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide"
+SLIDE_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide"
 
 
-def _rels(zf: zipfile.ZipFile, part: str) -> dict[str, tuple[str, str]]:
+def rels(zf: zipfile.ZipFile, part: str) -> dict[str, tuple[str, str]]:
     """Relationship id -> (type, resolved target path) for one package part."""
     folder, _, name = part.rpartition("/")
     rels_path = f"{folder}/_rels/{name}.rels" if folder else f"_rels/{name}.rels"
@@ -33,7 +33,7 @@ def _rels(zf: zipfile.ZipFile, part: str) -> dict[str, tuple[str, str]]:
     except (KeyError, ET.ParseError):
         return {}
     out: dict[str, tuple[str, str]] = {}
-    for rel in root.findall(f"{_REL}Relationship"):
+    for rel in root.findall(f"{REL}Relationship"):
         rid = rel.get("Id")
         target = rel.get("Target", "")
         if not rid:
@@ -57,12 +57,12 @@ def _body_text(zf: zipfile.ZipFile, notes_part: str) -> str:
     except (KeyError, ET.ParseError):
         return ""
     chunks: list[str] = []
-    for shape in root.iter(f"{_P}sp"):
-        ph = shape.find(f".//{_P}nvSpPr/{_P}nvPr/{_P}ph")
+    for shape in root.iter(f"{P}sp"):
+        ph = shape.find(f".//{P}nvSpPr/{P}nvPr/{P}ph")
         if ph is None or ph.get("type") != "body":
             continue
-        for para in shape.iter(f"{_A}p"):
-            line = "".join(t.text or "" for t in para.iter(f"{_A}t"))
+        for para in shape.iter(f"{A}p"):
+            line = "".join(t.text or "" for t in para.iter(f"{A}t"))
             chunks.append(line)
     text = "\n".join(chunks).strip()
     return re.sub(r"\n{3,}", "\n\n", text)
@@ -80,19 +80,19 @@ def extract(pptx: Path) -> list[str]:
                 pres = ET.fromstring(zf.read("ppt/presentation.xml"))
             except (KeyError, ET.ParseError):
                 return []
-            pres_rels = _rels(zf, "ppt/presentation.xml")
+            pres_rels = rels(zf, "ppt/presentation.xml")
 
             out: list[str] = []
-            for sld_id in pres.iter(f"{_P}sldId"):
-                rid = sld_id.get(f"{_R}id")
+            for sld_id in pres.iter(f"{P}sldId"):
+                rid = sld_id.get(f"{R}id")
                 entry = pres_rels.get(rid or "")
-                if not entry or entry[0] != _SLIDE_TYPE:
+                if not entry or entry[0] != SLIDE_TYPE:
                     out.append("")
                     continue
                 slide_part = entry[1]
                 notes_part = next(
-                    (tgt for typ, tgt in _rels(zf, slide_part).values()
-                     if typ == _NOTES_TYPE),
+                    (tgt for typ, tgt in rels(zf, slide_part).values()
+                     if typ == NOTES_TYPE),
                     None,
                 )
                 out.append(_body_text(zf, notes_part) if notes_part else "")

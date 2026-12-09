@@ -229,7 +229,7 @@ function stripCell(d, i) {
   if (S.stripMode === 'names') {
     const name = document.createElement('span');
     name.className = 'name';
-    name.textContent = title || kicker;
+    name.textContent = kicker || title;  // 札 (= 番号と短い名前) があればそれ、無ければ題
     cell.append(num, name);
     return cell;
   }
@@ -263,6 +263,8 @@ function sectionHead(section) {
 
 function renderStrip() {
   const strip = $('filmstrip');
+  // 名前だけの間は幅を広げる (= app.css の body.stripNames)
+  document.body.classList.toggle('stripNames', S.stripMode === 'names');
   for (const button of strip.querySelectorAll('.stripMode')) {
     button.setAttribute('aria-pressed', String(button.dataset.mode === S.stripMode));
   }

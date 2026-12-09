@@ -16,11 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from . import notes as notes_mod
+from .notes import A, P, R, SLIDE_TYPE, rels
 
-_P = notes_mod._P
-_A = notes_mod._A
-_R = notes_mod._R
 _P14 = "{http://schemas.microsoft.com/office/powerpoint/2010/main}"
 
 _TITLE_TYPES = ("title", "ctrTitle")
@@ -49,16 +46,16 @@ class Outline:
 
 def _words(shape: ET.Element) -> str:
     """The words of one shape: its text runs joined by a space, as the toolkit's `headline()` does."""
-    return " ".join(t.text for t in shape.iter(f"{_A}t") if t.text).strip()
+    return " ".join(t.text for t in shape.iter(f"{A}t") if t.text).strip()
 
 
 def _shape_name(shape: ET.Element) -> str:
-    props = shape.find(f"{_P}nvSpPr/{_P}cNvPr")
+    props = shape.find(f"{P}nvSpPr/{P}cNvPr")
     return props.get("name", "") if props is not None else ""
 
 
 def _is_title(shape: ET.Element) -> bool:
-    ph = shape.find(f"{_P}nvSpPr/{_P}nvPr/{_P}ph")
+    ph = shape.find(f"{P}nvSpPr/{P}nvPr/{P}ph")
     return ph is not None and ph.get("type") in _TITLE_TYPES
 
 
@@ -66,9 +63,9 @@ def _largest_words(shapes: list[ET.Element]) -> str:
     """The shape with the biggest declared run size (first wins a tie); runs that declare no size cannot be measured."""
     best, size = "", 0.0
     for shape in shapes:
-        for run in shape.iter(f"{_A}r"):
-            words = "".join(t.text or "" for t in run.iter(f"{_A}t")).strip()
-            props = run.find(f"{_A}rPr")
+        for run in shape.iter(f"{A}r"):
+            words = "".join(t.text or "" for t in run.iter(f"{A}t")).strip()
+            props = run.find(f"{A}rPr")
             declared = props.get("sz") if props is not None else None
             if words and declared and int(declared) / _HUNDREDTHS > size:
                 best, size = _words(shape), int(declared) / _HUNDREDTHS
@@ -83,7 +80,7 @@ def _title_and_kicker(slide_xml: bytes) -> tuple[str, str]:
         return "", ""
     kicker = ""
     others: list[ET.Element] = []
-    for shape in root.iter(f"{_P}sp"):
+    for shape in root.iter(f"{P}sp"):
         if _shape_name(shape).startswith(_KICKER_NAME_PREFIX):
             kicker = kicker or _words(shape)
         else:
@@ -94,11 +91,11 @@ def _title_and_kicker(slide_xml: bytes) -> tuple[str, str]:
 
 def _slide_parts(zf: zipfile.ZipFile, presentation: ET.Element) -> list[tuple[str, str | None]]:
     """(slide id, slide part path) in page order; the path is None when the slide's relationship is missing."""
-    rels = notes_mod._rels(zf, "ppt/presentation.xml")
+    package_rels = rels(zf, "ppt/presentation.xml")
     parts: list[tuple[str, str | None]] = []
-    for entry in presentation.iter(f"{_P}sldId"):
-        target = rels.get(entry.get(f"{_R}id") or "")
-        is_slide = target is not None and target[0] == notes_mod._SLIDE_TYPE
+    for entry in presentation.iter(f"{P}sldId"):
+        target = package_rels.get(entry.get(f"{R}id") or "")
+        is_slide = target is not None and target[0] == SLIDE_TYPE
         parts.append((entry.get("id", ""), target[1] if is_slide else None))
     return parts
 
