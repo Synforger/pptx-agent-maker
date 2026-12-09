@@ -15,13 +15,15 @@ import shutil
 import threading
 import traceback
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 import time
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from . import notes as notes_mod
+from . import outline as outline_mod
 from .cache import DeckCache, cache_root, deck_key, digest, private_cache_root
 from .rebuild_queue import RebuildQueue
 from .render import (ALBUM, DEFAULT_DPI, RENDERER, THUMB_DPI, ProfilePool, RenderError, album_pages,
@@ -88,6 +90,7 @@ class DeckState:
         self.error: str | None = None
         self.last_ms = 0
         self.notes: list[str] = []
+        self.outline = outline_mod.Outline()
         # 通知用の単調増加カウンタ。キャッシュの版とは別物で、こちらは「画面を
         # 描き直す必要がある変化が起きた」ことだけを表す。
         self.version = 0
@@ -103,6 +106,7 @@ class DeckState:
         # ここで拾っておく (= 再起動のたびに全頁を焼き直して待つ、が消える)。
         if self.cache.current is not None:
             self.notes = self._notes()
+            self.outline = self._outline()
 
     @property
     def is_album(self) -> bool:
@@ -116,6 +120,10 @@ class DeckState:
             except OSError:
                 return []
         return notes_mod.extract(self.pptx)
+
+    def _outline(self) -> outline_mod.Outline:
+        """The titles, kickers and sections of a deck; an album has none of them."""
+        return outline_mod.Outline() if self.is_album else outline_mod.read(self.pptx)
 
     @property
     def slides(self) -> int:
@@ -219,6 +227,7 @@ class DeckState:
             numbers, hidden = self._numbering(len(raster.pages))
             self.cache.adopt(source, raster.pages, raster.thumbs, numbers=numbers, hidden=hidden)
         self.notes = self._notes()
+        self.outline = self._outline()
         self.error = None
         return True
 
@@ -270,7 +279,15 @@ class DeckState:
             "numbers": list(cur.numbers) if known else list(range(1, len(pages) + 1)),
             "hidden": list(cur.hidden) if known else [False] * len(pages),
             "notes": (self.notes + [""] * len(pages))[:len(pages)],
+            "titles": _fitted(self.outline.titles, len(pages)),
+            "kickers": _fitted(self.outline.kickers, len(pages)),
+            "sections": [asdict(s) for s in self.outline.sections if s.first < len(pages)],
         }
+
+
+def _fitted(texts: Sequence[str], count: int) -> list[str]:
+    """`texts` cut or padded with empty strings to exactly `count`, so an index into a page is an index into it."""
+    return ([*texts] + [""] * count)[:count]
 
 
 def _composed(names: Iterable[str]) -> frozenset[str]:
