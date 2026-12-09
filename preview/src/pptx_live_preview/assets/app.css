@@ -235,8 +235,20 @@ body.stripNames { --strip: 280px; }
   font-size: 12px;
   cursor: pointer;
 }
-.fold::before { content: '▸'; }
-.node.open > .nodeRow .fold::before { content: '▾'; }
+/* 開け閉めの印は線で描く矢印 (= 字の ▸ は書体によって小さく描かれ、押す所が見えない)。閉じると右、開くと下を向く */
+.fold { color: #aab1b7; }
+.fold::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateX(-2px) rotate(-45deg);
+  transition: transform .12s;
+}
+.node.open > .nodeRow .fold::before { transform: translateY(-2px) rotate(45deg); }
+.fold:hover { color: #f0f2f4; }
 .nodeName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nodeCount { flex: none; color: var(--muted); font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .nodeKids { margin: 0 0 4px 7px; padding-left: 4px; border-left: 1px solid #3a4046; }
