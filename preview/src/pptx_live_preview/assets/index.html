@@ -40,7 +40,12 @@
 <div id="projectNote" class="projectNote" role="status" hidden></div>
 
 <div id="body">
-  <aside id="filmstrip" aria-label="pages"></aside>
+  <aside id="filmstrip" aria-label="pages">
+    <div class="stripBar" role="group" aria-label="page list style">
+      <button class="stripMode" data-mode="thumbs" title="show thumbnails (o)">thumbnails</button>
+      <button class="stripMode" data-mode="names" title="show names only (o)">names</button>
+    </div>
+  </aside>
   <main id="stage">
     <div id="pages"></div>
     <div id="errorBox" class="errorBox" hidden></div>
@@ -103,6 +108,7 @@
       <dt>Ctrl ← →</dt><dd>previous / next deck</dd>
       <dt>f</dt><dd>zoom one page to the screen</dd>
       <dt>g</dt><dd>grid overview</dd>
+      <dt>o</dt><dd>page list: thumbnails / names only</dd>
       <dt>n</dt><dd>speaker notes</dd>
       <dt>c</dt><dd>compare two decks side by side</dd>
       <dt>Space</dt><dd>go back from an overlay</dd>

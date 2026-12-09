@@ -162,13 +162,64 @@ body {
 #body { flex: 1; display: flex; min-height: 0; position: relative; }
 
 #filmstrip {
+  --stripBarH: 38px;
   width: var(--strip);
   flex: none;
   overflow-y: auto;
   overflow-x: hidden;
   background: #1a1d20;
   border-right: 1px solid var(--line);
-  padding: 8px;
+  padding: 0 8px 8px;
+}
+
+/* 名前だけの間は、札 (= 「2-7 | 速度と内訳」) が読める幅にする */
+body.stripNames { --strip: 280px; }
+
+/* 縮図 / 名前だけ の切り替え。縦に流しても上に残る (= 節の見出しはこの下に貼りつく) */
+.stripBar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  box-sizing: border-box;
+  height: var(--stripBarH);
+  padding: 8px 0 6px;
+  background: #1a1d20;
+}
+.stripMode {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+  border: 1px solid #3a4046;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.stripMode:hover { border-color: #4a5158; }
+.stripMode[aria-pressed="true"] { background: #2c3237; border-color: #4a5158; color: #ddd; }
+
+/* 節の見出し。節の最初の見える頁の前に置き、縦に流しても上に残る */
+.sectionHead {
+  position: sticky;
+  top: var(--stripBarH);
+  z-index: 2;
+  box-sizing: border-box;
+  height: 24px;
+  margin: 0 -8px 6px;
+  padding: 0 8px;
+  background: #262a2e;
+  border-bottom: 1px solid #14171a;
+  color: #cfd4d8;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .thumb {
@@ -185,17 +236,35 @@ body {
 .thumb img { width: 100%; height: auto; aspect-ratio: auto 16 / 9; display: block; border-radius: 2px; }
 .thumb:hover { border-color: #4a5158; }
 .thumb.current { border-color: var(--ok); }
-.thumb .num {
-  position: absolute;
-  left: 4px;
-  bottom: 4px;
-  background: rgba(0, 0, 0, .68);
-  color: #ddd;
-  font-size: 11px;
-  line-height: 1;
-  padding: 3px 5px;
-  border-radius: 3px;
+.thumb .caption { padding: 4px 4px 5px; line-height: 1.3; font-size: 11px; color: #ddd; }
+.thumb .head { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.thumb .num { flex: none; color: #ddd; font-size: 11px; font-variant-numeric: tabular-nums; }
+.thumb .kicker { min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumb .caption .name {
+  margin-top: 2px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
 }
+/* 名前だけ: 1 頁 1 行 */
+.thumb.line {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  margin-bottom: 0;
+  padding: 1px 4px;
+  border-width: 1px;
+  background: transparent;
+  line-height: 1.25;
+  font-size: 12px;
+  color: #ddd;
+}
+.thumb.line .num { min-width: 2.2em; color: var(--muted); }
+.thumb.line .words { display: flex; flex-direction: column; min-width: 0; }
+.thumb.line .words > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumb.line .kicker + .name { color: var(--muted); font-size: 11px; }
 
 #stage { flex: 1; overflow-y: auto; min-width: 0; scroll-behavior: smooth; }
 
@@ -466,6 +535,7 @@ body {
     box-shadow: 6px 0 20px rgba(0, 0, 0, .5);
   }
   body:not(.stripOpen) #filmstrip { display: none; }
+  body.stripNames #filmstrip { width: min(280px, 100vw); }
   #notesPane {
     position: absolute;
     top: 0;

@@ -17,6 +17,7 @@ const S = {
   cmpLeftPage: 1,   // 並べ比較の左で見ている頁 (= 本体の現在頁とは独立)
   cmpRightPage: 1,  // 並べ比較の右で見ている頁
   numBuf: '',       // 数字キーで組み立て中の頁番号
+  stripMode: 'thumbs', // 頁一覧の出し方: 'thumbs' (= 縮図つき) | 'names' (= 名前だけ 1 頁 1 行)。localStorage に覚える
   scrolling: false, // 自前スクロール中は位置からの頁更新を止める
 };
 
@@ -166,30 +167,132 @@ function stepDeck(delta) {
 
 /* ---------- filmstrip + stage ---------- */
 
+/* 頁一覧の出し方は画面をまたいで覚える。localStorage が使えない画面 (= 閉じた設定) でも動かす。 */
+const STRIP_MODE_KEY = 'pptx-live-preview.strip-mode';
+const STRIP_MODES = ['thumbs', 'names'];
+const STRIP_HEAD_ALLOWANCE_PX = 30;  // 貼りつく節の見出し 1 本の高さ (= app.css の .sectionHead)
+
+function loadStripMode() {
+  try {
+    const saved = localStorage.getItem(STRIP_MODE_KEY);
+    return STRIP_MODES.includes(saved) ? saved : 'thumbs';
+  } catch (e) { return 'thumbs'; }
+}
+
+function setStripMode(mode) {
+  S.stripMode = mode;
+  try { localStorage.setItem(STRIP_MODE_KEY, mode); } catch (e) { /* 覚えられなくても、この画面では切り替わる */ }
+  renderStrip();
+  scrollStripIntoView();
+}
+
+function toggleStripMode() {
+  setStripMode(S.stripMode === 'thumbs' ? 'names' : 'thumbs');
+  toast('page list: ' + (S.stripMode === 'thumbs' ? 'thumbnails' : 'names only'));
+}
+
+/* 頁ごとの題・札と節は、資料が組み直されると変わる。一覧を描き直す印に使う。 */
+const outlineOf = (d) => ({
+  titles: (d && d.titles) || [],
+  kickers: (d && d.kickers) || [],
+  sections: (d && d.sections) || [],
+});
+const outlineKey = (d) => { const o = outlineOf(d); return JSON.stringify([o.titles, o.kickers, o.sections]); };
+
+/* 位置 i の頁が入る節の番号 (= 無ければ -1)。 */
+function sectionIndexOf(sections, i) {
+  return sections.findIndex((s) => i >= s.first && i < s.first + s.count);
+}
+
+/* 切り替えのボタン以外 (= 頁と節の見出し) を片付ける。 */
+function clearStrip(strip) {
+  for (const child of [...strip.children]) {
+    if (!child.classList.contains('stripBar')) child.remove();
+  }
+  strip.dataset.key = '';
+}
+
+function stripCell(d, i) {
+  const { titles, kickers } = outlineOf(d);
+  const title = titles[i] || '';
+  const kicker = kickers[i] || '';
+  const label = pageLabel(d, i);
+  const cell = document.createElement('div');
+  cell.className = 'thumb' + (S.stripMode === 'names' ? ' line' : '');
+  cell.dataset.page = String(i + 1);
+  cell.title = [label, kicker, title].filter(Boolean).join(' · ');
+  const num = document.createElement('span');
+  num.className = 'num';
+  num.textContent = label;
+  const caption = document.createElement('div');
+  caption.className = 'caption';
+  if (S.stripMode === 'names') {
+    // 札と題を「[札] 題」の 2 段で出す (= 札は章の名前を繰り返すことがあり、札だけでは頁が見分けられない)。札の無い頁は題の 1 段
+    const words = document.createElement('div');
+    words.className = 'words';
+    for (const [cls, text] of [['kicker', kicker], ['name', title]]) {
+      if (!text) continue;
+      const part = document.createElement('span');
+      part.className = cls;
+      part.textContent = text;
+      words.append(part);
+    }
+    cell.append(num, words);
+    return cell;
+  }
+  const head = document.createElement('div');
+  head.className = 'head';
+  head.append(num);
+  if (kicker) {
+    const mark = document.createElement('span');
+    mark.className = 'kicker';
+    mark.textContent = kicker;
+    head.append(mark);
+  }
+  caption.append(head);
+  if (title) {
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = title;
+    caption.append(name);
+  }
+  cell.append(lazyImage(thumbUrl(S.active, d.pages[i]), 'page ' + printedNumber(d, i)), caption);
+  return cell;
+}
+
+function sectionHead(section) {
+  const head = document.createElement('div');
+  head.className = 'sectionHead';
+  head.textContent = section.name;
+  head.title = section.name;
+  return head;
+}
+
 function renderStrip() {
   const strip = $('filmstrip');
-  // 引き出しが閉じている間は組み立てない。開いたときに組む (= stripBtn 参照)。
-  if (getComputedStyle(strip).display === 'none') {
-    strip.innerHTML = '';
-    strip.dataset.key = '';
-    return;
+  // 名前だけの間は幅を広げる (= app.css の body.stripNames)
+  document.body.classList.toggle('stripNames', S.stripMode === 'names');
+  for (const button of strip.querySelectorAll('.stripMode')) {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === S.stripMode));
   }
+  // 引き出しが閉じている間は組み立てない。開いたときに組む (= stripBtn 参照)。
+  if (getComputedStyle(strip).display === 'none') { clearStrip(strip); return; }
   const d = current();
-  if (!d || !d.pages.length) { strip.innerHTML = ''; strip.dataset.key = ''; return; }
+  if (!d || !d.pages.length) { clearStrip(strip); return; }
 
   const wanted = visiblePages();
-  const key = S.active + '|' + wanted.join(',') + '|' + d.pages.join(',') + '|' + labelsKey(d);
+  const key = S.active + '|' + S.stripMode + '|' + wanted.join(',') + '|' + d.pages.join(',')
+    + '|' + labelsKey(d) + '|' + outlineKey(d);
   if (strip.dataset.key !== key) {
-    strip.innerHTML = '';
+    clearStrip(strip);
+    const { sections } = outlineOf(d);
+    let lastSection = -1;
     for (const i of wanted) {
-      const cell = document.createElement('div');
-      cell.className = 'thumb';
-      cell.dataset.page = String(i + 1);
-      const img = lazyImage(thumbUrl(S.active, d.pages[i]), 'page ' + printedNumber(d, i));
-      const num = document.createElement('span');
-      num.className = 'num';
-      num.textContent = pageLabel(d, i);
-      cell.append(img, num);
+      // 見出しは、その節の最初の見える頁の前に置く (= 見える頁が無い節は出ない)
+      const section = sectionIndexOf(sections, i);
+      if (section !== -1 && section !== lastSection) strip.appendChild(sectionHead(sections[section]));
+      lastSection = section;
+      const cell = stripCell(d, i);
       cell.onclick = () => { closeStrip(); setPage(i + 1, { scroll: true }); };
       strip.appendChild(cell);
     }
@@ -379,7 +482,9 @@ function scrollStripIntoView() {
   if (!cell) return;
   const strip = $('filmstrip');
   const top = cell.offsetTop - strip.offsetTop;
-  if (top < strip.scrollTop || top + cell.offsetHeight > strip.scrollTop + strip.clientHeight) {
+  // 上に貼りつく切り替えと節の見出しの下に隠れないように
+  const covered = strip.querySelector('.stripBar').offsetHeight + STRIP_HEAD_ALLOWANCE_PX;
+  if (top < strip.scrollTop + covered || top + cell.offsetHeight > strip.scrollTop + strip.clientHeight) {
     strip.scrollTo({ top: top - strip.clientHeight / 2 + cell.offsetHeight / 2, behavior: 'smooth' });
   }
 }
@@ -731,6 +836,7 @@ function onKey(e) {
       break;
     case 'f': openOverlay('viewer'); break;
     case 'g': openOverlay('grid'); break;
+    case 'o': toggleStripMode(); break;
     case 'c': openOverlay('compare'); break;
     case 'n': toggleNotes(); break;
     case '?': openOverlay('help'); break;
@@ -782,6 +888,12 @@ window.addEventListener('resize', () => {
   if (resizeFrame) return;
   resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; renderStrip(); });
 });
+
+for (const button of document.querySelectorAll('#filmstrip .stripMode')) {
+  button.onclick = () => setStripMode(button.dataset.mode);
+}
+S.stripMode = loadStripMode();
+renderStrip();
 
 document.addEventListener('keydown', onKey);
 window.addEventListener('hashchange', () => {

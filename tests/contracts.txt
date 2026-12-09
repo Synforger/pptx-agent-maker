@@ -139,6 +139,7 @@ preview/src/pptx_live_preview | preview/tests/test_cache.py                    |
 preview/src/pptx_live_preview | preview/tests/test_deck_state.py               | A deck is drawn again only when its file changed, and the scan of a folder finds the decks in it.
 preview/src/pptx_live_preview | preview/tests/test_named_page.py               | A page that names a project is answered with that project, or with nothing and why.
 preview/src/pptx_live_preview | preview/tests/test_notes.py                    | Speaker notes are read page by page, and a page with no notes does not shift the notes of the others.
+preview/src/pptx_live_preview | preview/tests/test_outline.py                  | Each page's title and kicker and the deck's PowerPoint sections are read in page order, and a deck that cannot be read gives an empty outline.
 preview/src/pptx_live_preview | preview/tests/test_numbering.py                | Page numbers in the preview match PowerPoint when a deck starts counting elsewhere or hides pages.
 preview/src/pptx_live_preview | preview/tests/test_one_conversion.py           | A deck converts once at a time, a stuck conversion is stopped with all it started, no profile is shared with one left running, and starting again leaves no conversion, zombie or work folder behind.
 preview/src/pptx_live_preview | preview/tests/test_start.py                    | The preview takes its port before the first drawing of its decks ends, so the page answers at once.
