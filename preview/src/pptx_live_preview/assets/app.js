@@ -227,10 +227,17 @@ function stripCell(d, i) {
   const caption = document.createElement('div');
   caption.className = 'caption';
   if (S.stripMode === 'names') {
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = kicker || title;  // 札 (= 番号と短い名前) があればそれ、無ければ題
-    cell.append(num, name);
+    // 札と題を「[札] 題」の 2 段で出す (= 札は章の名前を繰り返すことがあり、札だけでは頁が見分けられない)。札の無い頁は題の 1 段
+    const words = document.createElement('div');
+    words.className = 'words';
+    for (const [cls, text] of [['kicker', kicker], ['name', title]]) {
+      if (!text) continue;
+      const part = document.createElement('span');
+      part.className = cls;
+      part.textContent = text;
+      words.append(part);
+    }
+    cell.append(num, words);
     return cell;
   }
   const head = document.createElement('div');

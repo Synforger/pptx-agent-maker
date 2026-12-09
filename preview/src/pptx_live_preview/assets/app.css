@@ -262,7 +262,9 @@ body.stripNames { --strip: 280px; }
   color: #ddd;
 }
 .thumb.line .num { min-width: 2.2em; color: var(--muted); }
-.thumb.line .name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumb.line .words { display: flex; flex-direction: column; min-width: 0; }
+.thumb.line .words > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumb.line .kicker + .name { color: var(--muted); font-size: 11px; }
 
 #stage { flex: 1; overflow-y: auto; min-width: 0; scroll-behavior: smooth; }
 
