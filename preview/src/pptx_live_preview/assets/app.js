@@ -18,6 +18,7 @@ const S = {
   cmpRightPage: 1,  // 並べ比較の右で見ている頁
   numBuf: '',       // 数字キーで組み立て中の頁番号
   stripMode: 'thumbs', // 頁一覧の出し方: 'thumbs' (= 縮図つき) | 'names' (= 名前だけ 1 頁 1 行)。localStorage に覚える
+  opened: {},       // 資料ごとに開いている目次の node の key の集合 (= localStorage にも覚える)
   scrolling: false, // 自前スクロール中は位置からの頁更新を止める
 };
 
@@ -170,7 +171,9 @@ function stepDeck(delta) {
 /* 頁一覧の出し方は画面をまたいで覚える。localStorage が使えない画面 (= 閉じた設定) でも動かす。 */
 const STRIP_MODE_KEY = 'pptx-live-preview.strip-mode';
 const STRIP_MODES = ['thumbs', 'names'];
-const STRIP_HEAD_ALLOWANCE_PX = 30;  // 貼りつく節の見出し 1 本の高さ (= app.css の .sectionHead)
+/* 目次の木の開け閉めは資料ごとに覚える (= 案件を束ねて見る時は案件ごと)。node の key は名前の道筋。 */
+const OUTLINE_OPEN_KEY = 'pptx-live-preview.outline-open';
+const NODE_KEY_SEPARATOR = '\u001f';
 
 function loadStripMode() {
   try {
@@ -191,20 +194,15 @@ function toggleStripMode() {
   toast('page list: ' + (S.stripMode === 'thumbs' ? 'thumbnails' : 'names only'));
 }
 
-/* 頁ごとの題・札と節は、資料が組み直されると変わる。一覧を描き直す印に使う。 */
+/* 頁ごとの題・札と目次の木は、資料が組み直されると変わる。一覧を描き直す印に使う。 */
 const outlineOf = (d) => ({
   titles: (d && d.titles) || [],
   kickers: (d && d.kickers) || [],
-  sections: (d && d.sections) || [],
+  tree: (d && d.tree) || [],
 });
-const outlineKey = (d) => { const o = outlineOf(d); return JSON.stringify([o.titles, o.kickers, o.sections]); };
+const outlineKey = (d) => { const o = outlineOf(d); return JSON.stringify([o.titles, o.kickers, o.tree]); };
 
-/* 位置 i の頁が入る節の番号 (= 無ければ -1)。 */
-function sectionIndexOf(sections, i) {
-  return sections.findIndex((s) => i >= s.first && i < s.first + s.count);
-}
-
-/* 切り替えのボタン以外 (= 頁と節の見出し) を片付ける。 */
+/* 切り替えのボタン以外 (= 頁と目次の node) を片付ける。 */
 function clearStrip(strip) {
   for (const child of [...strip.children]) {
     if (!child.classList.contains('stripBar')) child.remove();
@@ -260,12 +258,121 @@ function stripCell(d, i) {
   return cell;
 }
 
-function sectionHead(section) {
-  const head = document.createElement('div');
-  head.className = 'sectionHead';
-  head.textContent = section.name;
-  head.title = section.name;
-  return head;
+/* ---- 目次の木の開け閉め (= 開いている node の key の集合を資料ごとに覚える) ---- */
+
+function openedNodes() {
+  const key = OUTLINE_OPEN_KEY + ':' + JSON.stringify([S.project, S.active]);
+  if (!S.opened[key]) {
+    try { S.opened[key] = new Set(JSON.parse(localStorage.getItem(key) || '[]')); }
+    catch (e) { S.opened[key] = new Set(); }  // 読めない・使えない画面では、この画面の間だけ覚える
+  }
+  return S.opened[key];
+}
+
+/* いま一覧にある node の key だけを残して、開け閉めを覚える (= 組み直しで消えた node の分は溜めない)。 */
+function rememberOpened() {
+  const set = openedNodes();
+  const live = new Set([...$('filmstrip').querySelectorAll('.node')].map((node) => node.dataset.key));
+  for (const key of [...set]) if (!live.has(key)) set.delete(key);
+  try {
+    localStorage.setItem(OUTLINE_OPEN_KEY + ':' + JSON.stringify([S.project, S.active]), JSON.stringify([...set]));
+  } catch (e) { /* 覚えられなくても、この画面では開け閉めできる */ }
+}
+
+function setNodeOpen(node, open) {
+  node.classList.toggle('open', open);
+  node.querySelector(':scope > .nodeRow .fold').setAttribute('aria-expanded', String(open));
+  if (open) openedNodes().add(node.dataset.key); else openedNodes().delete(node.dataset.key);
+}
+
+function setAllNodesOpen(open) {
+  for (const node of $('filmstrip').querySelectorAll('.node')) setNodeOpen(node, open);
+  rememberOpened();
+}
+
+/* 今いる頁の祖先の node を開く (= ほかの node の開け閉めはそのまま)。 */
+function revealCurrent() {
+  const cell = [...$('filmstrip').querySelectorAll('.thumb')].find((c) => Number(c.dataset.page) === S.page);
+  if (!cell) return;
+  let changed = false;
+  for (let node = cell.parentElement.closest('.node'); node; node = node.parentElement.closest('.node')) {
+    if (node.classList.contains('open')) continue;
+    setNodeOpen(node, true);
+    changed = true;
+  }
+  if (changed) rememberOpened();
+}
+
+/* ---- 目次の木の描画 ---- */
+
+/* node の key: 名前の道筋。同じ親の下に同じ名前が続く時は 2 つ目から番号を付ける。 */
+function nodeKey(parentKey, name, taken) {
+  const count = taken.get(name) || 0;
+  taken.set(name, count + 1);
+  return parentKey + NODE_KEY_SEPARATOR + name + (count ? '#' + count : '');
+}
+
+function nodeElement(item, key, count, kids) {
+  const node = document.createElement('div');
+  node.className = 'node ' + item.kind;
+  node.dataset.key = key;
+  const row = document.createElement('div');
+  row.className = 'nodeRow';
+  row.title = item.name;
+  const fold = document.createElement('button');
+  fold.className = 'fold';
+  fold.setAttribute('aria-label', 'open or close ' + item.name);
+  const name = document.createElement('span');
+  name.className = 'nodeName';
+  name.textContent = item.name;
+  const total = document.createElement('span');
+  total.className = 'nodeCount';
+  total.textContent = String(count);
+  row.append(fold, name, total);
+  node.append(row, kids);
+  fold.onclick = (e) => {
+    e.stopPropagation();
+    setNodeOpen(node, !node.classList.contains('open'));
+    rememberOpened();
+  };
+  return node;
+}
+
+/* items を host に並べ、{ count: 見える頁の数, first: 最初の見える頁の位置 } を返す。
+   見える頁が無い node は置かない。 */
+function addItems(d, items, visible, parentKey, host) {
+  const taken = new Map();
+  const result = { count: 0, first: -1 };
+  for (const entry of items) {
+    // 頁を 1 枚だけ持つ node (= 表紙など) は開け閉めの node にせず、その頁の葉をこの段にそのまま出す
+    const item = entry.items && entry.items.length === 1 && !entry.items[0].items ? entry.items[0] : entry;
+    if (!item.items) {
+      if (!visible.has(item.page)) continue;
+      const cell = stripCell(d, item.page);
+      cell.onclick = () => { closeStrip(); setPage(item.page + 1, { scroll: true }); };
+      host.append(cell);
+      if (result.first === -1) result.first = item.page;
+      result.count += 1;
+      continue;
+    }
+    const key = nodeKey(parentKey, item.name, taken);
+    const kids = document.createElement('div');
+    kids.className = 'nodeKids';
+    const inner = addItems(d, item.items, visible, key, kids);
+    if (!inner.count) continue;
+    const node = nodeElement(item, key, inner.count, kids);
+    // 名前の行を押すと、その node の最初の頁へ飛んで開く。引き出しは開けたまま (= 中の頁を続けて選べる)
+    node.querySelector('.nodeRow').onclick = () => {
+      setNodeOpen(node, true);
+      rememberOpened();
+      setPage(inner.first + 1, { scroll: true });
+    };
+    setNodeOpen(node, openedNodes().has(key));
+    host.append(node);
+    if (result.first === -1) result.first = inner.first;
+    result.count += inner.count;
+  }
+  return result;
 }
 
 function renderStrip() {
@@ -285,18 +392,13 @@ function renderStrip() {
     + '|' + labelsKey(d) + '|' + outlineKey(d);
   if (strip.dataset.key !== key) {
     clearStrip(strip);
-    const { sections } = outlineOf(d);
-    let lastSection = -1;
-    for (const i of wanted) {
-      // 見出しは、その節の最初の見える頁の前に置く (= 見える頁が無い節は出ない)
-      const section = sectionIndexOf(sections, i);
-      if (section !== -1 && section !== lastSection) strip.appendChild(sectionHead(sections[section]));
-      lastSection = section;
-      const cell = stripCell(d, i);
-      cell.onclick = () => { closeStrip(); setPage(i + 1, { scroll: true }); };
-      strip.appendChild(cell);
-    }
+    const { tree } = outlineOf(d);
+    // 木が無い資料 (= 節も無い) は、頁を平らに並べる
+    const items = tree.length ? tree : wanted.map((page) => ({ page }));
+    addItems(d, items, new Set(wanted), '', strip);
+    $('stripFolds').hidden = !tree.length;
     strip.dataset.key = key;
+    revealCurrent();
   }
   markCurrent();
 }
@@ -315,8 +417,12 @@ function closeStrip() {
 }
 
 function markCurrent() {
-  for (const cell of $('filmstrip').children) {
+  const strip = $('filmstrip');
+  for (const cell of strip.querySelectorAll('.thumb')) {
     cell.classList.toggle('current', Number(cell.dataset.page) === S.page);
+  }
+  for (const node of strip.querySelectorAll('.node')) {
+    node.classList.toggle('hasCurrent', node.querySelector('.thumb.current') !== null);
   }
   for (const cell of $('gridCells').children) {
     cell.classList.toggle('current', Number(cell.dataset.page) === S.page);
@@ -436,6 +542,7 @@ function scrollStageToPage(behavior) {
 
 function afterPageChange(scroll) {
   $('pageInput').value = String(printedNumber(current(), S.page - 1));
+  revealCurrent();
   markCurrent();
   renderNotes();
   if (S.overlay === 'viewer') renderViewer();
@@ -478,12 +585,13 @@ $('stage').addEventListener('scroll', () => {
 }, { passive: true });
 
 function scrollStripIntoView() {
-  const cell = [...$('filmstrip').children].find((c) => Number(c.dataset.page) === S.page);
-  if (!cell) return;
   const strip = $('filmstrip');
-  const top = cell.offsetTop - strip.offsetTop;
-  // 上に貼りつく切り替えと節の見出しの下に隠れないように
-  const covered = strip.querySelector('.stripBar').offsetHeight + STRIP_HEAD_ALLOWANCE_PX;
+  const cell = [...strip.querySelectorAll('.thumb')].find((c) => Number(c.dataset.page) === S.page);
+  if (!cell) return;
+  revealCurrent();  // 閉じた node の中の頁は、先に開く (= 開く前の位置では測れない)
+  const top = cell.getBoundingClientRect().top - strip.getBoundingClientRect().top + strip.scrollTop;
+  // 上に貼りつく切り替えの棒の下に隠れないように
+  const covered = strip.querySelector('.stripBar').offsetHeight;
   if (top < strip.scrollTop + covered || top + cell.offsetHeight > strip.scrollTop + strip.clientHeight) {
     strip.scrollTo({ top: top - strip.clientHeight / 2 + cell.offsetHeight / 2, behavior: 'smooth' });
   }
@@ -892,6 +1000,8 @@ window.addEventListener('resize', () => {
 for (const button of document.querySelectorAll('#filmstrip .stripMode')) {
   button.onclick = () => setStripMode(button.dataset.mode);
 }
+$('expandAll').onclick = () => setAllNodesOpen(true);
+$('collapseAll').onclick = () => setAllNodesOpen(false);
 S.stripMode = loadStripMode();
 renderStrip();
 

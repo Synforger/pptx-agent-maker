@@ -29,10 +29,16 @@ The page is built for reading a deck end to end, not just for watching it reload
 - **Page list** down the left: click to jump; the current page follows your scrolling. Each page
   is labelled with the number PowerPoint prints on it (so a deck that starts counting at 0 after its
   cover reads the same here), and a hidden page is drawn too, marked `hidden`
-- **Chapters and titles in the page list**: the deck's PowerPoint sections become headings that stay at
-  the top while you scroll, and each page shows its printed number, its kicker and its title under the
-  thumbnail. `o` switches to a names-only list without thumbnails: the printed number with the kicker over the title, or with the title
-  alone when a page has no kicker, on a wider list (the choice is remembered); rebuilding the deck redraws the list
+- **The page list as a tree of chapters**: the deck's outline (the chapters and parts the toolkit writes into the
+  `.pptx`, or, for a deck without one, its PowerPoint sections as one level) is shown like the sidebar of a Sphinx
+  document. A chapter or part is one row: a ▸/▾ mark, its name and its page count, with each level indented and a thin
+  line beside its children. Pressing the mark opens or closes it; pressing the name jumps to its first page and opens
+  it. A node that holds a single page (a cover, say) is just that page. The chapters above the page you are on open
+  by themselves when the page changes, the rest stay as you left them (remembered per deck), and `expand all` /
+  `collapse all` above the list do it for every chapter. Each page shows its printed number, its kicker and its title
+  under the thumbnail. `o` switches to a names-only list without thumbnails: the printed number with the kicker over
+  the title, or with the title alone when a page has no kicker, on a wider list (the choice is remembered);
+  rebuilding the deck redraws the list
 - **Grid overview** (`g`) to see the whole deck at once
 - **Zoom** (`f`) fills the screen with one page, the way it will be presented
 - **Compare** (`c`) puts two decks side by side, each with its own page track underneath, so decks

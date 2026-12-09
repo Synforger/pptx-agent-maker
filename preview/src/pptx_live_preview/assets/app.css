@@ -162,7 +162,6 @@ body {
 #body { flex: 1; display: flex; min-height: 0; position: relative; }
 
 #filmstrip {
-  --stripBarH: 38px;
   width: var(--strip);
   flex: none;
   overflow-y: auto;
@@ -175,21 +174,23 @@ body {
 /* 名前だけの間は、札 (= 「2-7 | 速度と内訳」) が読める幅にする */
 body.stripNames { --strip: 280px; }
 
-/* 縮図 / 名前だけ の切り替え。縦に流しても上に残る (= 節の見出しはこの下に貼りつく) */
+/* 縮図 / 名前だけ の切り替えと、章の全部開く・全部閉じる。縦に流しても上に残る */
 .stripBar {
   position: sticky;
   top: 0;
   z-index: 3;
   display: flex;
+  flex-direction: column;
   gap: 4px;
-  box-sizing: border-box;
-  height: var(--stripBarH);
   padding: 8px 0 6px;
   background: #1a1d20;
 }
-.stripMode {
+.stripRow { display: flex; gap: 4px; }
+.stripRow[hidden] { display: none; }
+.stripMode, .stripFold {
   flex: 1;
   min-width: 0;
+  height: 24px;
   padding: 0 4px;
   border: 1px solid #3a4046;
   border-radius: 4px;
@@ -199,28 +200,59 @@ body.stripNames { --strip: 280px; }
   font-size: 11px;
   cursor: pointer;
 }
-.stripMode:hover { border-color: #4a5158; }
+.stripMode:hover, .stripFold:hover { border-color: #4a5158; }
 .stripMode[aria-pressed="true"] { background: #2c3237; border-color: #4a5158; color: #ddd; }
 
-/* 節の見出し。節の最初の見える頁の前に置き、縦に流しても上に残る */
-.sectionHead {
-  position: sticky;
-  top: var(--stripBarH);
-  z-index: 2;
-  box-sizing: border-box;
-  height: 24px;
-  margin: 0 -8px 6px;
-  padding: 0 8px;
-  background: #262a2e;
-  border-bottom: 1px solid #14171a;
-  color: #cfd4d8;
-  font-size: 11px;
+/* 目次の木 (= Sphinx の文書のサイドバーと同じ形)。章・小項目は 1 行で、頭の印を押すと開け閉めし、
+   名前を押すとその node の最初の頁へ飛ぶ。子の並びは左に細い縦の線を引いて段を目で追えるようにする。
+   1 段の字下げ = margin 7 + 線 1 + padding 4 = 12px */
+.node { margin-bottom: 2px; }
+.nodeRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 26px;
+  padding-right: 4px;
+  border-radius: 4px;
+  color: #f0f2f4;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 24px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  cursor: pointer;
 }
+.nodeRow:hover { background: #23272b; }
+.node.part > .nodeRow { color: #b5bcc2; font-size: 12px; font-weight: 400; }
+.node.hasCurrent > .nodeRow { box-shadow: inset 2px 0 0 var(--ok); }
+.fold {
+  flex: none;
+  width: 18px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+/* 開け閉めの印は線で描く矢印 (= 字の ▸ は書体によって小さく描かれ、押す所が見えない)。閉じると右、開くと下を向く */
+.fold { color: #aab1b7; }
+.fold::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateX(-2px) rotate(-45deg);
+  transition: transform .12s;
+}
+.node.open > .nodeRow .fold::before { transform: translateY(-2px) rotate(45deg); }
+.fold:hover { color: #f0f2f4; }
+.nodeName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nodeCount { flex: none; color: var(--muted); font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.nodeKids { margin: 0 0 4px 7px; padding-left: 4px; border-left: 1px solid #3a4046; }
+.node:not(.open) > .nodeKids { display: none; }
 
 .thumb {
   position: relative;

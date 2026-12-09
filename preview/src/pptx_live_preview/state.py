@@ -122,7 +122,7 @@ class DeckState:
         return notes_mod.extract(self.pptx)
 
     def _outline(self) -> outline_mod.Outline:
-        """The titles, kickers and sections of a deck; an album has none of them."""
+        """The titles, kickers, sections and tree of a deck; an album has none of them."""
         return outline_mod.Outline() if self.is_album else outline_mod.read(self.pptx)
 
     @property
@@ -282,6 +282,7 @@ class DeckState:
             "titles": _fitted(self.outline.titles, len(pages)),
             "kickers": _fitted(self.outline.kickers, len(pages)),
             "sections": [asdict(s) for s in self.outline.sections if s.first < len(pages)],
+            "tree": outline_mod.fitted_tree(self.outline.tree, len(pages)),
         }
 
 
