@@ -1,0 +1,53 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes'?>
+<pam:outline xmlns:pam="urn:synforger:pptx-agent-maker:outline:1">
+<pam:node name="The corpus" kind="group">
+<pam:slide id="256"/>
+</pam:node>
+<pam:node name="Diagrams" kind="chapter">
+<pam:slide id="257"/>
+<pam:slide id="258"/>
+<pam:slide id="259"/>
+<pam:slide id="260"/>
+<pam:slide id="261"/>
+<pam:slide id="262"/>
+<pam:slide id="263"/>
+<pam:slide id="264"/>
+<pam:slide id="265"/>
+<pam:slide id="266"/>
+<pam:slide id="267"/>
+<pam:slide id="268"/>
+<pam:slide id="269"/>
+<pam:slide id="270"/>
+<pam:slide id="271"/>
+<pam:slide id="272"/>
+<pam:slide id="273"/>
+<pam:node name="timeline" kind="part">
+<pam:slide id="274"/>
+</pam:node>
+<pam:slide id="275"/>
+<pam:slide id="276"/>
+<pam:slide id="277"/>
+<pam:slide id="278"/>
+<pam:slide id="279"/>
+<pam:slide id="280"/>
+<pam:slide id="281"/>
+<pam:slide id="282"/>
+<pam:slide id="283"/>
+<pam:slide id="284"/>
+<pam:slide id="285"/>
+<pam:slide id="286"/>
+<pam:slide id="287"/>
+</pam:node>
+<pam:node name="Pictures ― taken and set" kind="chapter">
+<pam:slide id="288"/>
+<pam:slide id="289"/>
+<pam:slide id="290"/>
+</pam:node>
+<pam:node name="Appendix" kind="chapter">
+<pam:slide id="291"/>
+</pam:node>
+<pam:node name="Two chapters talked through before the next agenda, both marked" kind="group">
+<pam:slide id="292"/>
+<pam:slide id="293"/>
+</pam:node>
+</pam:outline>
