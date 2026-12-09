@@ -41,9 +41,15 @@
 
 <div id="body">
   <aside id="filmstrip" aria-label="pages">
-    <div class="stripBar" role="group" aria-label="page list style">
-      <button class="stripMode" data-mode="thumbs" title="show thumbnails (o)">thumbnails</button>
-      <button class="stripMode" data-mode="names" title="show names only (o)">names</button>
+    <div class="stripBar">
+      <div class="stripRow" role="group" aria-label="page list style">
+        <button class="stripMode" data-mode="thumbs" title="show thumbnails (o)">thumbnails</button>
+        <button class="stripMode" data-mode="names" title="show names only (o)">names</button>
+      </div>
+      <div class="stripRow" id="stripFolds" role="group" aria-label="open or close the chapters" hidden>
+        <button class="stripFold" id="expandAll" title="open every chapter">expand all</button>
+        <button class="stripFold" id="collapseAll" title="close every chapter">collapse all</button>
+      </div>
     </div>
   </aside>
   <main id="stage">

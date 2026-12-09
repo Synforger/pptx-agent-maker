@@ -1,8 +1,9 @@
-"""Pin how a deck's outline (titles, kickers, sections) is read and handed to the page.
+"""Pin how a deck's outline (titles, kickers, sections, tree) is read and handed to the page.
 
 Decks are built by hand as the smallest zip that holds what is read, the way
 `test_notes.py` does. What matters: pages come out in the order of `p:sldIdLst`, a
-section is PowerPoint's own `p14:sectionLst`, and nothing the file lacks raises.
+section is PowerPoint's own `p14:sectionLst`, the tree is the toolkit's `pam:outline`
+part (or, without it, the sections as one level), and nothing the file lacks raises.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ _NS = ('xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
        'xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main"')
 _SLIDE_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide"
 _SECTION_URI = "{521415D9-36F7-43E2-AB2F-B90AF26B5E84}"
+_OUTLINE_NS = "urn:synforger:pptx-agent-maker:outline:1"
 
 
 def _shape(name: str, words: str, *, ph: str | None = None, size: int | None = None) -> str:
@@ -43,8 +45,10 @@ def text(words: str, size: int | None = None) -> str:
 
 
 def build_deck(path, slides: list[str], sections: list[tuple[str, list[int]]] | None = None,
-               *, first_id: int = 256, file_order: list[int] | None = None):
-    """slides = shapes per page; sections = [(name, [slide ids])]; file_order shuffles the slide file numbers."""
+               *, first_id: int = 256, file_order: list[int] | None = None,
+               outline_parts: dict[str, str] | None = None):
+    """slides = shapes per page; sections = [(name, [slide ids])]; file_order shuffles the slide file numbers;
+    outline_parts = {file under customXml/: its text}."""
     numbers = file_order or list(range(1, len(slides) + 1))
     ids = "".join(f'<p:sldId id="{first_id + i}" r:id="rId{i + 1}"/>' for i in range(len(slides)))
     listing = ""
@@ -64,7 +68,29 @@ def build_deck(path, slides: list[str], sections: list[tuple[str, list[int]]] | 
         for shapes, n in zip(slides, numbers):
             zf.writestr(f"ppt/slides/slide{n}.xml",
                         f'<?xml version="1.0"?><p:sld {_NS}><p:cSld><p:spTree>{shapes}</p:spTree></p:cSld></p:sld>')
+        for name, content in (outline_parts or {}).items():
+            zf.writestr(f"customXml/{name}", content)
     return path
+
+
+def outline_xml(body: str) -> str:
+    return f'<?xml version="1.0"?><pam:outline xmlns:pam="{_OUTLINE_NS}">{body}</pam:outline>'
+
+
+def slide(slide_id: int) -> str:
+    return f'<pam:slide id="{slide_id}"/>'
+
+
+def node(name: str, kind: str, *inner: str) -> str:
+    return f'<pam:node name="{name}" kind="{kind}">{"".join(inner)}</pam:node>'
+
+
+def page(position: int) -> dict:
+    return {"page": position}
+
+
+def branch(name: str, kind: str, *items: dict) -> dict:
+    return {"name": name, "kind": kind, "items": list(items)}
 
 
 # ---- sections -------------------------------------------------------------
@@ -93,6 +119,89 @@ def test_sections_count_pages_by_slide_id_not_by_file_number(tmp_path):
     read = outline.read(pptx)
     assert read.titles == ("first", "second", "third")
     assert read.sections == (outline.Section("Head", 0, 1), outline.Section("Tail", 1, 2))
+
+
+# ---- the tree -------------------------------------------------------------
+
+def test_tree_nests_chapters_and_parts_in_reading_order(tmp_path):
+    body = (node("Cover", "group", slide(256), slide(257))
+            + node("Speed", "chapter", slide(258), node("Method", "part", slide(259), slide(260)),
+                   node("Breakdown", "part", slide(261))))
+    pptx = build_deck(tmp_path / "d.pptx", [title(str(n)) for n in range(6)],
+                      outline_parts={"item1.xml": outline_xml(body)})
+    assert outline.read(pptx).tree == (
+        branch("Cover", "group", page(0), page(1)),
+        branch("Speed", "chapter", page(2), branch("Method", "part", page(3), page(4)),
+               branch("Breakdown", "part", page(5))),
+    )
+
+
+def test_tree_is_found_in_whichever_custom_xml_part_holds_it(tmp_path):
+    """The part's number is free; parts of other makers, and ones that do not parse, are passed over."""
+    pptx = build_deck(tmp_path / "d.pptx", [title("A"), title("B")], outline_parts={
+        "item1.xml": '<?xml version="1.0"?><other xmlns="urn:someone-else"><x/></other>',
+        "item2.xml": "<<< not xml",
+        "item7.xml": outline_xml(node("Only", "chapter", slide(256), slide(257))),
+    })
+    assert outline.read(pptx).tree == (branch("Only", "chapter", page(0), page(1)),)
+
+
+def test_a_group_of_one_page_stays_a_node_in_the_tree_for_the_page_to_draw_as_a_page(tmp_path):
+    """The reader keeps the toolkit's tree as written; the page list draws a one-page node as that page."""
+    body = node("Cover", "group", slide(256)) + node("Body", "chapter", slide(257), slide(258))
+    pptx = build_deck(tmp_path / "d.pptx", [title("A"), title("B"), title("C")],
+                      outline_parts={"item1.xml": outline_xml(body)})
+    assert outline.read(pptx).tree == (branch("Cover", "group", page(0)), branch("Body", "chapter", page(1), page(2)))
+
+
+def test_tree_places_by_slide_id_not_by_file_number(tmp_path):
+    pptx = build_deck(tmp_path / "d.pptx", [title("first"), title("second"), title("third")],
+                      file_order=[3, 1, 2],
+                      outline_parts={"item1.xml": outline_xml(node("Tail", "chapter", slide(257), slide(258))
+                                                              + node("Head", "chapter", slide(256)))})
+    assert outline.read(pptx).tree == (
+        branch("Tail", "chapter", page(1), page(2)), branch("Head", "chapter", page(0)))
+
+
+def test_a_page_the_tree_leaves_out_is_added_to_the_root_after_the_rest(tmp_path):
+    pptx = build_deck(tmp_path / "d.pptx", [title("A"), title("B"), title("C")],
+                      outline_parts={"item1.xml": outline_xml(node("Late", "chapter", slide(258)))})
+    assert outline.read(pptx).tree == (branch("Late", "chapter", page(2)), page(0), page(1))
+
+
+def test_tree_skips_ids_that_name_no_page_repeats_and_nodes_left_empty(tmp_path):
+    body = (node("One", "chapter", slide(256), slide(999), slide(256))
+            + node("Gone", "part", slide(998), node("Deeper", "part"))
+            + node("Odd kind", "something-else", slide(257)))
+    pptx = build_deck(tmp_path / "d.pptx", [title("A"), title("B")],
+                      outline_parts={"item1.xml": outline_xml(body)})
+    assert outline.read(pptx).tree == (
+        branch("One", "chapter", page(0)), branch("Odd kind", "group", page(1)))
+
+
+def test_tree_falls_back_to_the_sections_as_one_level(tmp_path):
+    pptx = build_deck(tmp_path / "d.pptx", [title("A"), title("B"), title("C"), title("D")],
+                      sections=[("Intro", [256, 257]), ("Results", [258, 259])])
+    assert outline.read(pptx).tree == (
+        branch("Intro", "chapter", page(0), page(1)), branch("Results", "chapter", page(2), page(3)))
+
+
+def test_a_tree_part_that_places_no_page_gives_way_to_the_sections(tmp_path):
+    pptx = build_deck(tmp_path / "d.pptx", [title("A"), title("B")], sections=[("Whole", [256, 257])],
+                      outline_parts={"item1.xml": outline_xml(node("Lost", "chapter", slide(998)))})
+    assert outline.read(pptx).tree == (branch("Whole", "chapter", page(0), page(1)),)
+
+
+def test_a_deck_with_no_tree_and_no_sections_has_an_empty_tree(tmp_path):
+    pptx = build_deck(tmp_path / "d.pptx", [title("A"), title("B")])
+    assert outline.read(pptx).tree == ()
+
+
+def test_fitted_tree_cuts_pages_that_are_not_drawn_and_adds_drawn_ones_it_lacks():
+    tree = (branch("One", "chapter", page(0), page(4)), branch("Two", "chapter", page(5)), page(1))
+    assert outline.fitted_tree(tree, 3) == [branch("One", "chapter", page(0)), page(1), page(2)]
+    assert outline.fitted_tree((), 3) == []
+    assert outline.fitted_tree((branch("Cut", "chapter", page(7)),), 3) == []
 
 
 # ---- titles ---------------------------------------------------------------
@@ -192,6 +301,15 @@ def test_detail_carries_titles_kickers_and_sections_as_long_as_the_pages(tmp_pat
     assert detail["sections"] == [{"name": "Intro", "first": 0, "count": 2}, {"name": "Rest", "first": 2, "count": 1}]
 
 
+def test_detail_carries_the_tree_with_every_drawn_page_once(tmp_path, three_pages):
+    body = node("Intro", "chapter", slide(256), node("Part", "part", slide(257)))
+    pptx = build_deck(tmp_path / "d.pptx", [title("One"), title("Two")],
+                      outline_parts={"item1.xml": outline_xml(body)})
+    deck = st.DeckState(pptx, cache_dir=tmp_path / "cache")
+    deck.rerender_if_stale(force=True)
+    assert deck.detail()["tree"] == [branch("Intro", "chapter", page(0), branch("Part", "part", page(1))), page(2)]
+
+
 def test_detail_pads_titles_when_the_drawn_pages_outnumber_the_slides(tmp_path, three_pages):
     pptx = build_deck(tmp_path / "d.pptx", [title("Only")])
     deck = st.DeckState(pptx, cache_dir=tmp_path / "cache")
@@ -200,6 +318,7 @@ def test_detail_pads_titles_when_the_drawn_pages_outnumber_the_slides(tmp_path, 
     assert detail["titles"] == ["Only", "", ""]
     assert detail["kickers"] == ["", "", ""]
     assert detail["sections"] == []
+    assert detail["tree"] == []
 
 
 def test_detail_follows_a_rebuilt_deck(tmp_path, three_pages):
@@ -213,3 +332,4 @@ def test_detail_follows_a_rebuilt_deck(tmp_path, three_pages):
     detail = deck.detail()
     assert detail["titles"][0] == "New"
     assert detail["sections"] == [{"name": "Chapter", "first": 0, "count": 3}]
+    assert detail["tree"] == [branch("Chapter", "chapter", page(0), page(1), page(2))]
