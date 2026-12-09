@@ -12,6 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .._common.page_label import manifest_page_label, page_label
+from .._common.slide import read
 from ..layout import types
 from ..layout.parts.page import PageFullError
 from ..layout.tokens import Theme, ThemeError, allowed_pairs, theme_from
@@ -21,7 +22,8 @@ from ..review.take.fold import keep_safe
 from ..review.ledger import remember, touched_by_hand
 from ._internal.look import merged
 from ._internal.under import under_of
-from ..write import add_page, aspect, new_deck, save
+from .sections import sections
+from ..write import add_page, aspect, new_deck, save, write_sections
 from . import Deck, Slide
 
 
@@ -117,6 +119,7 @@ def build(workspace: Workspace, manifest: Manifest, *, out: Path | str | None = 
                 _swap(page, workspace, manifest, entry, index)
                 for old, new in entry.replace:
                     page.replace(old, new)
+    write_sections(destination, sections(manifest, lambda number: read(destination)[number - 1].headline()))
     remember(destination)
     return destination
 

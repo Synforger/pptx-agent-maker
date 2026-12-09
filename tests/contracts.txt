@@ -38,6 +38,7 @@ src/pptx_agent_maker/deck     | tests/deck/test_build_out.py                   |
 src/pptx_agent_maker/deck     | tests/deck/test_deck.py                        | Copying a specimen page and importing one from an earlier deck.
 src/pptx_agent_maker/deck     | tests/deck/test_frames.py                      | The frame each declared picture is given, read without building (= `frames`).
 src/pptx_agent_maker/deck     | tests/deck/test_no_figure.py                   | A page whose requester said no figure is wanted passes the figure rule, and the build report says so.
+src/pptx_agent_maker/deck     | tests/deck/test_sections.py                    | A deck with agenda pages carries PowerPoint's sections, one for each chapter an agenda opens; a deck with no agenda is not changed by them.
 src/pptx_agent_maker/deck     | tests/deck/test_swap.py                        | New pictures and table cells on a page someone arranged by hand.
 src/pptx_agent_maker/deck     | tests/deck/test_under.py                       | A declared page knows the layout it will sit on.
 src/pptx_agent_maker/deck     | tests/deck/test_xml_parts.py                   | The toolkit reads the XML parts of a deck with the same parser settings as python-pptx.
