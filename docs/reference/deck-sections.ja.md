@@ -12,4 +12,35 @@
   頁を組み直すと指す頁が変わるので、いつも置き換える (目次が無ければ外す)
 - 節の id は節の位置と名前から決まる値で、組み直しても変わらない
 
-節を決める所は `src/pptx_agent_maker/deck/sections.py`、書く所は `src/pptx_agent_maker/write/sections.py`。
+## 目次の木 (customXml)
+
+PowerPoint の節は 1 段しか持てない。目次が持つ親子 (= 章 → 小項目 → 頁) は、pptx の `customXml` に木として書く。常駐のプレビューの
+サイドバーは、この木を段ごとに開け閉めする。読む側と書く側の約束は、この XML だけ。
+
+```xml
+<pam:outline xmlns:pam="urn:synforger:pptx-agent-maker:outline:1">
+  <pam:node name="表紙の題" kind="group"><pam:slide id="256"/></pam:node>
+  <pam:node name="速度と内訳" kind="chapter">
+    <pam:slide id="257"/>
+    <pam:node name="測り方" kind="part"><pam:slide id="258"/><pam:slide id="259"/></pam:node>
+    <pam:node name="内訳" kind="part"><pam:slide id="260"/></pam:node>
+  </pam:node>
+</pam:outline>
+```
+
+- 部品は `customXml/item{N}.xml` (N は空いている番号)。OPC の決まりどおり `customXml/itemProps{N}.xml` (`ds:itemID` は資料と
+  位置から決まる GUID)、`customXml/_rels/item{N}.xml.rels`、`presentation.xml` の rels の customXml の rel、
+  `[Content_Types].xml` の itemProps の Override が付く。読む側は、根の名前空間 (`urn:synforger:pptx-agent-maker:outline:1`) で
+  この部品を見つける
+- `pam:node` は `name` と `kind` を持つ。`pam:slide` の `id` は `presentation.xml` の `p:sldId` の `id`。資料の全部の頁が、
+  ちょうど 1 回ずつ、頁の順で出る
+- 1 段目は節と同じ区切りと名前で、`kind` は章を 1 つだけ光らせた目次の節が `chapter`、それ以外 (= 章を光らせない・2 つ以上光らせた
+  目次の節、最初の目次より前の節) が `group`
+- 2 段目の `part` は章の中にだけ在る。同じ章を光らせた `highlight_item = k` の目次の頁から始まり、名前はその章の `buckets` の
+  k 番目の小項目の名前。次の `highlight_item` の目次か、同じ章の `highlight_item` の無い目次か、章の終わりで閉じる。章を
+  始める目次の頁と、最初の `part` より前の頁、`part` を閉じた目次から先の頁は、`part` に入れず章の直下に並ぶ
+- 小項目の下の名前 (= `["小項目", ["下の段"]]` の下の段) は木に入れない
+- 目次が 1 枚も無い資料は木も節も書かない。型の pptx や前の build が持っていた木の部品は、頁を組み直すと指す頁が変わるので、いつも
+  置き換える (目次が無ければ外す)。ほかの customXml の部品は残す
+
+節と木を決める所は `src/pptx_agent_maker/deck/sections.py` (= 目次の宣言を読むのはこの file だけ)、書く所は `src/pptx_agent_maker/write/sections.py`。

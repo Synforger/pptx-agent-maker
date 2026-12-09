@@ -8,8 +8,9 @@
     snapshot.py            焼いて、残してある XML (= tests/corpus/snapshot/) を書き直す
     snapshot.py --check    焼いて、残してある XML と比べる (= 違えば終了コード 1)
 
-頁の XML のほかに、資料が節 (= PowerPoint の `p14:sectionLst`) を持てば、その節を `sections.xml` に残す。
-節を持たない資料 (= 目次の無い見本) には `sections.xml` が無いので、節を足す前と写しが 1 byte も違わない。
+頁の XML のほかに、資料が節 (= PowerPoint の `p14:sectionLst`) を持てば、その節を `sections.xml` に、目次の木
+(= `customXml` の中の、根が `pam:outline` の部品) を持てば、その部品を `outline.xml` に残す。
+節も木も持たない資料 (= 目次の無い見本) には両方とも無いので、足す前と写しが 1 byte も違わない。
 
 ⚠ **道具の中身を import しない。**通るのは利用者と同じ入口 (= `init` と `build`) だけ。
 中の module を直に呼ぶと、その module を動かす作り直しのたびにここも直すことになり、
@@ -50,6 +51,10 @@ _SLIDE = re.compile(r'Id="(rId\d+)"[^>]*Target="slides/(slide\d+\.xml)"')
 _MEDIA = re.compile(r'Target="\.\./media/([^"]+)"')
 #: 節の一覧を持つ `p:ext` (= `p:extLst` の中。ほかの `p:ext` は残さない)
 _SECTIONS = re.compile(r'<p:ext uri="\{521415D9-36F7-43E2-AB2F-B90AF26B5E84\}">.*?</p:ext>', re.S)
+
+
+#: 目次の木の部品の根 (= `customXml/item{N}.xml` の中で、これで始まる物が木)
+_OUTLINE_ROOT = re.compile(rb"<pam:outline[ >]")
 
 
 class SnapshotError(RuntimeError):
@@ -115,7 +120,7 @@ def _run(*argv: str) -> str:
 
 
 def _pages(deck: Path, out: Path) -> list[Path]:
-    """Each page of a built deck, in reading order, one element to a line, and its sections when it has any."""
+    """Each page of a built deck, in reading order, one element to a line, and its sections and outline when it has any."""
     out.mkdir(parents=True, exist_ok=True)
     written = []
     with zipfile.ZipFile(deck) as archive:
@@ -125,6 +130,9 @@ def _pages(deck: Path, out: Path) -> list[Path]:
         sections = _SECTIONS.search(presentation)
         if sections:
             written.append(_keep(out / "sections.xml", sections.group(0).encode("utf-8")))
+        for name in sorted(archive.namelist()):
+            if re.fullmatch(r"customXml/item\d+\.xml", name) and _OUTLINE_ROOT.search(archive.read(name)):
+                written.append(_keep(out / "outline.xml", archive.read(name)))
         for number, slide in enumerate(order, start=1):
             written.append(_keep(out / f"page-{number:02d}.xml", archive.read(f"ppt/slides/{slide}")))
             rels = f"ppt/slides/_rels/{slide}.rels"
