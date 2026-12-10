@@ -16,10 +16,11 @@ class Editor(Protocol):
     def editable(self, pptx: Path) -> bool:
         """Whether what built this deck is found and its pages can be reordered."""
 
-    def reorder(self, pptx: Path, order: Sequence[int]) -> None:
-        """Put the pages in a new order and build the deck again.
+    def move(self, pptx: Path, moves: Sequence[tuple[int, int]]) -> None:
+        """Move pages, one move after another, and build the deck again, once.
 
-        `order[i]` is where the page that ends up at `i` stands now, counted from 0. Returns once the .pptx has
-        been written. Raises `ValueError`, with a reason of one to three lines to show on the page, when the
-        order cannot be made, one that does not name each page once among them; nothing is changed then.
+        Each move is (source, target): the page at `source` goes so that it stands at `target`, positions
+        counted from 0 as the moves before it have left them. Returns once the .pptx has been written. Raises
+        `ValueError`, with a reason of one to three lines to show on the page, when the moves cannot be made;
+        nothing is changed then.
         """

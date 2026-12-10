@@ -1,6 +1,6 @@
 """What the live preview calls to reorder the pages of a deck.
 
-The preview declares the shape (`editable` and `reorder`) and imports nothing from here; `__main__` hands one in
+The preview declares the shape (`editable` and `move`) and imports nothing from here; `__main__` hands one in
 when it starts the preview.
 """
 
@@ -14,7 +14,7 @@ from ..._common.slide import read
 from ..files.manifest import Manifest, manifests_building
 from ..files.reorder import reordered
 from ..files.workspace import Workspace, WorkspaceError
-from .move import CheckConfig, MoveError, reorder_pages
+from .move import CheckConfig, MoveError, move_pages
 
 
 class PreviewEditor:
@@ -32,11 +32,11 @@ class PreviewEditor:
             return False
         return True
 
-    def reorder(self, pptx: Path, order: Sequence[int]) -> None:
-        """Put the pages in `order` and build the deck again.
+    def move(self, pptx: Path, moves: Sequence[tuple[int, int]]) -> None:
+        """Make the moves one after another and build the deck again, once.
 
-        `order[i]` is where the page that ends up at `i` stands now, counted from 0. Raises `ValueError` with
-        the reason, in one to three lines, when the pages are not moved.
+        Each move is (source, target), positions counted from 0 as the moves before it have left them. Raises
+        `ValueError` with the reason, in one to three lines, when the pages are not moved.
         """
         workspace, manifest = self._built_from(pptx)
         try:
@@ -44,7 +44,7 @@ class PreviewEditor:
             if len(read(pptx)) != len(manifest.entries):
                 raise MoveError(f"{manifest.source.name} has changed since {Path(pptx).name} was built — "
                                 "build the deck, then move the pages")
-            reorder_pages(workspace, manifest.source, order, self._check_config)
+            move_pages(workspace, manifest.source, moves, self._check_config)
         except (OSError, KeyError, zipfile.BadZipFile) as reason:  # a file that cannot be read or written
             raise MoveError(f"{Path(pptx).name}: the pages were not moved — {reason}") from reason
 

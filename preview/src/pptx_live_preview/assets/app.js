@@ -21,8 +21,8 @@ const S = {
   scrolling: false, // 自前スクロール中は位置からの頁更新を止める
   editable: false,  // whether the open deck's pages can be moved (api/meta says)
   editing: false,   // the edit button is down: rows are dragged instead of pressed
-  drafts: new Map(),  // page orders made by hand and not sent yet, by project and deck (page_move.js)
-  pending: new Map(), // orders sent and not yet drawn by the server, by project and deck (page_move.js)
+  drafts: new Map(),  // moves made while editing and not sent yet, by project and deck (page_move.js)
+  pending: new Map(), // moves sent and not yet drawn by the server, by project and deck (page_move.js)
   moveError: '',    // why the last move failed
 };
 
@@ -1033,7 +1033,7 @@ async function loadProjects() {
     const left = S.active;
     S.active = null;
     S.moveError = '';
-    finishEdit(left);  // before the project changes: the order is sent to the one the deck is in
+    finishEdit(left);  // before the project changes: the moves are sent to the one the deck is in
     S.project = select.value;
     // 既定の案件として覚えさせる (= 名乗らずに開いた画面と、次の起動がここから始まる)
     await fetch(at('api/projects/select/' + encodeURIComponent(select.value)), CHANGE);

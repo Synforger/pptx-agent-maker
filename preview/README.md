@@ -40,10 +40,11 @@ The page is built for reading a deck end to end, not just for watching it reload
 - **Moving pages**: when the preview was started by a tool that built the deck and can build it again, an `edit`
   button stands above the list. While editing, drag a page up or down, into another chapter too: with a mouse by
   any part of its row, with a finger by the grip at its right end. A line shows where the page will go. The list
-  changes at once and nothing is built yet, so move as many pages as you like. Press `done` to save: the new order
-  is sent once, and the list says `rebuilding…` until the deck has been built and drawn again. An order that cannot
-  be built puts the pages back and says why. `cancel` leaves the deck as it was. Opening another deck while editing
-  saves too, and a reload or a closed tab asks before the moves are lost. The preview itself never writes a `.pptx`
+  changes at once and nothing is built yet, so move as many pages as you like. Press `done` to save: the moves are
+  sent together, the deck is built once, and the list says `rebuilding…` until it has been built and drawn again.
+  Moves that cannot be built put the pages back and say why. `cancel` leaves the deck as it was. Opening another deck
+  while editing saves too, and a reload or a closed tab asks before the moves are lost. The preview itself never
+  writes a `.pptx`
 - **Open in PowerPoint**: on a preview running on a Mac with PowerPoint, the `open` button at the top opens the deck
   on screen there. Pressed from a phone or another computer, it still opens on the Mac the preview runs on. The first
   press makes macOS ask, on that Mac, to let the preview control PowerPoint (System Settings > Privacy & Security >

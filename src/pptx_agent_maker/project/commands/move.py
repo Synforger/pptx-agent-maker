@@ -1,6 +1,7 @@
-"""Reordering the pages of a deck: rewrite its manifest, build and check, and put both back if the new order will not do.
+"""Moving pages of a deck: rewrite its manifest, build and check, and put both back if the new order will not do.
 
-`move_page` (one page) is called by the `move` command, `reorder_pages` (the whole order) by the live preview's editor.
+`move_page` (one page) is called by the `move` command, `move_pages` (one move after another, built once) by the
+live preview's editor.
 """
 
 from __future__ import annotations
@@ -14,11 +15,11 @@ from pathlib import Path
 from ..._common.slide import first_slide_number
 from ...checks import run_built, stopping
 from ...deck.build import build, theme_of
-from ...deck.sections import _is_agenda, followed
+from ...deck.sections import followed
 from ...layout.tokens import Theme
 from ...review.ledger import STATE, held, remember
 from ..files.manifest import Manifest
-from ..files.reorder import reordered, single_moves, with_items
+from ..files.reorder import reordered, with_items
 from ..files.workspace import Workspace
 
 #: The file in the project's state folder that moves take in turn, from reading the manifest to the end of the build
@@ -29,8 +30,6 @@ REASON_CHARS = 200
 
 #: What the checks of a build are asked for (= the same call `build` makes)
 CheckConfig = Callable[[Workspace, Manifest, Theme], dict]
-#: The single moves to make, as (source, target) applied one after another, once the manifest has been read
-Moves = Callable[[Manifest], Sequence[tuple[int, int]]]
 
 
 class MoveError(ValueError):
@@ -44,34 +43,19 @@ def move_page(workspace: Workspace, manifest_path: Path, source: int, target: in
     The items the agendas list for the page go with it (= `deck/sections.py`, `followed`). The manifest and the deck are left as they were when the new order cannot be built or fails a check that
     stops a build; a deck edited by hand or open in PowerPoint is not written over.
     """
-    return _rewrite(workspace, manifest_path, lambda manifest: [(source, target)], check_config)
+    return move_pages(workspace, manifest_path, [(source, target)], check_config)
 
 
-def reorder_pages(workspace: Workspace, manifest_path: Path, order: Sequence[int],
-                  check_config: CheckConfig) -> Path:
-    """Put all the pages in a new order, build once, and return the deck.
+def move_pages(workspace: Workspace, manifest_path: Path, moves: Sequence[tuple[int, int]],
+               check_config: CheckConfig) -> Path:
+    """Make the moves one after another, build once, and return the deck.
 
-    `order[i]` is where the page that ends up at `i` stands now, counted from 0. The order is taken as the fewest
-    single moves that make it, and the agendas' items follow each as in `move_page`. Where moving an agenda page and
-    moving the page beside it give the same order, the other page is the one moved, so its item goes with it.
-    The manifest and the deck are left as they were in the same cases as for `move_page`.
+    Each move is (source, target) as `move_page` takes it, with the positions as the moves before it have left
+    them. The manifest and the deck are left as they were in the same cases as for `move_page`, and when any one
+    of the moves names a page there is not.
     """
-    wanted = list(order)
-
-    def moves(manifest: Manifest) -> list[tuple[int, int]]:
-        count = len(manifest.entries)
-        if sorted(wanted) != list(range(count)):
-            raise MoveError(f"the new order does not name each of the {count} pages of "
-                            f"{manifest.source.name} once\n"
-                            "if the deck was rebuilt while you were editing, move the pages again")
-        agendas = {position for position, entry in enumerate(manifest.entries) if _is_agenda(entry)}
-        return single_moves(wanted, agendas)
-
-    return _rewrite(workspace, manifest_path, moves, check_config)
-
-
-def _rewrite(workspace: Workspace, manifest_path: Path, moves: Moves, check_config: CheckConfig) -> Path:
-    """Make the moves in the manifest's text, then build and check what they add up to."""
+    if not moves:
+        raise MoveError("there is no move to make")
     path = Path(manifest_path).resolve()
     with held(workspace.root / STATE / LOCK):
         written = path.read_bytes()
@@ -79,7 +63,7 @@ def _rewrite(workspace: Workspace, manifest_path: Path, moves: Moves, check_conf
             manifest = Manifest.load(path)
             deck = workspace.out(manifest.out)
             text = written.decode("utf-8")
-            for number, (source, target) in enumerate(moves(manifest)):
+            for number, (source, target) in enumerate(moves):
                 if number:  # the agendas are read from the pages as the moves so far have left them
                     manifest = _read_as(path, text)
                 text = reordered(with_items(text, followed(manifest, source, target)), source, target)

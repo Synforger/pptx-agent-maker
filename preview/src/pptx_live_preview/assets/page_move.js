@@ -1,8 +1,8 @@
 'use strict';
 
-/* Moving pages in the page list: the edit button, dragging a row, and sending the new order.
-   While editing, a move changes only what this screen shows (a draft). `done` sends the whole order, once;
-   `cancel` drops it.
+/* Moving pages in the page list: the edit button, dragging a row, and sending the moves.
+   While editing, a move changes only what this screen shows (a draft). `done` sends the moves made, all
+   in one request; `cancel` drops them.
    Folded into the page before app.js. It only declares; app.js owns the state (`S`) and calls in here. */
 
 const DRAG_START_PX = 4;          // a press that travels less than this is not a drag
@@ -10,8 +10,8 @@ const DRAG_SCROLL_EDGE_PX = 40;   // this close to the top or bottom of the list
 const DRAG_SCROLL_STEP_PX = 8;    // ... by this much a frame
 const DROP_LINE_MARGIN_PX = 8;    // the drop line stops this far short of the list's right edge
 const HELD_ROW_LIFT_PX = 18;      // the held row floats this far above the pointer, clear of the drop line and a finger
-const PAGES_SHUFFLED = 'The deck was rebuilt with its pages in other places while you were editing, '
-  + 'so your moves were not saved. Move them again.';
+const PAGES_CHANGED = 'The deck was rebuilt with other pages, or its pages in other places, while you '
+  + 'were editing, so your moves were not saved. Move them again.';
 
 /* The page in the hand; null while nothing is held. */
 let drag = null;
@@ -58,12 +58,13 @@ function withPageMoved(detail, source, target) {
   return moved;
 }
 
-/* ---------- an order being made by hand ---------- */
+/* ---------- moves not sent yet ---------- */
 
 const moveKey = (deck) => JSON.stringify([S.project, deck]);
 
-/* Move a page of the open deck on this screen only. The draft keeps the moves, to make them again on a
-   deck fetched anew, and the order they add up to (`order[i]` = where the page now at `i` stands in the deck). */
+/* Move a page of the open deck on this screen only. The draft keeps the moves, to send them and to make
+   them again on a deck fetched anew, and the order they add up to (`order[i]` = where the page now at `i`
+   stands in the deck), which says whether they come to anything. */
 function draftMove(source, target) {
   const key = moveKey(S.active);
   let draft = S.drafts.get(key);
@@ -82,25 +83,25 @@ function draftMove(source, target) {
   revealPage(target + 1);  // a page dropped into a closed chapter stays in sight
 }
 
-/* The draft laid over the deck as just fetched. When the moves no longer fit it (= another number of
-   pages, or pages in other places), the list stays as it was made. */
+/* The draft laid over the deck as just fetched. When the moves no longer fit it, the list stays as it
+   was made. */
 function redrawnDraft(draft, fetched) {
   if (!fetched) return draft.shown;
   draft.real = fetched;
-  draft.shown = fetched.pages.length === draft.order.length && !isShuffled(draft)
-    ? draft.moves.reduce((detail, [source, target]) => withPageMoved(detail, source, target), fetched)
-    : { ...draft.shown, moving: fetched.moving };
+  draft.shown = hasOtherPages(draft)
+    ? { ...draft.shown, moving: fetched.moving }
+    : draft.moves.reduce((detail, [source, target]) => withPageMoved(detail, source, target), fetched);
   return draft.shown;
 }
 
-/* Whether the deck, with as many pages as before, now has some page in another page's place (= rebuilt
-   elsewhere in another order). The server cannot tell: the positions of the draft would name other pages.
-   A title that is only reworded is not that. */
-function isShuffled(draft) {
+/* Whether the positions of the moves would now name other pages: the deck was rebuilt elsewhere with
+   another number of pages, or with some page in another page's place. The server cannot tell. A title
+   that is only reworded is neither. */
+function hasOtherPages(draft) {
   const was = draft.start.titles || [];
   const now = draft.real.titles || [];
-  return draft.real.pages.length === draft.order.length
-    && now.some((title, i) => title !== was[i] && was.includes(title));
+  return draft.real.pages.length !== draft.order.length
+    || now.some((title, i) => title !== was[i] && was.includes(title));
 }
 
 function takeDraft(deck) {
@@ -118,10 +119,10 @@ function dropMoves(deck, draft) {
   showMoved();
 }
 
-/* Why an order was not taken. It names the deck when another one is open by now. */
+/* Why the moves were not taken. It names the deck when another one is open by now. */
 const whyNotMoved = (deck, isOpen, why) => (isOpen ? why : deck + ': ' + why);
 
-/* Leave editing and keep what was moved: the whole order is sent, once. `deck` is the one that was being
+/* Leave editing and keep what was moved: the moves are sent, once. `deck` is the one that was being
    edited, which need not be the one open any more. */
 function finishEdit(deck) {
   cancelDrag();
@@ -130,11 +131,11 @@ function finishEdit(deck) {
   if (!draft) return;
   if (draft.order.every((page, i) => page === i)) {
     dropMoves(deck, draft);
-  } else if (isShuffled(draft)) {
+  } else if (hasOtherPages(draft)) {
     dropMoves(deck, draft);
-    S.moveError = whyNotMoved(deck, deck === S.active, PAGES_SHUFFLED);
+    S.moveError = whyNotMoved(deck, deck === S.active, PAGES_CHANGED);
   } else {
-    sendOrder(deck, draft);
+    sendMoves(deck, draft);
   }
 }
 
@@ -147,7 +148,7 @@ function cancelEdit() {
   renderEditBar();
 }
 
-/* ---------- an order on its way ---------- */
+/* ---------- moves on their way ---------- */
 
 /* The detail to show for a deck just fetched: the moved list stays up while it is a draft, and then
    until the server has drawn it. */
@@ -168,14 +169,14 @@ function isMoving() {
   return S.pending.has(moveKey(S.active)) || Boolean(detail && detail.moving);
 }
 
-/* Returns why the order was not taken, or an empty string once the deck has been written. */
-async function postOrder(url, order) {
+/* Returns why the moves were not taken, or an empty string once the deck has been written. */
+async function postMoves(url, moves) {
   let answer;
   try {
     answer = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order }),
+      body: JSON.stringify({ moves }),
     });
   } catch (e) {
     return 'The preview did not answer. Check that it is still running.';
@@ -184,7 +185,7 @@ async function postOrder(url, order) {
   try {
     return (await answer.json()).error;
   } catch (e) {
-    return 'The new order was refused (' + answer.status + ').';
+    return 'The move was refused (' + answer.status + ').';
   }
 }
 
@@ -194,20 +195,20 @@ function showMoved() {
   renderNotes();
 }
 
-async function sendOrder(deck, draft) {
+async function sendMoves(deck, draft) {
   const key = moveKey(deck);
   const pending = { shown: draft.shown, isWritten: false };
-  const url = at('api/decks/' + encodeURIComponent(deck) + '/order');  // before the page can change projects
+  const url = at('api/decks/' + encodeURIComponent(deck) + '/moves');  // before the page can change projects
   S.pending.set(key, pending);
   S.details[deck] = pending.shown;
   renderEditBar();
 
-  const failure = await postOrder(url, draft.order);
+  const failure = await postMoves(url, draft.moves);
   if (failure) S.pending.delete(key); else pending.isWritten = true;
   const isOpen = key === moveKey(S.active);
   if (failure) S.moveError = whyNotMoved(deck, isOpen, failure);
   if (!isOpen) {
-    if (failure && deck !== S.active) delete S.details[deck];  // it holds the order that was not taken
+    if (failure && deck !== S.active) delete S.details[deck];  // it holds the moves that were not taken
     renderEditBar();
     return;
   }
