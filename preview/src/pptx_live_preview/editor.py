@@ -5,6 +5,7 @@ The caller of `serve` hands one in; the preview imports none.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
 
@@ -15,9 +16,11 @@ class Editor(Protocol):
     def editable(self, pptx: Path) -> bool:
         """Whether what built this deck is found and its pages can be reordered."""
 
-    def move(self, pptx: Path, source: int, target: int) -> None:
-        """Move the page at `source` so that it stands at `target`, and build the deck again.
+    def move(self, pptx: Path, moves: Sequence[tuple[int, int]]) -> None:
+        """Move pages, one move after another, and build the deck again, once.
 
-        Positions count from 0. Returns once the .pptx has been written. Raises `ValueError`, with a reason
-        of one to three lines to show on the page, when the move cannot be made; nothing is changed then.
+        Each move is (source, target): the page at `source` goes so that it stands at `target`, positions
+        counted from 0 as the moves before it have left them. Returns once the .pptx has been written. Raises
+        `ValueError`, with a reason of one to three lines to show on the page, when the moves cannot be made;
+        nothing is changed then.
         """

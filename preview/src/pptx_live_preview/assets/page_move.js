@@ -1,6 +1,8 @@
 'use strict';
 
-/* Moving pages in the page list: the edit button, dragging a row, and sending the move.
+/* Moving pages in the page list: the edit button, dragging a row, and sending the moves.
+   While editing, a move changes only what this screen shows (a draft). `done` sends the moves made, all
+   in one request; `cancel` drops them.
    Folded into the page before app.js. It only declares; app.js owns the state (`S`) and calls in here. */
 
 const DRAG_START_PX = 4;          // a press that travels less than this is not a drag
@@ -8,6 +10,8 @@ const DRAG_SCROLL_EDGE_PX = 40;   // this close to the top or bottom of the list
 const DRAG_SCROLL_STEP_PX = 8;    // ... by this much a frame
 const DROP_LINE_MARGIN_PX = 8;    // the drop line stops this far short of the list's right edge
 const HELD_ROW_LIFT_PX = 18;      // the held row floats this far above the pointer, clear of the drop line and a finger
+const PAGES_CHANGED = 'The deck was rebuilt with other pages, or its pages in other places, while you '
+  + 'were editing, so your moves were not saved. Move them again.';
 
 /* The page in the hand; null while nothing is held. */
 let drag = null;
@@ -54,16 +58,108 @@ function withPageMoved(detail, source, target) {
   return moved;
 }
 
-/* ---------- a move on its way ---------- */
+/* ---------- moves not sent yet ---------- */
 
 const moveKey = (deck) => JSON.stringify([S.project, deck]);
 
-/* The detail to show for a deck just fetched: the moved list stays up until the server has drawn it. */
+/* Move a page of the open deck on this screen only. The draft keeps the moves, to send them and to make
+   them again on a deck fetched anew, and the order they add up to (`order[i]` = where the page now at `i`
+   stands in the deck), which says whether they come to anything. */
+function draftMove(source, target) {
+  const key = moveKey(S.active);
+  let draft = S.drafts.get(key);
+  if (!draft) {
+    const real = current();
+    if (!real) return;  // the deck is being fetched again
+    draft = { start: real, real, shown: real, moves: [], order: real.pages.map((_, i) => i) };
+    S.drafts.set(key, draft);
+  }
+  draft.moves.push([source, target]);
+  draft.order = movedList(draft.order, source, target);
+  draft.shown = withPageMoved(draft.shown, source, target);
+  S.moveError = '';
+  S.details[S.active] = draft.shown;
+  showMoved();
+  revealPage(target + 1);  // a page dropped into a closed chapter stays in sight
+}
+
+/* The draft laid over the deck as just fetched. When the moves no longer fit it, the list stays as it
+   was made. */
+function redrawnDraft(draft, fetched) {
+  if (!fetched) return draft.shown;
+  draft.real = fetched;
+  draft.shown = hasOtherPages(draft)
+    ? { ...draft.shown, moving: fetched.moving }
+    : draft.moves.reduce((detail, [source, target]) => withPageMoved(detail, source, target), fetched);
+  return draft.shown;
+}
+
+/* Whether the positions of the moves would now name other pages: the deck was rebuilt elsewhere with
+   another number of pages, or with some page in another page's place. The server cannot tell. A title
+   that is only reworded is neither. */
+function hasOtherPages(draft) {
+  const was = draft.start.titles || [];
+  const now = draft.real.titles || [];
+  return draft.real.pages.length !== draft.order.length
+    || now.some((title, i) => title !== was[i] && was.includes(title));
+}
+
+function takeDraft(deck) {
+  const key = moveKey(deck);
+  const draft = S.drafts.get(key);
+  S.drafts.delete(key);
+  return draft;
+}
+
+/* Show the deck as it is, without the moves of the draft. */
+function dropMoves(deck, draft) {
+  S.details[deck] = draft.real;
+  if (deck !== S.active) return;
+  S.page = clampPage(S.page, draft.real);
+  showMoved();
+}
+
+/* Why the moves were not taken. It names the deck when another one is open by now. */
+const whyNotMoved = (deck, isOpen, why) => (isOpen ? why : deck + ': ' + why);
+
+/* Leave editing and keep what was moved: the moves are sent, once. `deck` is the one that was being
+   edited, which need not be the one open any more. */
+function finishEdit(deck) {
+  cancelDrag();
+  S.editing = false;
+  const draft = takeDraft(deck);
+  if (!draft) return;
+  if (draft.order.every((page, i) => page === i)) {
+    dropMoves(deck, draft);
+  } else if (hasOtherPages(draft)) {
+    dropMoves(deck, draft);
+    S.moveError = whyNotMoved(deck, deck === S.active, PAGES_CHANGED);
+  } else {
+    sendMoves(deck, draft);
+  }
+}
+
+function cancelEdit() {
+  cancelDrag();
+  S.editing = false;
+  S.moveError = '';
+  const draft = takeDraft(S.active);
+  if (draft) dropMoves(S.active, draft);
+  renderEditBar();
+}
+
+/* ---------- moves on their way ---------- */
+
+/* The detail to show for a deck just fetched: the moved list stays up while it is a draft, and then
+   until the server has drawn it. */
 function detailToShow(deck, fetched) {
-  const pending = S.pending.get(moveKey(deck));
+  const key = moveKey(deck);
+  const draft = S.drafts.get(key);
+  if (draft) return redrawnDraft(draft, fetched);
+  const pending = S.pending.get(key);
   if (!pending) return fetched;
   if (!pending.isWritten || (fetched && fetched.moving)) return pending.shown;
-  S.pending.delete(moveKey(deck));
+  S.pending.delete(key);
   return fetched;
 }
 
@@ -73,14 +169,14 @@ function isMoving() {
   return S.pending.has(moveKey(S.active)) || Boolean(detail && detail.moving);
 }
 
-/* Returns why the move failed, or an empty string once the deck has been written. */
-async function postMove(url, source, target) {
+/* Returns why the moves were not taken, or an empty string once the deck has been written. */
+async function postMoves(url, moves) {
   let answer;
   try {
     answer = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ source, target }),
+      body: JSON.stringify({ moves }),
     });
   } catch (e) {
     return 'The preview did not answer. Check that it is still running.';
@@ -99,24 +195,25 @@ function showMoved() {
   renderNotes();
 }
 
-async function sendMove(source, target) {
-  const deck = S.active;
+async function sendMoves(deck, draft) {
   const key = moveKey(deck);
-  const before = current();
-  const pending = { shown: withPageMoved(before, source, target), isWritten: false };
-  const url = at('api/decks/' + encodeURIComponent(deck) + '/move');
+  const pending = { shown: draft.shown, isWritten: false };
+  const url = at('api/decks/' + encodeURIComponent(deck) + '/moves');  // before the page can change projects
   S.pending.set(key, pending);
-  S.moveError = '';
   S.details[deck] = pending.shown;
-  showMoved();
-  revealPage(target + 1);  // a page dropped into a closed chapter stays in sight
+  renderEditBar();
 
-  const failure = await postMove(url, source, target);
+  const failure = await postMoves(url, draft.moves);
   if (failure) S.pending.delete(key); else pending.isWritten = true;
-  if (key !== moveKey(S.active)) return;  // another deck is open by now
+  const isOpen = key === moveKey(S.active);
+  if (failure) S.moveError = whyNotMoved(deck, isOpen, failure);
+  if (!isOpen) {
+    if (failure && deck !== S.active) delete S.details[deck];  // it holds the moves that were not taken
+    renderEditBar();
+    return;
+  }
   if (failure) {
-    S.moveError = failure;
-    S.details[deck] = before;
+    S.details[deck] = draft.real;
     showMoved();
   }
   await loadDetail({ keepPage: true });
@@ -125,22 +222,28 @@ async function sendMove(source, target) {
 /* ---------- the edit button and what stands beside it ---------- */
 
 function renderEditBar() {
-  if (!S.editable) S.editing = false;
+  // A deck that stops being editable ends the editing, but not while moves wait for `done`: leaving here
+  // would drop them, and the server says why if it cannot take them.
+  if (!S.editable && !S.drafts.has(moveKey(S.active))) S.editing = false;
   if (!S.editing) cancelDrag();
   const moving = isMoving();
-  $('editBtn').hidden = !S.editable;
-  $('editBtn').setAttribute('aria-pressed', String(S.editing));
+  const edit = $('editBtn');
+  edit.hidden = !S.editable && !S.editing;
+  edit.textContent = S.editing ? 'done' : 'edit';
+  edit.title = S.editing ? 'save the new order and rebuild the deck' : 'move pages by dragging them';
+  edit.setAttribute('aria-pressed', String(S.editing));
+  $('cancelEditBtn').hidden = !S.editing;
   $('moveBusy').hidden = !moving;
   $('moveError').hidden = !S.moveError;
   $('moveError').textContent = S.moveError;
-  $('stripBar').hidden = !S.editable && !moving && !S.moveError;
+  $('stripBar').hidden = !S.editable && !S.editing && !moving && !S.moveError;
   $('filmstrip').classList.toggle('editing', S.editing);
   $('filmstrip').classList.toggle('moving', moving);
 }
 
 function toggleEdit() {
-  S.editing = !S.editing;
   S.moveError = '';
+  if (S.editing) finishEdit(S.active); else S.editing = true;
   renderEditBar();
 }
 
@@ -263,7 +366,7 @@ function dropPage(e) {
   if (!drag || e.pointerId !== drag.pointerId) return;
   const { source, gap } = drag;
   cancelDrag();
-  if (!isSamePlace(gap, source)) sendMove(source, gap > source ? gap - 1 : gap);
+  if (!isSamePlace(gap, source)) draftMove(source, gap > source ? gap - 1 : gap);
 }
 
 /* Let go of the held page without moving it. */

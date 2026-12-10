@@ -171,7 +171,7 @@ body {
   padding: 8px;
 }
 
-/* The edit button and what a move has to say. It stays at the top while the list scrolls. */
+/* The edit and cancel buttons, and what a move has to say. It stays at the top while the list scrolls. */
 .stripBar {
   position: sticky;
   top: -8px;

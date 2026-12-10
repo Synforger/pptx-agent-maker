@@ -1,4 +1,4 @@
-"""Moving a page through the editor the preview was started with, asked of a real server over HTTP.
+"""Moving pages through the editor the preview was started with, asked of a real server over HTTP.
 
 pytest runs it. A fake deck is a line of page names, and the fake editor rewrites that line.
 """
@@ -9,7 +9,7 @@ import http.client
 import json
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 
 import pytest
@@ -23,7 +23,8 @@ WAIT_S = 5.0
 POLL_S = 0.01
 SERVER_POLL_S = 0.02
 PAGES = ["cover", "agenda", "result"]
-MOVE = "/api/decks/talk/move"
+MOVES = "/api/decks/talk/moves"
+LAST_FIRST = {"moves": [[2, 0]]}
 
 
 class FakeEditor:
@@ -33,7 +34,7 @@ class FakeEditor:
         self.can_edit = True
         self.reason: str | None = None
         self.fault: Exception | None = None
-        self.moves: list[tuple[str, int, int]] = []
+        self.moves: list[tuple[str, list[tuple[int, int]]]] = []
         self.begun = threading.Event()
         self.let_go = threading.Event()
         self.let_go.set()
@@ -41,8 +42,8 @@ class FakeEditor:
     def editable(self, pptx: Path) -> bool:
         return self.can_edit
 
-    def move(self, pptx: Path, source: int, target: int) -> None:
-        self.moves.append((pptx.name, source, target))
+    def move(self, pptx: Path, moves: Sequence[tuple[int, int]]) -> None:
+        self.moves.append((pptx.name, list(moves)))
         self.begun.set()
         assert self.let_go.wait(WAIT_S)
         if self.reason is not None:
@@ -50,7 +51,10 @@ class FakeEditor:
         if self.fault is not None:
             raise self.fault
         pages = pptx.read_text().split()
-        pages.insert(target, pages.pop(source))
+        for source, target in moves:
+            if max(source, target) >= len(pages):
+                raise ValueError("there is no such page")
+            pages.insert(target, pages.pop(source))
         pptx.write_text(" ".join(pages))
 
 
@@ -138,43 +142,55 @@ def settled(ask: Ask) -> dict:
 
 def test_a_move_is_written_and_then_drawn(ask: Ask, editor: FakeEditor, decks: st.DeckSet) -> None:
     before = decks.version
-    assert ask(MOVE, {"source": 2, "target": 0}) == (200, {"ok": True})
-    assert editor.moves == [("talk.pptx", 2, 0)]
+    assert ask(MOVES, LAST_FIRST) == (200, {"ok": True})
+    assert editor.moves == [("talk.pptx", [(2, 0)])]
     settled(ask)
     assert shown(ask) == ["result", "cover", "agenda"]
     assert decks.version > before  # open pages are woken
 
 
+def test_several_moves_reach_the_editor_together_and_in_turn(ask: Ask, editor: FakeEditor) -> None:
+    assert ask(MOVES, {"moves": [[2, 0], [2, 1]]})[0] == 200
+    assert editor.moves == [("talk.pptx", [(2, 0), (2, 1)])]
+    settled(ask)
+    assert shown(ask) == ["result", "agenda", "cover"]
+
+
+def test_hundreds_of_moves_are_read(ask: Ask, editor: FakeEditor) -> None:
+    assert ask(MOVES, {"moves": [[100, 101]] * 500 + [[2, 0]]})[0] == 422  # read, and refused by the editor
+    assert len(editor.moves[0][1]) == 501
+
+
 def test_a_move_the_editor_cannot_make_says_why_and_changes_nothing(ask: Ask, editor: FakeEditor) -> None:
     editor.reason = "page 1 is the cover and stays first"
-    assert ask(MOVE, {"source": 0, "target": 2}) == (422, {"error": "page 1 is the cover and stays first"})
+    assert ask(MOVES, LAST_FIRST) == (422, {"error": "page 1 is the cover and stays first"})
     assert settled(ask)["moving"] is False
     assert shown(ask) == PAGES
 
 
 def test_the_reason_shows_no_path(ask: Ask, editor: FakeEditor) -> None:
     editor.reason = "cannot read /home/someone/client/talk.toml"
-    assert "someone" not in ask(MOVE, {"source": 0, "target": 2})[1]["error"]
+    assert "someone" not in ask(MOVES, LAST_FIRST)[1]["error"]
 
 
 def test_a_fault_of_the_editor_is_answered_and_the_next_move_is_taken(ask: Ask, editor: FakeEditor) -> None:
     editor.fault = RuntimeError("broke")
-    status, body = ask(MOVE, {"source": 0, "target": 2})
+    status, body = ask(MOVES, LAST_FIRST)
     assert status == 500
     assert body["error"]
     editor.fault = None
-    assert ask(MOVE, {"source": 0, "target": 2})[0] == 200
+    assert ask(MOVES, LAST_FIRST)[0] == 200
     settled(ask)
 
 
-def test_a_second_move_waits_for_the_first(ask: Ask, editor: FakeEditor) -> None:
+def test_a_second_request_waits_for_the_first(ask: Ask, editor: FakeEditor) -> None:
     editor.let_go.clear()
     first: list[int] = []
-    running = threading.Thread(target=lambda: first.append(ask(MOVE, {"source": 2, "target": 0})[0]))
+    running = threading.Thread(target=lambda: first.append(ask(MOVES, LAST_FIRST)[0]))
     running.start()
     assert editor.begun.wait(WAIT_S)
     assert ask("/api/decks/talk")[1]["moving"] is True
-    assert ask(MOVE, {"source": 1, "target": 0})[0] == 409
+    assert ask(MOVES, {"moves": [[1, 0]]})[0] == 409
     editor.let_go.set()
     running.join(WAIT_S)
     assert first == [200]
@@ -183,12 +199,13 @@ def test_a_second_move_waits_for_the_first(ask: Ask, editor: FakeEditor) -> None
 
 
 @pytest.mark.parametrize("body", [
-    b"", b"not json", b"[0, 1]", b'{"source": 0}', b'{"source": -1, "target": 0}',
-    b'{"source": "0", "target": 1}', b'{"source": true, "target": 0}', b'{"source": 0.5, "target": 1}',
-    b'{"source": 0, "target": 1, "pad": "' + b"x" * 2000 + b'"}',
+    b"", b"not json", b"[[0, 1]]", b"{}", b'{"moves": []}', b'{"moves": 0}', b'{"moves": [0, 1]}',
+    b'{"moves": [[0]]}', b'{"moves": [[0, 1, 2]]}', b'{"moves": [[0, 1], [-1, 0]]}', b'{"moves": [["0", 1]]}',
+    b'{"moves": [[true, 0]]}', b'{"moves": [[0.5, 1]]}', b'{"source": 0, "target": 1}',
+    b'{"moves": [[0, 1]], "pad": "' + b"x" * 20000 + b'"}',
 ])
-def test_a_move_names_two_positions(ask: Ask, editor: FakeEditor, body: bytes) -> None:
-    assert ask(MOVE, body)[0] == 400
+def test_a_request_names_its_moves(ask: Ask, editor: FakeEditor, body: bytes) -> None:
+    assert ask(MOVES, body)[0] == 400
     assert editor.moves == []
 
 
@@ -202,21 +219,21 @@ def test_the_page_is_told_which_deck_can_be_edited(ask: Ask, editor: FakeEditor)
 
 def test_a_deck_the_editor_cannot_edit_is_not_moved(ask: Ask, editor: FakeEditor) -> None:
     editor.can_edit = False
-    assert ask(MOVE, {"source": 2, "target": 0})[0] == 404
-    assert ask("/api/decks/nope/move", {"source": 2, "target": 0})[0] == 404
+    assert ask(MOVES, LAST_FIRST)[0] == 404
+    assert ask("/api/decks/nope/moves", LAST_FIRST)[0] == 404
     assert editor.moves == []
 
 
 def test_without_an_editor_there_is_nothing_to_move_with(ask_without_editor: Ask) -> None:
     ask = ask_without_editor
     assert ask("/api/meta?deck=talk")[1]["editable"] is False
-    assert ask(MOVE, {"source": 2, "target": 0})[0] == 404
-    assert ask(MOVE)[0] == 404
+    assert ask(MOVES, LAST_FIRST)[0] == 404
+    assert ask(MOVES)[0] == 404
     assert shown(ask) == PAGES
 
 
 def test_a_read_moves_nothing(ask: Ask, editor: FakeEditor) -> None:
-    assert ask(MOVE)[0] == 405
+    assert ask(MOVES)[0] == 405
     assert editor.moves == []
 
 
@@ -227,7 +244,7 @@ def test_a_read_moves_nothing(ask: Ask, editor: FakeEditor) -> None:
     {"Host": "elsewhere.example"},
 ])
 def test_another_page_cannot_move(ask: Ask, editor: FakeEditor, headers: dict[str, str]) -> None:
-    assert ask(MOVE, {"source": 2, "target": 0}, headers=headers)[0] == 403
+    assert ask(MOVES, LAST_FIRST, headers=headers)[0] == 403
     assert editor.moves == []
 
 
@@ -242,6 +259,7 @@ def test_the_editor_given_to_start_reaches_the_server(
 def test_the_page_has_an_edit_button_and_no_grid(ask: Ask) -> None:
     page = ask("/")[1].decode()
     assert 'id="editBtn"' in page
+    assert 'id="cancelEditBtn"' in page
     assert "function grabPage" in page  # the script that drags is folded in
     for gone in ('id="grid"', 'id="gridBtn"', "gridCells", "grid overview", "expand all", "stripMode"):
         assert gone not in page

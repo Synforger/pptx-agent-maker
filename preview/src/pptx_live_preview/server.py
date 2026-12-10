@@ -36,12 +36,12 @@ SSE_PING_SECONDS = 20.0
 OPENED_PREFIX = "/api/opened/"
 SELECT_PREFIX = "/api/projects/select/"
 CHANGE_PREFIXES = (OPENED_PREFIX, SELECT_PREFIX)
-# The path that moves a page. It is there only when the preview was started with an editor.
-MOVE_PATH = re.compile(r"/api/decks/([^/]+)/move")
+# The path that moves a deck's pages. It is there only when the preview was started with an editor.
+MOVES_PATH = re.compile(r"/api/decks/([^/]+)/moves")
 # The path that opens a deck on the server's machine. It is there only where `opener.can_open()` is true.
 OPEN_PATH = re.compile(r"/api/decks/([^/]+)/open")
-# The only body the server reads is the two positions of a move.
-BODY_MAX_BYTES = 1024
+# The only body the server reads is the moves made while editing a deck: this holds well over a thousand of them.
+BODY_MAX_BYTES = 16 * 1024
 NOT_LISTED = ("the project this page names is not listed now — check the name in the address, "
               "or choose again on the preview's own page")
 
@@ -73,18 +73,21 @@ class QuietThreadingHTTPServer(ThreadingHTTPServer):
         super().handle_error(request, client_address)
 
 
-def _positions(body: bytes) -> tuple[int, int] | None:
-    """The source and target a move names, or None unless both are whole numbers from 0."""
+def _moves(body: bytes) -> list[tuple[int, int]] | None:
+    """The moves a request names, or None unless it is a list of [source, target], whole numbers from 0."""
     try:
         said = json.loads(body)
     except ValueError:
         return None
-    if not isinstance(said, dict):
+    moves = said.get("moves") if isinstance(said, dict) else None
+    if not isinstance(moves, list) or not moves:
         return None
-    source, target = said.get("source"), said.get("target")
-    if not all(type(number) is int and number >= 0 for number in (source, target)):
-        return None
-    return source, target
+    for move in moves:
+        if not isinstance(move, list) or len(move) != 2:
+            return None
+        if not all(type(number) is int and number >= 0 for number in move):
+            return None
+    return [(source, target) for source, target in moves]
 
 
 def make_handler(deckset: DeckSet, editor: Editor | None = None):
@@ -208,7 +211,7 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
             if path == "/api/refresh" or path.startswith(CHANGE_PREFIXES):
                 self._send(405, "text/plain", b"use POST", allow="POST")
                 return
-            if moves is not None and MOVE_PATH.fullmatch(path):
+            if moves is not None and MOVES_PATH.fullmatch(path):
                 self._send(405, "text/plain", b"use POST", allow="POST")
                 return
             if OPEN_PATH.fullmatch(path) and opener.can_open():
@@ -258,7 +261,7 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
                 self._remember(urllib.parse.unquote(path[len(OPENED_PREFIX):]))
             elif path.startswith(SELECT_PREFIX):
                 self._select(urllib.parse.unquote(path[len(SELECT_PREFIX):]))
-            elif moves is not None and (found := MOVE_PATH.fullmatch(path)):
+            elif moves is not None and (found := MOVES_PATH.fullmatch(path)):
                 self._move(urllib.parse.unquote(found[1]), body)
             elif (found := OPEN_PATH.fullmatch(path)) and opener.can_open():
                 self._open(urllib.parse.unquote(found[1]))
@@ -299,17 +302,17 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
             return self.rfile.read(int(length))
 
         def _move(self, deck_name: str, body: bytes):
-            """Move one page and answer once the deck has been written; the page hears of the drawing by itself."""
+            """Move pages and answer once the deck has been written; the page hears of the drawing by itself."""
             deck = self.ds.deck(deck_name)
             if deck is None or not moves.is_editable(deck):
                 self._json({"error": "the pages of this deck cannot be moved"}, code=404)
                 return
-            positions = _positions(body)
-            if positions is None:
-                self._json({"error": 'send {"source": N, "target": M}, positions counted from 0'}, code=400)
+            asked = _moves(body)
+            if asked is None:
+                self._json({"error": 'send {"moves": [[source, target], ...]}, positions counted from 0'}, code=400)
                 return
             try:
-                is_moved = moves.move(self.ds, deck, *positions)
+                is_moved = moves.move(self.ds, deck, asked)
             except ValueError as error:
                 self._json({"error": without_paths(str(error))}, code=422)
                 return
