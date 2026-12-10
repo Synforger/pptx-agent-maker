@@ -42,6 +42,10 @@ The page is built for reading a deck end to end, not just for watching it reload
   any part of its row, with a finger by the grip at its right end. A line shows where the page will go. The list
   changes at once and says `rebuilding…` until the deck has been built and drawn again; a move that cannot be made
   puts the page back and says why. Press `edit` again to leave. The preview itself never writes a `.pptx`
+- **Open in PowerPoint**: on a preview running on a Mac with PowerPoint, the `open` button at the top opens the deck
+  on screen there. Pressed from a phone or another computer, it still opens on the Mac the preview runs on. The first
+  press makes macOS ask, on that Mac, to let the preview control PowerPoint (System Settings > Privacy & Security >
+  Automation)
 - **Zoom** (`f`) fills the screen with one page, the way it will be presented
 - **Compare** (`c`) puts two decks side by side, each with its own page track underneath, so decks
   grown from one skeleton can be lined up against each other page by page

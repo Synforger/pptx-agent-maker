@@ -14,6 +14,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from . import opener
 from .allowed_hosts import load_allowed_hosts
 from .editor import Editor
 from .page_moves import PageMoves
@@ -37,6 +38,8 @@ SELECT_PREFIX = "/api/projects/select/"
 CHANGE_PREFIXES = (OPENED_PREFIX, SELECT_PREFIX)
 # The path that moves a page. It is there only when the preview was started with an editor.
 MOVE_PATH = re.compile(r"/api/decks/([^/]+)/move")
+# The path that opens a deck on the server's machine. It is there only where `opener.can_open()` is true.
+OPEN_PATH = re.compile(r"/api/decks/([^/]+)/open")
 # The only body the server reads is the two positions of a move.
 BODY_MAX_BYTES = 1024
 NOT_LISTED = ("the project this page names is not listed now — check the name in the address, "
@@ -50,6 +53,7 @@ _CONTENT_TYPES = {
 _PAGE_ASSETS = (
     ('<link rel="stylesheet" href="./app.css">', "app.css", "<style>\n%s\n</style>"),
     ('<script src="./page_move.js"></script>', "page_move.js", "<script>\n%s\n</script>"),
+    ('<script src="./open_deck.js"></script>', "open_deck.js", "<script>\n%s\n</script>"),
     ('<script src="./app.js"></script>', "app.js", "<script>\n%s\n</script>"),
 )
 
@@ -207,12 +211,15 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
             if moves is not None and MOVE_PATH.fullmatch(path):
                 self._send(405, "text/plain", b"use POST", allow="POST")
                 return
+            if OPEN_PATH.fullmatch(path) and opener.can_open():
+                self._send(405, "text/plain", b"use POST", allow="POST")
+                return
             asked = urllib.parse.parse_qs(query, keep_blank_values=True)
             self.ds, self.key, self.unlisted = resolve(asked)
 
             if path == "/":
                 self._index()
-            elif path in ("/app.css", "/app.js", "/page_move.js"):
+            elif path in ("/app.css", "/app.js", "/page_move.js", "/open_deck.js"):
                 self._asset(path.lstrip("/"))
             elif path == "/api/meta":
                 self._meta((asked.get("deck") or [""])[0])
@@ -253,6 +260,8 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
                 self._select(urllib.parse.unquote(path[len(SELECT_PREFIX):]))
             elif moves is not None and (found := MOVE_PATH.fullmatch(path)):
                 self._move(urllib.parse.unquote(found[1]), body)
+            elif (found := OPEN_PATH.fullmatch(path)) and opener.can_open():
+                self._open(urllib.parse.unquote(found[1]))
             else:
                 self._not_found()
 
@@ -279,7 +288,8 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
             self._json({"title": self.key if board else self.ds.title,
                         "folder": self.ds.is_folder,
                         "problem": without_paths(getattr(self.ds, "problem", None)),
-                        "editable": moves is not None and deck is not None and moves.is_editable(deck)})
+                        "editable": moves is not None and deck is not None and moves.is_editable(deck),
+                        "openable": opener.can_open()})
 
         def _body(self) -> bytes:
             """The request's body; nothing when it gives no length, or one too long to be for this server."""
@@ -311,6 +321,24 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
                 self._json({"error": "an earlier move of this deck is still being rebuilt"}, code=409)
                 return
             self._json({"ok": True})
+
+        def _open(self, deck_name: str) -> None:
+            """Open a deck in PowerPoint. The page gives a name only; the file is the listed deck's."""
+            deck = self.ds.deck(deck_name)
+            if deck is None:
+                self._json({"error": "this deck is not listed now"}, code=404)
+                return
+            if deck.is_album or not deck.pptx.is_file():
+                self._json({"error": "there is no .pptx of this deck to open"}, code=409)
+                return
+            try:
+                opener.open_deck(deck.pptx)
+            except OSError as error:
+                traceback.print_exc()
+                self._json({"error": without_paths(str(error))}, code=500)
+                return
+            self.send_response(204)
+            self.end_headers()
 
         def _projects(self):
             # 案件を束ねて見ている時だけ在る (= 1 案件の起動では 404、画面は選ぶ欄を出さない)
