@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import itertools
 import sys
 import tomllib
 import unittest
@@ -13,7 +14,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 
-from pptx_agent_maker.project.files.reorder import ReorderError, reordered  # noqa: E402
+from pptx_agent_maker.project.files.reorder import ReorderError, reordered, single_moves  # noqa: E402
 
 HEAD = '# The weekly deck.\nspecimen = "specimen.pptx"\nout = "deck.pptx"\n\n'
 A = '[[pages]]\nkind = "declare"\ntitle = "A"   # said on the cover\n'
@@ -80,6 +81,36 @@ class TheBlockMoves(unittest.TestCase):
         text = '[[pages]]\ntitle = "A"\n\n[other]\nx = 1\n\n[[pages]]\ntitle = "B"\n'
         with self.assertRaisesRegex(ReorderError, "stands between the pages"):
             reordered(text, 0, 1)
+
+
+def made(order: list[int], moves: list[tuple[int, int]]) -> list[int]:
+    pages = list(range(len(order)))
+    for source, target in moves:
+        pages.insert(target, pages.pop(source))
+    return pages
+
+
+class AWholeNewOrderAsSingleMoves(unittest.TestCase):
+
+    def test_the_moves_make_the_order_whatever_it_is(self) -> None:
+        for order in map(list, itertools.permutations(range(5))):
+            for anchors in (set(), {0}, {1, 3}):
+                self.assertEqual(order, made(order, single_moves(order, anchors)), (order, anchors))
+
+    def test_one_page_carried_a_way_is_one_move_of_that_page(self) -> None:
+        for source, target in itertools.permutations(range(6), 2):
+            if abs(source - target) < 2:
+                continue  # two neighbours changing places can be said of either one
+            order = list(range(6))
+            order.insert(target, order.pop(source))
+            self.assertEqual([(source, target)], single_moves(order))
+
+    def test_of_two_neighbours_changing_places_the_anchor_stays(self) -> None:
+        self.assertEqual([(2, 1)], single_moves([0, 2, 1], anchors={1}))
+        self.assertEqual([(1, 2)], single_moves([0, 2, 1], anchors={2}))
+
+    def test_the_order_as_it_is_takes_no_move(self) -> None:
+        self.assertEqual([], single_moves([0, 1, 2, 3]))
 
 
 if __name__ == "__main__":

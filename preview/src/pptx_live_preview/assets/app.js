@@ -21,7 +21,8 @@ const S = {
   scrolling: false, // 自前スクロール中は位置からの頁更新を止める
   editable: false,  // whether the open deck's pages can be moved (api/meta says)
   editing: false,   // the edit button is down: rows are dragged instead of pressed
-  pending: new Map(), // moves not yet drawn by the server, by project and deck (page_move.js)
+  drafts: new Map(),  // page orders made by hand and not sent yet, by project and deck (page_move.js)
+  pending: new Map(), // orders sent and not yet drawn by the server, by project and deck (page_move.js)
   moveError: '',    // why the last move failed
 };
 
@@ -741,9 +742,10 @@ function stepComparePage(which, delta) {
 /* ---------- loading ---------- */
 
 async function selectDeck(name) {
+  const left = S.active;
   S.active = name;
-  S.editing = false;
   S.moveError = '';
+  finishEdit(left);  // what was moved in the deck being left is sent, not dropped
   location.hash = encodeURIComponent(name);
   // 最後に開いた物を server に覚えさせる (= 開き直した時、どの端末からでもここに戻る)
   fetch(at('api/opened/' + encodeURIComponent(name)), CHANGE).catch(() => {});
@@ -820,7 +822,9 @@ async function loadDecks() {
 
   const names = S.decks.map((d) => d.name);
   if (S.active === null || !names.includes(S.active)) {
+    const left = S.active;
     S.active = await firstDeck(names);
+    if (left !== null) finishEdit(left);  // the deck being edited has gone from the list
     renderPicker();
     await loadDetail({ keepPage: false });
     return;
@@ -938,6 +942,9 @@ window.addEventListener('resize', () => {
 });
 
 $('editBtn').onclick = toggleEdit;
+$('cancelEditBtn').onclick = cancelEdit;
+// A reload or a closed tab would lose moves that are not sent yet, so the browser asks first.
+window.addEventListener('beforeunload', (e) => { if (S.drafts.size) e.preventDefault(); });
 $('moveError').onclick = () => { S.moveError = ''; renderEditBar(); };
 $('filmstrip').addEventListener('pointerdown', grabPage);
 renderStrip();
@@ -1023,13 +1030,16 @@ async function loadProjects() {
   }
   select.hidden = !listing.projects.length;  // 案件が 1 つも無い間は、空の欄を出さない (= 理由は上の帯)
   select.onchange = async () => {
+    const left = S.active;
+    S.active = null;
+    S.moveError = '';
+    finishEdit(left);  // before the project changes: the order is sent to the one the deck is in
     S.project = select.value;
     // 既定の案件として覚えさせる (= 名乗らずに開いた画面と、次の起動がここから始まる)
     await fetch(at('api/projects/select/' + encodeURIComponent(select.value)), CHANGE);
     S.active = null;
     S.details = {};
     S.editable = false;
-    S.moveError = '';
     history.replaceState(null, '', location.pathname + location.search);
     connectEvents();
     loadDecks();

@@ -25,7 +25,8 @@ sys.path.insert(0, str(REPO / "tests"))
 from pptx_agent_maker import __main__ as entry  # noqa: E402
 from pptx_agent_maker._common.slide import read  # noqa: E402
 from pptx_agent_maker.project import create  # noqa: E402
-from pptx_agent_maker.project.commands.move import LOCK, MoveError, move_page  # noqa: E402
+from pptx_agent_maker.project.commands import move as move_module  # noqa: E402
+from pptx_agent_maker.project.commands.move import LOCK, MoveError, move_page, reorder_pages  # noqa: E402
 from pptx_agent_maker.project.commands.preview_editor import PreviewEditor  # noqa: E402
 from pptx_agent_maker.project.files.workspace import Workspace  # noqa: E402
 from pptx_agent_maker.review.ledger import STATE, touched_by_hand  # noqa: E402
@@ -45,12 +46,16 @@ MANIFEST = 'specimen = "specimen.pptx"\nout = "deck.pptx"\n\n' + "\n".join(map(p
 class Project(unittest.TestCase):
 
     written = MANIFEST
+    #: what a project adds to the settings it was created with
+    settings = ""
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve() / "project"
         create(self.root)
+        with (self.root / "workspace.toml").open("a", encoding="utf-8") as settings:
+            settings.write(self.settings)
         make_dot()
         a_specimen(self.root / "specimen.pptx", ["first"])
         (self.root / "assets" / "deck").mkdir(parents=True, exist_ok=True)
@@ -72,6 +77,9 @@ class Project(unittest.TestCase):
 
     def move(self, source: int, target: int, check_config=entry._checks) -> Path:
         return move_page(Workspace.load(self.root), self.manifest, source, target, check_config)
+
+    def reorder(self, order: list[int], check_config=entry._checks) -> Path:
+        return reorder_pages(Workspace.load(self.root), self.manifest, order, check_config)
 
 
 class TheCommand(Project):
@@ -163,7 +171,7 @@ class ThePreviewsEditor(Project):
         self.assertTrue(self.editor.editable(self.deck))
 
     def test_it_counts_pages_from_zero_and_returns_with_the_deck_written(self) -> None:
-        self.editor.move(self.deck, 0, 2)
+        self.editor.reorder(self.deck, [1, 2, 0])
         self.assertEqual(["Two", "Three", "One"], self.titles())
 
     def test_a_deck_no_manifest_builds_cannot_be_edited(self) -> None:
@@ -171,7 +179,7 @@ class ThePreviewsEditor(Project):
         shutil.copy(self.deck, other)
         self.assertFalse(self.editor.editable(other))
         with self.assertRaisesRegex(ValueError, "no manifest of the project builds other.pptx"):
-            self.editor.move(other, 0, 1)
+            self.editor.reorder(other, [1, 0, 2])
 
     def test_a_deck_outside_any_project_cannot_be_edited(self) -> None:
         outside = Path(self.tmp.name) / "outside.pptx"
@@ -184,16 +192,49 @@ class ThePreviewsEditor(Project):
 
     def test_a_deck_that_cannot_be_read_is_refused_with_a_reason(self) -> None:
         self.deck.write_bytes(b"half written")
-        with self.assertRaisesRegex(ValueError, "the page was not moved"):
-            self.editor.move(self.deck, 0, 1)
+        with self.assertRaisesRegex(ValueError, "the pages were not moved"):
+            self.editor.reorder(self.deck, [1, 0, 2])
         self.assertEqual(MANIFEST.encode(), self.manifest.read_bytes())
 
     def test_a_manifest_with_a_page_the_built_deck_lacks_is_not_moved(self) -> None:
         longer = MANIFEST + "\n" + page("Four")
         self.manifest.write_text(longer, encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "has changed since deck.pptx was built"):
-            self.editor.move(self.deck, 0, 1)
+            self.editor.reorder(self.deck, [1, 0, 2])
         self.assertEqual(longer, self.manifest.read_text(encoding="utf-8"))
+
+
+class TheWholeOrderAtOnce(Project):
+
+    def test_it_builds_once_however_many_pages_move(self) -> None:
+        with mock.patch.object(move_module, "build", wraps=move_module.build) as build:
+            self.reorder([2, 1, 0])
+        self.assertEqual(1, build.call_count)
+        self.assertEqual(["Three", "Two", "One"], self.titles())
+        self.assertEqual([], list(self.root.glob(".*.tmp")))
+
+    def test_the_order_as_it_is_builds_nothing(self) -> None:
+        with mock.patch.object(move_module, "build", wraps=move_module.build) as build:
+            self.reorder([0, 1, 2])
+        self.assertEqual(0, build.call_count)
+        self.assertEqual(MANIFEST.encode(), self.manifest.read_bytes())
+
+    def test_an_order_that_does_not_name_each_page_once_is_refused(self) -> None:
+        before = self.deck.read_bytes()
+        for order in ([], [1, 0], [0, 0, 2], [0, 1, 3], [0, 1, 2, 3]):
+            with self.subTest(order=order), self.assertRaisesRegex(MoveError, "each of the 3 pages of deck.toml once"):
+                self.reorder(order)
+        self.assertEqual(MANIFEST.encode(), self.manifest.read_bytes())
+        self.assertEqual(before, self.deck.read_bytes())
+
+    def test_an_order_that_will_not_do_leaves_the_manifest_and_the_deck(self) -> None:
+        before = self.deck.read_bytes()
+        refusing = lambda *given: {**entry._checks(*given), "avoid": {"Three": "3"}}  # noqa: E731
+        with self.assertRaisesRegex(MoveError, "the deck fails 1 check"):
+            self.reorder([2, 1, 0], refusing)
+        self.assertEqual(MANIFEST.encode(), self.manifest.read_bytes())
+        self.assertEqual(before, self.deck.read_bytes())
+        self.assertEqual([], list(self.root.glob(".*.tmp")))
 
 
 def agenda(chapter: int, buckets: str) -> str:
@@ -216,6 +257,59 @@ class APageThatChangesChapter(Project):
         expected = [["Method", ["Three", "One"]], ["Results", ["Two"]]]
         self.assertEqual([expected, expected], [pages[0]["buckets"], pages[3]["buckets"]])
         self.assertEqual(["Agenda", "Three", "One", "Agenda", "Two"], self.titles())
+
+
+CHAPTERS = ('[["Method", ["One", "Two"]], ["Results", ["Three", "Four"]], '
+            '["Appendix", ["Five", "Six"]]]')
+
+
+def cards(chapter: int, more: str = "") -> str:
+    return (f'[[pages]]\nkind = "declare"\ntype = "agenda"\ntitle = "Agenda"\nhighlight = {chapter}\n'
+            f'look = "cards"\n{more}buckets = {CHAPTERS}\n')
+
+
+APPENDIX = '[[pages]]\nkind = "declare"\ntype = "agenda"\nappendix = true\n'
+
+
+class ManyMovesOfADeckWithAgendas(Project):
+    """Two chapters and an appendix: 0 agenda, One, Two, 3 agenda (marks Four), Three, Four, 6 appendix, Five, Six."""
+
+    written = ('specimen = "specimen.pptx"\nout = "deck.pptx"\n\n'
+               + "\n".join([cards(1), page("One"), page("Two"), cards(2, "highlight_item = 2\n"), page("Three"),
+                            page("Four"), APPENDIX, page("Five"), page("Six")]))
+    # the specimen's own accent is too pale on a card to pass the contrast check
+    settings = '\n[theme.palette]\naccent = "1F4E79"\n'
+
+    def test_the_whole_order_writes_what_the_moves_one_by_one_write(self) -> None:
+        moves = [(4, 1), (7, 5), (2, 8)]  # Three up into Method, Five up into Results, One down into the appendix
+        order = list(range(9))
+        for source, target in moves:
+            self.move(source, target)
+            order.insert(target, order.pop(source))
+        one_by_one, titles = self.manifest.read_text(encoding="utf-8"), self.titles()
+
+        self.manifest.write_text(self.written, encoding="utf-8")
+        code, said = self.run_command("build", str(self.root), "deck")
+        self.assertEqual(0, code, said)
+        with mock.patch.object(move_module, "build", wraps=move_module.build) as build:
+            self.reorder(order)
+        self.assertEqual(1, build.call_count)
+        self.assertEqual(one_by_one, self.manifest.read_text(encoding="utf-8"))
+        self.assertEqual(titles, self.titles())
+        # the items went with their pages, and the mark stayed on Four
+        marked = next(said for said in tomllib.loads(one_by_one)["pages"] if "highlight_item" in said)
+        self.assertEqual([["Three", "Two"], ["Four", "Five"], ["Six", "One"]], [items for _, items in marked["buckets"]])
+        self.assertEqual(1, marked["highlight_item"])
+
+    def test_a_page_dragged_over_the_agenda_beside_it_takes_its_item_along(self) -> None:
+        self.reorder([0, 1, 3, 2, 4, 5, 6, 7, 8])  # Two goes below the second agenda
+        chapters = tomllib.loads(self.manifest.read_text(encoding="utf-8"))["pages"][0]["buckets"]
+        self.assertEqual([["One"], ["Two", "Three", "Four"]], [chapters[0][1], chapters[1][1]])
+
+    def test_the_command_moving_that_agenda_up_instead_leaves_the_items(self) -> None:
+        self.move(3, 2)
+        chapters = tomllib.loads(self.manifest.read_text(encoding="utf-8"))["pages"][0]["buckets"]
+        self.assertEqual([["One", "Two"], ["Three", "Four"]], [chapters[0][1], chapters[1][1]])
 
 
 class HandingTheEditorToThePreview(unittest.TestCase):

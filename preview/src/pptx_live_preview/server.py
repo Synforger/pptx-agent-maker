@@ -36,12 +36,12 @@ SSE_PING_SECONDS = 20.0
 OPENED_PREFIX = "/api/opened/"
 SELECT_PREFIX = "/api/projects/select/"
 CHANGE_PREFIXES = (OPENED_PREFIX, SELECT_PREFIX)
-# The path that moves a page. It is there only when the preview was started with an editor.
-MOVE_PATH = re.compile(r"/api/decks/([^/]+)/move")
+# The path that puts a deck's pages in a new order. It is there only when the preview was started with an editor.
+ORDER_PATH = re.compile(r"/api/decks/([^/]+)/order")
 # The path that opens a deck on the server's machine. It is there only where `opener.can_open()` is true.
 OPEN_PATH = re.compile(r"/api/decks/([^/]+)/open")
-# The only body the server reads is the two positions of a move.
-BODY_MAX_BYTES = 1024
+# The only body the server reads is a deck's new order: one number a page, so this holds some thousands of pages.
+BODY_MAX_BYTES = 16 * 1024
 NOT_LISTED = ("the project this page names is not listed now — check the name in the address, "
               "or choose again on the preview's own page")
 
@@ -73,18 +73,18 @@ class QuietThreadingHTTPServer(ThreadingHTTPServer):
         super().handle_error(request, client_address)
 
 
-def _positions(body: bytes) -> tuple[int, int] | None:
-    """The source and target a move names, or None unless both are whole numbers from 0."""
+def _new_order(body: bytes) -> list[int] | None:
+    """The order a request names, or None unless it is a list of whole numbers from 0."""
     try:
         said = json.loads(body)
     except ValueError:
         return None
-    if not isinstance(said, dict):
+    order = said.get("order") if isinstance(said, dict) else None
+    if not isinstance(order, list) or not order:
         return None
-    source, target = said.get("source"), said.get("target")
-    if not all(type(number) is int and number >= 0 for number in (source, target)):
+    if not all(type(number) is int and number >= 0 for number in order):
         return None
-    return source, target
+    return order
 
 
 def make_handler(deckset: DeckSet, editor: Editor | None = None):
@@ -208,7 +208,7 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
             if path == "/api/refresh" or path.startswith(CHANGE_PREFIXES):
                 self._send(405, "text/plain", b"use POST", allow="POST")
                 return
-            if moves is not None and MOVE_PATH.fullmatch(path):
+            if moves is not None and ORDER_PATH.fullmatch(path):
                 self._send(405, "text/plain", b"use POST", allow="POST")
                 return
             if OPEN_PATH.fullmatch(path) and opener.can_open():
@@ -258,8 +258,8 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
                 self._remember(urllib.parse.unquote(path[len(OPENED_PREFIX):]))
             elif path.startswith(SELECT_PREFIX):
                 self._select(urllib.parse.unquote(path[len(SELECT_PREFIX):]))
-            elif moves is not None and (found := MOVE_PATH.fullmatch(path)):
-                self._move(urllib.parse.unquote(found[1]), body)
+            elif moves is not None and (found := ORDER_PATH.fullmatch(path)):
+                self._reorder(urllib.parse.unquote(found[1]), body)
             elif (found := OPEN_PATH.fullmatch(path)) and opener.can_open():
                 self._open(urllib.parse.unquote(found[1]))
             else:
@@ -298,18 +298,19 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
                 return b""
             return self.rfile.read(int(length))
 
-        def _move(self, deck_name: str, body: bytes):
-            """Move one page and answer once the deck has been written; the page hears of the drawing by itself."""
+        def _reorder(self, deck_name: str, body: bytes):
+            """Reorder the pages and answer once the deck has been written; the page hears of the drawing by itself."""
             deck = self.ds.deck(deck_name)
             if deck is None or not moves.is_editable(deck):
                 self._json({"error": "the pages of this deck cannot be moved"}, code=404)
                 return
-            positions = _positions(body)
-            if positions is None:
-                self._json({"error": 'send {"source": N, "target": M}, positions counted from 0'}, code=400)
+            order = _new_order(body)
+            if order is None:
+                self._json({"error": 'send {"order": [...]}, the pages\' present positions from 0 in their new order'},
+                           code=400)
                 return
             try:
-                is_moved = moves.move(self.ds, deck, *positions)
+                is_moved = moves.reorder(self.ds, deck, order)
             except ValueError as error:
                 self._json({"error": without_paths(str(error))}, code=422)
                 return

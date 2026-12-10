@@ -1,4 +1,4 @@
-"""Move a page of a deck through the editor and draw the deck again, one move of a deck at a time.
+"""Reorder the pages of a deck through the editor and draw the deck again, one new order of a deck at a time.
 
 `server` holds one when the preview was started with an editor.
 """
@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Sequence
 from pathlib import Path
 
 from .editor import Editor
@@ -15,8 +16,8 @@ from .state import DeckSet, DeckState
 class PageMoves:
     """The page moves of the decks behind one preview.
 
-    A move is running from the request until the deck it rewrote has been drawn. The positions of a move
-    are read off the drawn list, so a second move of the same deck is not taken before that.
+    A move is running from the request until the deck it rewrote has been drawn. The positions of a new order
+    are read off the drawn list, so a second one of the same deck is not taken before that.
     """
 
     def __init__(self, editor: Editor) -> None:
@@ -32,8 +33,8 @@ class PageMoves:
         with self._lock:
             return deck.pptx in self._running
 
-    def move(self, decks: DeckSet, deck: DeckState, source: int, target: int) -> bool:
-        """Move a page, then draw the deck again behind the answer.
+    def reorder(self, decks: DeckSet, deck: DeckState, order: Sequence[int]) -> bool:
+        """Put the pages in a new order, then draw the deck again behind the answer.
 
         Returns True once the editor has written the deck, and False, having moved nothing, while an earlier
         move of the deck is running. Raises what the editor raises.
@@ -44,7 +45,7 @@ class PageMoves:
             self._running.add(deck.pptx)
         decks.announce()
         try:
-            self.editor.move(deck.pptx, source, target)
+            self.editor.reorder(deck.pptx, order)
         except BaseException:
             self._end(decks, deck)
             raise

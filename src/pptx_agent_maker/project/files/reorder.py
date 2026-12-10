@@ -1,4 +1,5 @@
 """Rewriting a manifest's text when a page moves: the page's block changes place, and agenda items with it.
+Also what a whole new order comes to in single moves.
 
 `project/commands/move.py` writes what these return; nothing here touches a file.
 
@@ -13,7 +14,7 @@ from __future__ import annotations
 
 import re
 import tomllib
-from collections.abc import Mapping, Sequence
+from collections.abc import Container, Mapping, Sequence
 
 #: An agenda page's items after a move: per chapter, where each item stood as (chapter, index), and the
 #: `highlight_item` that still marks the same one (= `deck/sections.py` works these out)
@@ -52,6 +53,37 @@ def reordered(text: str, source: int, target: int) -> str:
     if tomllib.loads(moved) != {**before, "pages": expected}:
         raise ReorderError("moving this page would change what the manifest says, not only the order of its pages")
     return moved
+
+
+def single_moves(order: Sequence[int], anchors: Container[int] = ()) -> list[tuple[int, int]]:
+    """The fewest one-page moves, as (source, target) made one after another, that put the pages in `order`.
+
+    `order[i]` is where the page that ends up at `i` stands now. The pages that already stand in the right order
+    among themselves stay; where two such sets are of one size, the one with more of `anchors` in it stays.
+    """
+    staying = _pages_that_stay(order, anchors)
+    standing = list(range(len(order)))
+    moves = []
+    for place, page in enumerate(order):
+        if page in staying:
+            continue
+        source = standing.index(page)
+        del standing[source]
+        target = standing.index(order[place - 1]) + 1 if place else 0
+        standing.insert(target, page)
+        if source != target:
+            moves.append((source, target))
+    return moves
+
+
+def _pages_that_stay(order: Sequence[int], anchors: Container[int]) -> set[int]:
+    """The largest set of pages that rise through `order`, taking the one with the most anchors among the largest."""
+    one_page = len(order) + 1  # 1 頁の重み。anchor の分 (+1) を全部足しても 1 頁に届かない
+    runs: list[tuple[int, tuple[int, ...]]] = []  # 各位置で終わる一番重い昇順の並び (重み, 頁)
+    for page in order:
+        weight, pages = max((run for run in runs if run[1][-1] < page), key=lambda run: run[0], default=(0, ()))
+        runs.append((weight + one_page + (page in anchors), (*pages, page)))
+    return set(max(runs, key=lambda run: run[0], default=(0, ()))[1])
 
 
 def with_items(text: str, orders: Mapping[int, ItemOrder]) -> str:
