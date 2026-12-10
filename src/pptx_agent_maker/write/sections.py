@@ -39,7 +39,7 @@ SECTION_EXT_URI = "{521415D9-36F7-43E2-AB2F-B90AF26B5E84}"
 #: the section ids are made from this, a name and a position, so a rebuilt deck gets the same ids
 SECTION_NAMESPACE = uuid.UUID("0b6e1a52-3f0c-5d2e-9a47-6f1c2b8d4e90")
 
-OUTLINE_NS = "urn:synforger:pptx-agent-maker:outline:1"
+OUTLINE_NS = "urn:deck-outline:1"
 PRESENTATION_RELS = "ppt/_rels/presentation.xml.rels"
 CONTENT_TYPES = "[Content_Types].xml"
 RELS_NS = "http://schemas.openxmlformats.org/package/2006/relationships"

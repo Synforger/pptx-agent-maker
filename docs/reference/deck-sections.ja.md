@@ -18,7 +18,7 @@ PowerPoint の節は 1 段しか持てない。目次が持つ親子 (= 章 → 
 サイドバーは、この木を段ごとに開け閉めする。読む側と書く側の約束は、この XML だけ。
 
 ```xml
-<pam:outline xmlns:pam="urn:synforger:pptx-agent-maker:outline:1">
+<pam:outline xmlns:pam="urn:deck-outline:1">
   <pam:node name="表紙の題" kind="group"><pam:slide id="256"/></pam:node>
   <pam:node name="速度と内訳" kind="chapter">
     <pam:slide id="257"/>
@@ -30,7 +30,7 @@ PowerPoint の節は 1 段しか持てない。目次が持つ親子 (= 章 → 
 
 - 部品は `customXml/item{N}.xml` (N は空いている番号)。OPC の決まりどおり `customXml/itemProps{N}.xml` (`ds:itemID` は資料と
   位置から決まる GUID)、`customXml/_rels/item{N}.xml.rels`、`presentation.xml` の rels の customXml の rel、
-  `[Content_Types].xml` の itemProps の Override が付く。読む側は、根の名前空間 (`urn:synforger:pptx-agent-maker:outline:1`) で
+  `[Content_Types].xml` の itemProps の Override が付く。読む側は、根の名前空間 (`urn:deck-outline:1`) で
   この部品を見つける
 - `pam:node` は `name` と `kind` を持つ。`pam:slide` の `id` は `presentation.xml` の `p:sldId` の `id`。資料の全部の頁が、
   ちょうど 1 回ずつ、頁の順で出る

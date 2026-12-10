@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='yes'?>
-<pam:outline xmlns:pam="urn:synforger:pptx-agent-maker:outline:1">
+<pam:outline xmlns:pam="urn:deck-outline:1">
 <pam:node name="The corpus" kind="group">
 <pam:slide id="256"/>
 </pam:node>
