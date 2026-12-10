@@ -53,9 +53,10 @@ class TheAppendixAgenda(unittest.TestCase):
     def test_it_opens_the_section_of_the_appendix(self) -> None:
         self.assertEqual(["Method", "Appendix"], [section.name for section in sections(loaded(FIRST, APPENDIX))])
 
-    def test_every_agenda_keeps_the_appendix_to_its_list(self) -> None:
+    def test_every_other_agenda_keeps_the_appendix_to_its_list(self) -> None:
+        # 付録の目次は付録のカードを光らせるので、付録を一覧にだけ出すのはほかの目次だけ
         manifest = loaded(OVERVIEW, FIRST, APPENDIX)
-        self.assertEqual([[3], [3], [3]], [entry.data.get("list_only") for entry in manifest.entries])
+        self.assertEqual([[3], [3], None], [entry.data.get("list_only") for entry in manifest.entries])
 
     def test_an_agenda_that_writes_its_own_list_only_keeps_it(self) -> None:
         manifest = loaded(FIRST + "list_only = [2]\n", APPENDIX)

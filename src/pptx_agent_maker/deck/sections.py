@@ -168,7 +168,9 @@ def with_appendix(entries: Sequence[Entry]) -> tuple[Entry, ...]:
                 data = {**{key: model[key] for key in _TAKEN_AFTER if key in model}, **data}
                 data["highlight"] = len(data["buckets"])
             buckets = data.get("buckets") or []
-            if data.get("look") == "cards" and len(buckets) > 1 and _short(str(buckets[-1][0])) == appendix:
+            # 付録の目次は付録のカードを光らせるので、付録を左の一覧にだけ出すのは、ほかの目次だけ
+            if (not _is_appendix(entry) and data.get("look") == "cards" and len(buckets) > 1
+                    and _short(str(buckets[-1][0])) == appendix):
                 data.setdefault("list_only", [len(buckets)])
             entry = replace(entry, data=data)
         found.append(entry)
