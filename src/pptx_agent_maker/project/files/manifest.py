@@ -108,10 +108,15 @@ class Manifest:
             raise ManifestError(str(error)) from error
         entries = tuple(cls._entry(path, index, page, recipes, parts)
                         for index, page in enumerate(pages, start=1))
-        if kicker == "auto":
-            # 目次を読むのは `deck/sections.py` だけ。そちらがこの file を読むので、ここでだけ引く
-            from ...deck.sections import numbered
+        # 目次を読むのは `deck/sections.py` だけ。そちらがこの file を読むので、ここでだけ引く
+        from ...deck.sections import numbered, with_appendix
 
+        # 組む側も検査も、埋めた後の宣言を読む (= 頁の数と位置は書いたまま)
+        try:
+            entries = with_appendix(entries)
+        except ValueError as reason:
+            raise ManifestError(f"{path.name}: {reason}") from reason
+        if kicker == "auto":
             entries = numbered(entries)
         return cls(specimen=str(data["specimen"]), out=str(data["out"]),
                    entries=entries, source=path,

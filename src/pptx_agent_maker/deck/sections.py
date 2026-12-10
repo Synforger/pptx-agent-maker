@@ -31,6 +31,10 @@
 * 次の物は動かさない: 頁に当たらない小項目、`highlight_item` の目次が指す小項目 (= 段の名前で、1 枚の頁の名前ではない)、
   元の章に同じ名前の頁がまだ残る小項目、先の章に同じ名前が既に在る小項目
 
+付録の目次を埋める所もここ (`with_appendix`)。`appendix = true` の目次の頁は、章を 1 つ光らせた最初の目次と同じ
+中身と見た目で、最後の章 (= 付録) を光らせる。付録の目次を持つ資料では、カードで描く目次の全部が付録の章を一覧にだけ出す
+(= `list_only`。目次が自分で書いていれば、そちらのまま)。
+
 札を並びから振る所もここ (`numbered`。manifest の `kicker = "auto"`)。章の中の目次でない頁に
 「章の番号-章の中で目次を除いて何枚目 | 章の名前」を振る。自分で `kicker` を書いた頁はそのまま (= 番号は数える)。
 章の外の頁 (= 表紙など) と目次の頁には振らない。
@@ -52,6 +56,9 @@ from ..project.files.manifest import Entry, Manifest
 #: 題が読めない頁 (= 複製と輸入の頁の題を、焼いた資料からも読めなかった時) の節の名前
 UNNAMED = "Untitled"
 
+
+#: 付録の目次が手本の目次から受け取る鍵 (= 題と中身と見た目。光らせる章は受け取らない)
+_TAKEN_AFTER = ("title", "buckets", "look", "list_marks", "numbers")
 
 #: 木の節の種類: 章を 1 つ光らせた目次で始まる節、章の中の小項目、それ以外の節 (= 光らせない目次・最初の目次より前)
 CHAPTER = "chapter"
@@ -137,6 +144,35 @@ def outline(manifest: Manifest, built_title: Callable[[int], str] | None = None)
         opened[-1].members.append(position)
         part = None
     return [_freeze(node) for node in opened]
+
+
+def with_appendix(entries: Sequence[Entry]) -> tuple[Entry, ...]:
+    """The pages, with each appendix agenda filled in and the appendix kept off the cards of every agenda."""
+    if not any(_is_appendix(entry) for entry in entries):
+        return tuple(entries)
+    model = next((entry.data for entry in entries if _is_agenda(entry) and not _is_appendix(entry)
+                  and _chapter_of(entry.data) is not None and entry.data.get("buckets")), None)
+    if model is None:
+        raise ValueError("an agenda with appendix = true takes after the first agenda that highlights one chapter, "
+                         "and the deck has none")
+    appendix = _short(str(model["buckets"][-1][0]))
+    found = []
+    for position, entry in enumerate(entries, start=1):
+        if _is_agenda(entry):
+            data = dict(entry.data)
+            if _is_appendix(entry):
+                own = sorted(data.keys() & {"highlight", "highlight_item"})
+                if own:
+                    raise ValueError(f"page {position}: an agenda with appendix = true marks the last chapter "
+                                     f"by itself — take out {' and '.join(own)}")
+                data = {**{key: model[key] for key in _TAKEN_AFTER if key in model}, **data}
+                data["highlight"] = len(data["buckets"])
+            buckets = data.get("buckets") or []
+            if data.get("look") == "cards" and len(buckets) > 1 and _short(str(buckets[-1][0])) == appendix:
+                data.setdefault("list_only", [len(buckets)])
+            entry = replace(entry, data=data)
+        found.append(entry)
+    return tuple(found)
 
 
 def numbered(entries: Sequence[Entry]) -> tuple[Entry, ...]:
@@ -287,6 +323,11 @@ def _swapped(entry: Entry, key: str) -> str:
 def _is_agenda(entry: Entry) -> bool:
     """Whether the page is an agenda page the manifest declares (= a copied or imported page is never read)."""
     return entry.kind == "declare" and entry.data.get("type") == "agenda"
+
+
+def _is_appendix(entry: Entry) -> bool:
+    """Whether the page is the agenda that opens the appendix."""
+    return _is_agenda(entry) and entry.data.get("appendix") is True
 
 
 def _chapter_of(data: dict) -> int | None:

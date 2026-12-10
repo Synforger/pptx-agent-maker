@@ -43,6 +43,23 @@ PowerPoint の節は 1 段しか持てない。目次が持つ親子 (= 章 → 
 - 目次が 1 枚も無い資料は木も節も書かない。型の pptx や前の build が持っていた木の部品は、頁を組み直すと指す頁が変わるので、いつも
   置き換える (目次が無ければ外す)。ほかの customXml の部品は残す
 
+## 付録の目次
+
+付録の章は目次の `buckets` の最後に書き、付録の頭に次の頁を置く。
+
+```toml
+[[pages]]
+kind = "declare"
+type = "agenda"
+appendix = true
+```
+
+- この頁は、章を 1 つ光らせた最初の目次の `title`・`buckets`・`look`・`list_marks`・`numbers` を受け取り (= 自分で書いた物はそのまま)、
+  最後の章を光らせる。`highlight` と `highlight_item` は書けない。手本になる目次が無ければ、manifest を読めないと言う
+- この頁がある資料では、`look = "cards"` の目次の全部が付録の章を `list_only` にする (= 一覧にだけ出て、カードに出ない)。
+  自分で `list_only` を書いた目次はそのまま
+- 埋めるのは manifest を読む時で、`build`・`titles`・検査は同じ埋めた後の宣言を読む。頁の数と位置は書いたまま
+
 ## 札を並びから振る
 
 manifest の一番上に `kicker = "auto"` と書くと、章の中の目次でない頁の札 (`kicker`) が「章の番号-章の中で目次を除いて何枚目 | 章の名前」
