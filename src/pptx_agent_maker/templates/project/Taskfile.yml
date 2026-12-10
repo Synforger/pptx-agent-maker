@@ -23,6 +23,12 @@ tasks:
     cmds:
       - '{{.MAKER}} build . {{.CLI_ARGS}}'
 
+  move:
+    desc: Move a page of a manifest to another place and build the deck (= task move -- w1 7 3)
+    deps: [_tool]
+    cmds:
+      - '{{.MAKER}} move {{.CLI_ARGS}}'
+
   titles:
     desc: Print every page's title in order, to read the story the deck tells (= task titles -- w1)
     deps: [_tool]

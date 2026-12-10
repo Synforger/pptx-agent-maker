@@ -1,0 +1,35 @@
+# The appendix as the toolkit lays it out: an agenda page of only `type = "agenda"` and `appendix = true` is filled
+# from the first agenda that marks one chapter, marks the last chapter (= the appendix), and every other agenda
+# lists the appendix on its left only.
+
+specimen = "specimen.pptx"
+out = "appendix.pptx"
+
+[[pages]]
+kind = "declare"
+type = "agenda"
+title = "What this deck covers, the appendix on the left only"
+look = "cards"
+buckets = [
+  ["Pictures", ["one", "side by side"]],
+  ["Diagrams", ["flow", "timeline"]],
+  ["Appendix", ["the numbers"]],
+]
+highlight = 1
+
+[[pages]]
+kind = "declare"
+type = "figure"
+title = "One picture holds the body"
+figure = "wide.png"
+
+[[pages]]
+kind = "declare"
+type = "agenda"
+appendix = true
+
+[[pages]]
+kind = "declare"
+type = "figure"
+title = "The numbers behind the pictures"
+figure = "wide.png"

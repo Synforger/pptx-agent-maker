@@ -16,6 +16,7 @@ pptx-agent-maker init <案件のフォルダ> --specimen <テンプレート.ppt
 specimen = "specimen.pptx"     # 予約名。案件の見た目
 out = "w1.pptx"                # マニフェストの隣に焼かれる
 assets = "w1"                  # 省略すると、この file の名前が素材の folder 名
+kicker = "auto"                # 任意。章の中の頁の札を並びから振る (= "3-2 | 章の名前")。頁に書いた `kicker` が勝ち、表紙と目次には振らない
 
 [[pages]]
 kind = "copy"                  # テンプレートの N 頁目を複製して文言を差し替える
@@ -81,7 +82,7 @@ pptx-agent-maker lift <案件> <テンプレートの folder> \
 | `chart` | `chart` | ― | 数字から描くグラフを 1 つ (= 棒・縦棒・折れ線・面・積み上げ・滝グラフ・円・ドーナツ・棒と折れ線。PowerPoint で数字を直せる) |
 | `cards` | ― | `figure` | 札が本体の頁。`figure` に絵を 1 枚書けば札の下の残りに置く (= 書かない頁は図の規則が拒む) |
 | `board` | `table` | ― | 表が主役の部品。図解に数えない (= 同上) |
-| `agenda` | `buckets` | `highlight` `highlight_tone` `numbers` `look` `highlight_item` `list_marks` `list_only` | 章立て (= 図解なしで通るのはこの型だけ。`highlight` = 強調する章の番号 (= `[1, 2]` と並べると、次の目次までに話す章を全部同じに強調する。`highlight_item` は章を 1 つ名指した時だけ書け、`highlight_tone` は名指した章のうちカードのある章に付く)。`highlight_tone = "accent"` でその章の箱を地の色で強調し (= 書かなければ `◀ この章` の言葉)、`numbers = "circled"` で番号を丸の数字にする。`look = "cards"` は、右に「アジェンダ」 の見出しと、列の高さを章の数で等分した角丸のカードを置き、番号を塗りの丸にする (= 章の名前を `名前 ― 要旨` と書くと、要旨がカードの 2 行目に入る。`highlight_tone` は今の章のカードの地と丸と題をその色の役にする ― 書かなければ差し色。ほかの章の灰は変わらない。`numbers` は書けない)。`highlight_item` は `cards` の時だけ、今の章の小項目を 1 つ差し色の太字にする (= 章の途中から入り直す頁)。`list_marks = "numbers"` は `cards` の時だけ、左の一覧の印を番号にする (= 章は右の丸と同じ「1」、小項目は章ごとに「(1)」から、下の段は印なし。書かなければ `•` と `–`)。`list_only = [4]` は `cards` の時だけ、その章 (= 付録) を左の一覧にだけ出して右のカードに出さない (= カードは残りの章で等分し、丸の数は章の番号のまま。その章を `highlight` すると左の一覧だけが差し色になり、カードはどれも強調しない。`highlight_tone` は書けない)。小項目は `["名前", ["下の段", …]]` と書くと、その下にもう 1 段並ぶ (= 章 → 中の段 → 頁の名前。下の段が出るのは `highlight` の章だけで、章を名指さなければ全部の章。`highlight_item` は小項目の番号で数える)) |
+| `agenda` | `buckets` | `highlight` `highlight_tone` `numbers` `look` `highlight_item` `list_marks` `list_only` `appendix` | 章立て (= 図解なしで通るのはこの型だけ。`highlight` = 強調する章の番号 (= `[1, 2]` と並べると、次の目次までに話す章を全部同じに強調する。`highlight_item` は章を 1 つ名指した時だけ書け、`highlight_tone` は名指した章のうちカードのある章に付く)。`highlight_tone = "accent"` でその章の箱を地の色で強調し (= 書かなければ `◀ この章` の言葉)、`numbers = "circled"` で番号を丸の数字にする。`look = "cards"` は、右に「アジェンダ」 の見出しと、列の高さを章の数で等分した角丸のカードを置き、番号を塗りの丸にする (= 章の名前を `名前 ― 要旨` と書くと、要旨がカードの 2 行目に入る。`highlight_tone` は今の章のカードの地と丸と題をその色の役にする ― 書かなければ差し色。ほかの章の灰は変わらない。`numbers` は書けない)。`highlight_item` は `cards` の時だけ、今の章の小項目を 1 つ差し色の太字にする (= 章の途中から入り直す頁)。`list_marks = "numbers"` は `cards` の時だけ、左の一覧の印を番号にする (= 章は右の丸と同じ「1」、小項目は章ごとに「(1)」から、下の段は印なし。書かなければ `•` と `–`)。`list_only = [4]` は `cards` の時だけ、その章 (= 付録) を左の一覧にだけ出して右のカードに出さない (= カードは残りの章で等分し、丸の数は章の番号のまま。その章を `highlight` すると左の一覧だけが差し色になり、カードはどれも強調しない。`highlight_tone` は書けない)。小項目は `["名前", ["下の段", …]]` と書くと、その下にもう 1 段並ぶ (= 章 → 中の段 → 頁の名前。下の段が出るのは `highlight` の章だけで、章を名指さなければ全部の章。`highlight_item` は小項目の番号で数える)。**付録の頭の目次は `type = "agenda"` と `appendix = true` だけを書く** (= 章を 1 つ光らせた最初の目次の `title`・`buckets`・`look`・`list_marks`・`numbers` を受け取り、最後の章を光らせる。`highlight` と `highlight_item` は書けない。付録の章は `buckets` の最後に書く。この頁がある資料では、`look = "cards"` の目次の全部が付録の章を `list_only` にする ― 自分で `list_only` を書いた目次はそのまま)) |
 
 ### 箱・棒・矢羽根の見た目 (= どれも同じ 4 つのキー)
 

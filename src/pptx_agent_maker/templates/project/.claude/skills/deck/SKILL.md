@@ -52,6 +52,7 @@ description: Build or change a slide deck with pptx-agent-maker. Use when asked 
      置き場を新しい回へ。素材は写らないので、この回の絵を `assets/<回の名前>/` に置く)
    - `task build -- w1` が組んで検査まで行う。組めたら `task titles -- w1` で題だけを順に読み、話が通るかを見る
    - 試しに組む時は、manifest を写さずに `task build -- w1 --out /tmp/try.pptx` で別の file に書き出す (= 写した manifest の `out` は本番の file を指したままで、組むと上書きする)
+   - 頁の順を替えるのは `task move -- w1 7 3` (= 7 枚目を 3 枚目へ)。manifest の頁の塊を注釈ごと動かして組み直し、組めなければ manifest も資料も元のまま。常駐のプレビューの並べ替えも同じ道を通る
 8. **焼いて、全頁を 1 枚ずつ目で見て採点する** ― ⚠ **検査が通っても、読みやすさは座標に出ない。**
    `craft.md` の「良い資料の定義」の 8 項で頁ごとに ○・△・× を付け、× の頁は作り直してから見せる (= 道具の不具合で
    崩れた頁も、直るのを待たずに崩れない組み方へ替える)

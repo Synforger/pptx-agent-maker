@@ -23,9 +23,13 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .recipes import RecipeError, expand, expand_parts, load_parts
 from .recipes import load as load_recipes
+
+if TYPE_CHECKING:
+    from .workspace import Workspace
 
 KINDS = ("copy", "import", "declare", "recipe")
 
@@ -93,12 +97,27 @@ class Manifest:
         if not isinstance(use, str):
             raise ManifestError(f'{path.name}: `use` is {use!r} — a deck names its use in words, as in use = "read"')
 
+        kicker = data.get("kicker", "")
+        if kicker not in ("", "auto"):
+            raise ManifestError(f'{path.name}: `kicker` is {kicker!r} — the one thing a manifest says about its '
+                                'kickers is kicker = "auto", which numbers them from where the pages stand')
+
         try:
             recipes, parts = load_recipes(path.parent), load_parts(path.parent)
         except RecipeError as error:
             raise ManifestError(str(error)) from error
         entries = tuple(cls._entry(path, index, page, recipes, parts)
                         for index, page in enumerate(pages, start=1))
+        # 目次を読むのは `deck/sections.py` だけ。そちらがこの file を読むので、ここでだけ引く
+        from ...deck.sections import numbered, with_appendix
+
+        # 組む側も検査も、埋めた後の宣言を読む (= 頁の数と位置は書いたまま)
+        try:
+            entries = with_appendix(entries)
+        except ValueError as reason:
+            raise ManifestError(f"{path.name}: {reason}") from reason
+        if kicker == "auto":
+            entries = numbered(entries)
         return cls(specimen=str(data["specimen"]), out=str(data["out"]),
                    entries=entries, source=path,
                    assets=str(data.get("assets", path.stem)), use=use.strip())
@@ -159,6 +178,19 @@ class Manifest:
         return Entry(kind=kind, page=page.get("page"), deck=page.get("deck"),
                      type=page.get("type"), data=data,
                      replace=replace, why=why, recipe=recipe)
+
+
+def manifests_building(workspace: "Workspace", deck: Path) -> list[Manifest]:
+    """The manifests of the project whose `out` is this file (= a manifest that cannot be read is left out)."""
+    found = []
+    for path in workspace.manifests():
+        try:
+            manifest = Manifest.load(path)
+        except (ManifestError, OSError, tomllib.TOMLDecodeError):
+            continue  # 読めないマニフェストは build が言う
+        if workspace.out(manifest.out).resolve() == deck.resolve():
+            found.append(manifest)
+    return found
 
 
 def _check_why(where: str, why: str) -> None:
