@@ -14,10 +14,11 @@ from pathlib import Path
 from ..._common.slide import first_slide_number
 from ...checks import run_built, stopping
 from ...deck.build import build, theme_of
+from ...deck.sections import followed
 from ...layout.tokens import Theme
 from ...review.ledger import STATE, held, remember
 from ..files.manifest import Manifest
-from ..files.reorder import reordered
+from ..files.reorder import reordered, with_items
 from ..files.workspace import Workspace
 
 #: The file in the project's state folder that moves take in turn, from reading the manifest to the end of the build
@@ -38,15 +39,17 @@ def move_page(workspace: Workspace, manifest_path: Path, source: int, target: in
               check_config: CheckConfig) -> Path:
     """Move the page at `source` so that it ends up at `target` (both count from 0), build, and return the deck.
 
-    The manifest and the deck are left as they were when the new order cannot be built or fails a check that
+    The items the agendas list for the page go with it (= `deck/sections.py`, `followed`). The manifest and the deck are left as they were when the new order cannot be built or fails a check that
     stops a build; a deck edited by hand or open in PowerPoint is not written over.
     """
     path = Path(manifest_path).resolve()
     with held(workspace.root / STATE / LOCK):
         written = path.read_bytes()
         try:
-            deck = workspace.out(Manifest.load(path).out)
-            moved = reordered(written.decode("utf-8"), source, target).encode("utf-8")
+            manifest = Manifest.load(path)
+            deck = workspace.out(manifest.out)
+            text = with_items(written.decode("utf-8"), followed(manifest, source, target))
+            moved = reordered(text, source, target).encode("utf-8")
         except ValueError as reason:
             raise MoveError(_short(reason)) from reason
         if moved == written:

@@ -1,6 +1,6 @@
-"""Moving one page of a manifest's text to another place, leaving every other character as it was.
+"""Rewriting a manifest's text when a page moves: the page's block changes place, and agenda items with it.
 
-`project/commands/move.py` writes what this returns; nothing here touches a file.
+`project/commands/move.py` writes what these return; nothing here touches a file.
 
 A page's block is the comments right above its `[[pages]]` line and everything the page says, the tables
 under it (`[pages.…]`, `[[pages.…]]`) and the comments right below it included. What stands between two blocks
@@ -13,6 +13,11 @@ from __future__ import annotations
 
 import re
 import tomllib
+from collections.abc import Mapping, Sequence
+
+#: An agenda page's items after a move: per chapter, where each item stood as (chapter, index), and the
+#: `highlight_item` that still marks the same one (= `deck/sections.py` works these out)
+ItemOrder = tuple[Sequence[Sequence[tuple[int, int]]], "int | None"]
 
 _PAGE, _UNDER, _OTHER = "page", "under", "other"
 
@@ -47,6 +52,52 @@ def reordered(text: str, source: int, target: int) -> str:
     if tomllib.loads(moved) != {**before, "pages": expected}:
         raise ReorderError("moving this page would change what the manifest says, not only the order of its pages")
     return moved
+
+
+def with_items(text: str, orders: Mapping[int, ItemOrder]) -> str:
+    """`text` with the `buckets` of the agenda pages rearranged (= keyed by the page's position, from 0).
+
+    A page that does not write its own `buckets` (= a recipe's) is left alone.
+    """
+    if not orders:
+        return text
+    import tomlkit  # only a move that changes an agenda needs it
+
+    document = tomlkit.parse(text)
+    expected = tomllib.loads(text)
+    for position, (chapters, highlight_item) in orders.items():
+        said = expected["pages"][position]
+        if "buckets" not in said:
+            continue
+        page = document["pages"][position]
+        _rearrange([chapter[1] for chapter in page["buckets"]], chapters)
+        before = [list(chapter[1]) for chapter in said["buckets"]]
+        for chapter, refs in zip(said["buckets"], chapters):
+            chapter[1] = [before[number][index] for number, index in refs]
+        if highlight_item is not None and "highlight_item" in said:
+            page["highlight_item"] = said["highlight_item"] = highlight_item
+    rewritten = tomlkit.dumps(document)
+    if tomllib.loads(rewritten) != expected:
+        raise ReorderError("the agenda's items could not be moved without changing something else")
+    return rewritten
+
+
+def _rearrange(arrays: list, chapters: Sequence[Sequence[tuple[int, int]]]) -> None:
+    """Give each chapter's array its new items, moving what was written so each keeps the way it was written."""
+    written = {(number, index): item for number, array in enumerate(arrays) for index, item in enumerate(array)}
+    for number, (array, refs) in enumerate(zip(arrays, chapters)):
+        standing = [(number, index) for index in range(len(array))]
+        for index in reversed(range(len(standing))):
+            if standing[index] not in refs:
+                del array[index]
+                del standing[index]
+        staying = [ref for ref in refs if ref in standing]
+        for index, ref in enumerate(staying):
+            if standing[index] != ref:
+                array[index] = written[ref]
+        for index, ref in enumerate(refs):
+            if ref not in staying:
+                array.insert(index, written[ref])
 
 
 def _split(text: str) -> tuple[str, list[str], list[str], str]:

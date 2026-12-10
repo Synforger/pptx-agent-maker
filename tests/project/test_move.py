@@ -13,6 +13,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -43,6 +44,8 @@ MANIFEST = 'specimen = "specimen.pptx"\nout = "deck.pptx"\n\n' + "\n".join(map(p
 
 class Project(unittest.TestCase):
 
+    written = MANIFEST
+
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -53,7 +56,7 @@ class Project(unittest.TestCase):
         (self.root / "assets" / "deck").mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / "tests" / "data" / "dot.png", self.root / "assets" / "deck" / "dot.png")
         self.manifest = self.root / "deck.toml"
-        self.manifest.write_text(MANIFEST, encoding="utf-8")
+        self.manifest.write_text(self.written, encoding="utf-8")
         self.deck = self.root / "deck.pptx"
         code, said = self.run_command("build", str(self.root), "deck")
         self.assertEqual(0, code, said)
@@ -185,6 +188,28 @@ class ThePreviewsEditor(Project):
         with self.assertRaisesRegex(ValueError, "has changed since deck.pptx was built"):
             self.editor.move(self.deck, 0, 1)
         self.assertEqual(longer, self.manifest.read_text(encoding="utf-8"))
+
+
+def agenda(chapter: int, buckets: str) -> str:
+    return (f'[[pages]]\nkind = "declare"\ntype = "agenda"\ntitle = "Agenda"\nhighlight = {chapter}\n'
+            f'buckets = {buckets}\n')
+
+
+BUCKETS = '[["Method", ["One"]], ["Results", ["Two", "Three"]]]'
+
+
+class APageThatChangesChapter(Project):
+
+    written = ('specimen = "specimen.pptx"\nout = "deck.pptx"\n\n'
+               + "\n".join([agenda(1, BUCKETS), page("One"), agenda(2, BUCKETS), page("Two"), page("Three")]))
+
+    def test_the_deck_is_built_with_the_item_under_its_new_chapter(self) -> None:
+        code, said = self.run_command("move", str(self.manifest), "5", "2")
+        self.assertEqual(0, code, said)
+        pages = tomllib.loads(self.manifest.read_text(encoding="utf-8"))["pages"]
+        expected = [["Method", ["Three", "One"]], ["Results", ["Two"]]]
+        self.assertEqual([expected, expected], [pages[0]["buckets"], pages[3]["buckets"]])
+        self.assertEqual(["Agenda", "Three", "One", "Agenda", "Two"], self.titles())
 
 
 class HandingTheEditorToThePreview(unittest.TestCase):

@@ -33,6 +33,7 @@ src/pptx_agent_maker/compare  | tests/compare/test_pictures.py                 |
 src/pptx_agent_maker/compare  | tests/compare/test_report.py                   | The report `compare` prints: a line a page, then how many pages changed.
 
 # --- deck ---
+src/pptx_agent_maker/deck     | tests/deck/test_agenda_follows.py              | When a page moves, the item every agenda lists for it moves to the page's new chapter and place.
 src/pptx_agent_maker/deck     | tests/deck/test_build.py                       | One manifest, three ways to make a page, one deck.
 src/pptx_agent_maker/deck     | tests/deck/test_build_out.py                   | `build --out <file>`: a trial build that writes beside nothing the manifest names.
 src/pptx_agent_maker/deck     | tests/deck/test_deck.py                        | Copying a specimen page and importing one from an earlier deck.
