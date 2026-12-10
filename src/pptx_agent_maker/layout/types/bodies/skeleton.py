@@ -252,7 +252,8 @@ def _list_only(spec: Spec, look: str, count: int) -> frozenset[int]:
 
 
 @register("agenda", needs=["buckets"],
-          takes=["highlight", "highlight_tone", "numbers", "look", "highlight_item", "list_marks", "list_only"],
+          takes=["highlight", "highlight_tone", "numbers", "look", "highlight_item", "list_marks", "list_only",
+                 "appendix"],
           figure=False)  # 図解なしで通るのは目次だけ
 def _agenda(page: Page, spec: Spec, area: Rect) -> None:
     """Every item on the left, the buckets on the right, this chapter marked.
@@ -268,12 +269,15 @@ def _agenda(page: Page, spec: Spec, area: Rect) -> None:
     今の章のカードの地と丸と題がその色の役になる (= 書かなければ差し色)。`numbers = "circled"`
     は章の番号を丸の数字で書く。`look = "cards"` の `list_marks = "numbers"` は、左の一覧の印を番号にする。
     `look = "cards"` の `list_only = [4]` は、その章を左の一覧にだけ出し、右のカードに出さない (= 付録)。
+    `appendix = true` は付録の頭の目次で、中身は manifest を読む所が埋める (= `deck/sections.py`、`with_appendix`)。
     `highlight = [1, 2]` は並べた章を全部今の章と同じに強調する (= 次の目次までに話す章を全部光らせる)。
     `highlight_item` は章を 1 つ名指した時だけ書け、`highlight_tone` は名指した章のうちカードのある章に付く。
 
     ⚠ **一覧も章の箱も、自分の言葉ぶんの高さが取れなければ止まる。**取れる高さに切り詰めて置いて
     いた間は、箱の中の字が箱の下の線に乗った (= 狭いマスに入れた目次で、焼いて出た)。
     """
+    if not isinstance(spec.get("appendix", False), bool):
+        raise PageTypeError(f"agenda: `appendix` is {spec.get('appendix')!r} — true, on the agenda that opens the appendix")
     raw = spec.get("buckets")
     if not raw:
         raise PageTypeError("agenda: `buckets` is empty — an agenda with no chapters")

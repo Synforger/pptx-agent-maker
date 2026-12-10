@@ -33,11 +33,14 @@ src/pptx_agent_maker/compare  | tests/compare/test_pictures.py                 |
 src/pptx_agent_maker/compare  | tests/compare/test_report.py                   | The report `compare` prints: a line a page, then how many pages changed.
 
 # --- deck ---
+src/pptx_agent_maker/deck     | tests/deck/test_agenda_follows.py              | When a page moves, the item every agenda lists for it moves to the page's new chapter and place.
+src/pptx_agent_maker/deck     | tests/deck/test_appendix_agenda.py             | An agenda that says only `appendix = true` is the deck's agenda with its last chapter marked, and the other agendas keep that chapter off their cards.
 src/pptx_agent_maker/deck     | tests/deck/test_build.py                       | One manifest, three ways to make a page, one deck.
 src/pptx_agent_maker/deck     | tests/deck/test_build_out.py                   | `build --out <file>`: a trial build that writes beside nothing the manifest names.
 src/pptx_agent_maker/deck     | tests/deck/test_deck.py                        | Copying a specimen page and importing one from an earlier deck.
 src/pptx_agent_maker/deck     | tests/deck/test_frames.py                      | The frame each declared picture is given, read without building (= `frames`).
 src/pptx_agent_maker/deck     | tests/deck/test_no_figure.py                   | A page whose requester said no figure is wanted passes the figure rule, and the build report says so.
+src/pptx_agent_maker/deck     | tests/deck/test_numbered_kickers.py            | `kicker = "auto"` numbers each page of a chapter from where it stands; a kicker a page writes wins.
 src/pptx_agent_maker/deck     | tests/deck/test_sections.py                    | A deck with agenda pages carries PowerPoint's sections, one for each chapter an agenda opens, and an outline of chapters, parts and pages in a customXml part; a deck with no agenda is not changed by them.
 src/pptx_agent_maker/deck     | tests/deck/test_built_names.py                 | No part of a built deck (docProps, shape names, customXml and every other part) holds the toolkit's name or its owner's.
 src/pptx_agent_maker/deck     | tests/deck/test_swap.py                        | New pictures and table cells on a page someone arranged by hand.
@@ -113,6 +116,8 @@ src/pptx_agent_maker/layout   | tests/layout/test_uses.py                      |
 
 # --- project ---
 src/pptx_agent_maker/project  | tests/project/test_lift.py                     | Lifting into the template every later project starts from.
+src/pptx_agent_maker/project  | tests/project/test_move.py                     | A page moved by `move` or the preview's editor builds the deck in the new order; when it cannot, the manifest and the deck are left as they were.
+src/pptx_agent_maker/project  | tests/project/test_reorder.py                  | Moving a page of a manifest moves its own block of text and changes no other character.
 src/pptx_agent_maker/project  | tests/project/test_platform_root.py            | Where the tool keeps its files: under `AGENT_PLATFORM_ROOT` when one is given, as before when not.
 src/pptx_agent_maker/project  | tests/project/test_preview_projects.py         | `preview <folder of projects>` finds the projects under it.
 src/pptx_agent_maker/project  | tests/project/test_project.py                  | A deck project lives outside the toolkit, and the toolkit will not pretend otherwise.

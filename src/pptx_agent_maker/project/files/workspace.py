@@ -121,6 +121,15 @@ class Workspace:
             **{name: root / str(folders.get(name, name)) for name in FOLDERS},
         )
 
+    @classmethod
+    def holding(cls, path: Path | str) -> "Workspace":
+        """The project a file stands in: the one of the nearest folder above it that holds a workspace.toml."""
+        path = Path(path).expanduser().resolve()
+        for folder in path.parents:
+            if (folder / FILENAME).is_file():
+                return cls.load(folder)
+        raise WorkspaceError(f"no {FILENAME} in a folder above {path}")
+
     def specimen(self, name: str) -> Path:
         """The specimen a manifest names: the project's own, or else the template's it points at."""
         own = self.root / name

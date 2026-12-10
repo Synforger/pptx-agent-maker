@@ -62,8 +62,10 @@ def remember(deck: Path) -> None:
     """
     deck = Path(deck)
     ledger = _path(deck)
-    ledger.parent.mkdir(parents=True, exist_ok=True)
-    with _held(ledger):
+    with held(ledger.with_name(LEDGER_LOCK)):
+        # ⚠ **2 本の build が同時に記録を読んで書き戻すと、後の方が先の方の指紋を古い値で上書きする。**
+        # 同じ workspace で本番と試しの build を同時に流した時、次の build が自分の資料を「手で直された」と
+        # 読んで止まり、同じ中身の退避が十数本溜まった。読む → 足す → 書くを、隣の lock file の排他の中で行う。
         known = _read(ledger) if ledger.is_file() else {}
         known[_key(deck.name)] = _digest(deck)
         _write(ledger, json.dumps(known, indent=2, sort_keys=True))
@@ -74,14 +76,10 @@ def remember(deck: Path) -> None:
 
 
 @contextmanager
-def _held(ledger: Path) -> Iterator[None]:
-    """Hold the ledger for one build at a time, across processes, while it is read and written back.
-
-    ⚠ **2 本の build が同時に記録を読んで書き戻すと、後の方が先の方の指紋を古い値で上書きする。**
-    同じ workspace で本番と試しの build を同時に流した時、次の build が自分の資料を「手で直された」と
-    読んで止まり、同じ中身の退避が十数本溜まった。読む → 足す → 書くを、隣の lock file の排他の中で行う。
-    """
-    with open(ledger.with_name(LEDGER_LOCK), "a") as lock:
+def held(lock_file: Path) -> Iterator[None]:
+    """Let one holder at a time, across threads and processes, past `lock_file` (= made if it is not there)."""
+    lock_file.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_file, "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)  # the lock goes when the file is closed, however the block ends
         yield
 
