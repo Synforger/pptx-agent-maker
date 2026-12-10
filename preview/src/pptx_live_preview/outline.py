@@ -24,7 +24,7 @@ from xml.etree import ElementTree as ET
 from .notes import A, P, R, SLIDE_TYPE, rels
 
 _P14 = "{http://schemas.microsoft.com/office/powerpoint/2010/main}"
-_PAM = "{urn:synforger:pptx-agent-maker:outline:1}"
+_PAM = "{urn:deck-outline:1}"
 _CUSTOM_XML_ITEM = re.compile(r"customXml/item\d+\.xml")
 
 #: what a node of the tree can be; a kind the file names otherwise is read as the neutral one

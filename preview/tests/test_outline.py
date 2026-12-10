@@ -22,7 +22,7 @@ _NS = ('xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
        'xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main"')
 _SLIDE_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide"
 _SECTION_URI = "{521415D9-36F7-43E2-AB2F-B90AF26B5E84}"
-_OUTLINE_NS = "urn:synforger:pptx-agent-maker:outline:1"
+_OUTLINE_NS = "urn:deck-outline:1"
 
 
 def _shape(name: str, words: str, *, ph: str | None = None, size: int | None = None) -> str:

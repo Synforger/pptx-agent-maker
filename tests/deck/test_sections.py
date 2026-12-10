@@ -34,7 +34,7 @@ from deck.test_deck import a_specimen, make_dot  # noqa: E402
 P = "http://schemas.openxmlformats.org/presentationml/2006/main"
 P14 = "http://schemas.microsoft.com/office/powerpoint/2010/main"
 SECTION_URI = "{521415D9-36F7-43E2-AB2F-B90AF26B5E84}"
-PAM = "urn:synforger:pptx-agent-maker:outline:1"
+PAM = "urn:deck-outline:1"
 RELS = "http://schemas.openxmlformats.org/package/2006/relationships"
 TYPES = "http://schemas.openxmlformats.org/package/2006/content-types"
 CUSTOM_XML_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml"
