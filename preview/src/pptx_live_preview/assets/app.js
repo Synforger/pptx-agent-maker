@@ -104,12 +104,14 @@ function visiblePages() {
   const d = current();
   return d ? d.pages.map((_, i) => i) : [];
 }
-function toast(message) {
+const TOAST_MS = 1600;
+
+function toast(message, shownMs = TOAST_MS) {
   const el = $('toast');
   el.textContent = message;
   el.hidden = false;
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => { el.hidden = true; }, 1600);
+  toast._t = setTimeout(() => { el.hidden = true; }, shownMs);
 }
 
 /* ---------- deck picker ---------- */
@@ -902,6 +904,7 @@ $('stripBtn').onclick = () => toggleStrip();
 for (const btn of document.querySelectorAll('.overlayClose')) {
   btn.onclick = (e) => { e.stopPropagation(); closeOverlay(); };
 }
+$('openBtn').onclick = openDeck;
 $('notesBtn').onclick = () => toggleNotes();
 $('compareBtn').onclick = () => openOverlay('compare');
 $('cmpLeftPick').onchange = (e) => { S.cmpLeft = e.target.value; renderCompare(); };
@@ -982,6 +985,7 @@ function loadMeta() {
       const note = $('projectNote');
       note.hidden = !m.problem;
       note.textContent = m.problem || '';
+      $('openBtn').hidden = !m.openable;
       if (deck !== S.active) return;  // an answer about a deck that is no longer open
       S.editable = Boolean(m.editable);
       renderEditBar();
