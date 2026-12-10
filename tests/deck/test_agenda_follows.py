@@ -10,6 +10,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
@@ -169,6 +170,11 @@ class WrittenBackIntoTheManifest(unittest.TestCase):
             rewritten = with_items(WRITTEN, followed(Manifest.load(path), 5, 1))
         self.assertIn('["Results ― what we saw", ["Latency", "Quality", "Cost"]], ["Next", ["Plan"]]]', rewritten)
         self.assertIn('  ["Results ― what we saw", ["Latency", "Quality", "Cost"]],   # measured\n', rewritten)
+
+    def test_an_install_without_tomlkit_says_so(self) -> None:
+        with mock.patch.dict(sys.modules, {"tomlkit": None}), \
+                self.assertRaisesRegex(ValueError, "this install has no tomlkit"):
+            with_items(WRITTEN, {0: (((0, 0),), None)})
 
     def test_a_page_that_writes_no_buckets_of_its_own_is_left_alone(self) -> None:
         text = '[[pages]]\nkind = "recipe"\nrecipe = "agenda"\n'

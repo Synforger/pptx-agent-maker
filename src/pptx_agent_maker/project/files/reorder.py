@@ -61,7 +61,11 @@ def with_items(text: str, orders: Mapping[int, ItemOrder]) -> str:
     """
     if not orders:
         return text
-    import tomlkit  # only a move that changes an agenda needs it
+    try:
+        import tomlkit  # only a move that changes an agenda needs it
+    except ImportError as error:  # an environment made before the toolkit asked for it
+        raise ReorderError("moving this page changes an agenda, and this install has no tomlkit — "
+                           "install the toolkit again, then move the page") from error
 
     document = tomlkit.parse(text)
     expected = tomllib.loads(text)
