@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import importlib.util
+import inspect
 import os
 import sys
 import threading
@@ -156,7 +157,16 @@ def _preview_places(read, port: int, no_open: bool) -> int:
         first[name].set_problem(offer.problem, offer.skip)
     board = state.Switchboard(first, discover=offers, waiting=lambda: unread[0] or NOTHING_YET)
     _watch_the_toolkit(started)
-    return entry.serve(board, port, no_open)
+    return entry.serve(board, port, no_open, **_editor_for(entry.serve))
+
+
+def _editor_for(serve) -> dict:
+    """The `editor=` to hand `serve`, or nothing when the preview that is installed does not take one."""
+    if "editor" not in inspect.signature(serve).parameters:
+        return {}
+    from .project.commands.preview_editor import PreviewEditor
+
+    return {"editor": PreviewEditor(_checks)}
 
 
 def _preview(workspace, port: int, no_open: bool) -> int:
@@ -169,7 +179,7 @@ def _preview(workspace, port: int, no_open: bool) -> int:
     # ⚠ repo から動かしたときだけ在る path。入れたツールでは、プレビューはツールと一緒に入っている。
     _use_checkout_preview()
     try:
-        from pptx_live_preview.__main__ import main as preview_main
+        entry, state = _preview_package()
     except ImportError as error:  # pragma: no cover - depends on the environment
         hint = (f"       run: pip install -e {PREVIEW.parent}" if PREVIEW.is_dir()
                 else "       the live preview is installed with the toolkit; install the toolkit "
@@ -177,14 +187,10 @@ def _preview(workspace, port: int, no_open: bool) -> int:
         print(f"error: the live preview is not available ({error}).\n{hint}", file=sys.stderr)
         return 1
 
-    argv = [str(workspace.root), "--port", str(port)]
-    if no_open:
-        argv.append("--no-open")
     # ⚠ **テンプレートは焼いた成果ではない。**マニフェストが指している pptx を一覧から外す。
-    for name in _specimens(workspace):
-        argv += ["--skip", name]
+    deckset = state.DeckSet(workspace.root, skip=sorted(_specimens(workspace)))
     _watch_the_toolkit(_fingerprint())
-    return preview_main(argv)
+    return entry.serve(deckset, port, no_open, **_editor_for(entry.serve))
 
 
 def _specimens(workspace) -> set[str]:
@@ -259,16 +265,9 @@ def _template_media(workspace, manifest=None) -> set[str]:
 
 def _manifest_of(workspace, deck: Path):
     """The manifest a built deck came from (= the one whose `out` is this file), or None."""
-    from .project.files.manifest import Manifest, ManifestError
+    from .project.files.manifest import manifests_building
 
-    for path in workspace.manifests():
-        try:
-            manifest = Manifest.load(path)
-        except (ManifestError, OSError):
-            continue  # 読めないマニフェストは build が言う
-        if workspace.out(manifest.out).resolve() == deck.resolve():
-            return manifest
-    return None
+    return next(iter(manifests_building(workspace, deck)), None)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -324,6 +323,11 @@ def main(argv: list[str] | None = None) -> int:
     built.add_argument("--out", metavar="FILE",
                        help="write the deck to this .pptx file instead of the manifest's `out` "
                             "(a trial build: the real deck is left alone; a relative path is read from the current folder)")
+
+    moved = sub.add_parser("move", help="move a page of a manifest to another place, and build the deck")
+    moved.add_argument("manifest", help="the manifest file, with or without .toml")
+    moved.add_argument("source", type=int, metavar="FROM", help="the page to move, counting from 1")
+    moved.add_argument("target", type=int, metavar="TO", help="the place it ends up at, counting from 1")
 
     titled = sub.add_parser("titles", help="print every page's title in order, to read the story the deck tells")
     titled.add_argument("path", help="the project folder")
@@ -413,6 +417,19 @@ def main(argv: list[str] | None = None) -> int:
                 print(note, file=sys.stderr)
             print(render_report(differences, first_slide_number(after)))
             return 1 if changed_count(differences) else 0
+
+        if args.command == "move":
+            from .project.commands.move import move_page
+
+            manifest_path = Path(args.manifest).expanduser()
+            if not manifest_path.suffix:
+                manifest_path = manifest_path.with_suffix(".toml")
+            if not manifest_path.is_file():
+                raise ManifestError(f"no manifest at {manifest_path}")
+            deck = move_page(Workspace.holding(manifest_path), manifest_path,
+                             args.source - 1, args.target - 1, _checks)
+            print(f"moved page {args.source} to {args.target}; built {deck}")
+            return 0
 
         workspace = Workspace.load(args.path)
         if args.command == "show" and args.page:

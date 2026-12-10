@@ -23,9 +23,13 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .recipes import RecipeError, expand, expand_parts, load_parts
 from .recipes import load as load_recipes
+
+if TYPE_CHECKING:
+    from .workspace import Workspace
 
 KINDS = ("copy", "import", "declare", "recipe")
 
@@ -159,6 +163,19 @@ class Manifest:
         return Entry(kind=kind, page=page.get("page"), deck=page.get("deck"),
                      type=page.get("type"), data=data,
                      replace=replace, why=why, recipe=recipe)
+
+
+def manifests_building(workspace: "Workspace", deck: Path) -> list[Manifest]:
+    """The manifests of the project whose `out` is this file (= a manifest that cannot be read is left out)."""
+    found = []
+    for path in workspace.manifests():
+        try:
+            manifest = Manifest.load(path)
+        except (ManifestError, OSError, tomllib.TOMLDecodeError):
+            continue  # 読めないマニフェストは build が言う
+        if workspace.out(manifest.out).resolve() == deck.resolve():
+            found.append(manifest)
+    return found
 
 
 def _check_why(where: str, why: str) -> None:

@@ -113,6 +113,8 @@ src/pptx_agent_maker/layout   | tests/layout/test_uses.py                      |
 
 # --- project ---
 src/pptx_agent_maker/project  | tests/project/test_lift.py                     | Lifting into the template every later project starts from.
+src/pptx_agent_maker/project  | tests/project/test_move.py                     | A page moved by `move` or the preview's editor builds the deck in the new order; when it cannot, the manifest and the deck are left as they were.
+src/pptx_agent_maker/project  | tests/project/test_reorder.py                  | Moving a page of a manifest moves its own block of text and changes no other character.
 src/pptx_agent_maker/project  | tests/project/test_platform_root.py            | Where the tool keeps its files: under `AGENT_PLATFORM_ROOT` when one is given, as before when not.
 src/pptx_agent_maker/project  | tests/project/test_preview_projects.py         | `preview <folder of projects>` finds the projects under it.
 src/pptx_agent_maker/project  | tests/project/test_project.py                  | A deck project lives outside the toolkit, and the toolkit will not pretend otherwise.
