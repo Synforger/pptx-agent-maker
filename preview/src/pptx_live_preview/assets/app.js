@@ -11,15 +11,18 @@ const S = {
   details: {},      // デッキ名 -> 全情報 (= 開いている 1 本と、並べ比較の相手)
   page: 1,          // 1 始まりの現在頁 (= 位置。刷られた番号は printedNumber で引く)
   notesOpen: false,
-  overlay: null,    // 'grid' | 'viewer' | 'compare' | 'help' | null
+  overlay: null,    // 'viewer' | 'compare' | 'help' | null
   cmpLeft: null,    // 並べ比較の左のデッキ
   cmpRight: null,   // 並べ比較の右のデッキ
   cmpLeftPage: 1,   // 並べ比較の左で見ている頁 (= 本体の現在頁とは独立)
   cmpRightPage: 1,  // 並べ比較の右で見ている頁
   numBuf: '',       // 数字キーで組み立て中の頁番号
-  stripMode: 'thumbs', // 頁一覧の出し方: 'thumbs' (= 縮図つき) | 'names' (= 名前だけ 1 頁 1 行)。localStorage に覚える
   opened: {},       // 資料ごとに開いている目次の node の key の集合 (= localStorage にも覚える)
   scrolling: false, // 自前スクロール中は位置からの頁更新を止める
+  editable: false,  // whether the open deck's pages can be moved (api/meta says)
+  editing: false,   // the edit button is down: rows are dragged instead of pressed
+  pending: new Map(), // moves not yet drawn by the server, by project and deck (page_move.js)
+  moveError: '',    // why the last move failed
 };
 
 const $ = (id) => document.getElementById(id);
@@ -168,31 +171,9 @@ function stepDeck(delta) {
 
 /* ---------- filmstrip + stage ---------- */
 
-/* 頁一覧の出し方は画面をまたいで覚える。localStorage が使えない画面 (= 閉じた設定) でも動かす。 */
-const STRIP_MODE_KEY = 'pptx-live-preview.strip-mode';
-const STRIP_MODES = ['thumbs', 'names'];
 /* 目次の木の開け閉めは資料ごとに覚える (= 案件を束ねて見る時は案件ごと)。node の key は名前の道筋。 */
 const OUTLINE_OPEN_KEY = 'pptx-live-preview.outline-open';
 const NODE_KEY_SEPARATOR = '\u001f';
-
-function loadStripMode() {
-  try {
-    const saved = localStorage.getItem(STRIP_MODE_KEY);
-    return STRIP_MODES.includes(saved) ? saved : 'thumbs';
-  } catch (e) { return 'thumbs'; }
-}
-
-function setStripMode(mode) {
-  S.stripMode = mode;
-  try { localStorage.setItem(STRIP_MODE_KEY, mode); } catch (e) { /* 覚えられなくても、この画面では切り替わる */ }
-  renderStrip();
-  scrollStripIntoView();
-}
-
-function toggleStripMode() {
-  setStripMode(S.stripMode === 'thumbs' ? 'names' : 'thumbs');
-  toast('page list: ' + (S.stripMode === 'thumbs' ? 'thumbnails' : 'names only'));
-}
 
 /* 頁ごとの題・札と目次の木は、資料が組み直されると変わる。一覧を描き直す印に使う。 */
 const outlineOf = (d) => ({
@@ -202,7 +183,7 @@ const outlineOf = (d) => ({
 });
 const outlineKey = (d) => { const o = outlineOf(d); return JSON.stringify([o.titles, o.kickers, o.tree]); };
 
-/* 切り替えのボタン以外 (= 頁と目次の node) を片付ける。 */
+/* 上の棒 (= edit のボタン) 以外 (= 頁と目次の node) を片付ける。 */
 function clearStrip(strip) {
   for (const child of [...strip.children]) {
     if (!child.classList.contains('stripBar')) child.remove();
@@ -210,52 +191,33 @@ function clearStrip(strip) {
   strip.dataset.key = '';
 }
 
-function stripCell(d, i) {
+function pageRow(d, i) {
   const { titles, kickers } = outlineOf(d);
   const title = titles[i] || '';
   const kicker = kickers[i] || '';
   const label = pageLabel(d, i);
-  const cell = document.createElement('div');
-  cell.className = 'thumb' + (S.stripMode === 'names' ? ' line' : '');
-  cell.dataset.page = String(i + 1);
-  cell.title = [label, kicker, title].filter(Boolean).join(' · ');
+  const row = document.createElement('div');
+  row.className = 'pageRow';
+  row.dataset.page = String(i + 1);
+  row.title = [label, kicker, title].filter(Boolean).join(' · ');
   const num = document.createElement('span');
   num.className = 'num';
   num.textContent = label;
-  const caption = document.createElement('div');
-  caption.className = 'caption';
-  if (S.stripMode === 'names') {
-    // 札と題を「[札] 題」の 2 段で出す (= 札は章の名前を繰り返すことがあり、札だけでは頁が見分けられない)。札の無い頁は題の 1 段
-    const words = document.createElement('div');
-    words.className = 'words';
-    for (const [cls, text] of [['kicker', kicker], ['name', title]]) {
-      if (!text) continue;
-      const part = document.createElement('span');
-      part.className = cls;
-      part.textContent = text;
-      words.append(part);
-    }
-    cell.append(num, words);
-    return cell;
+  // 札と題を「[札] 題」の 2 段で出す (= 札は章の名前を繰り返すことがあり、札だけでは頁が見分けられない)。札の無い頁は題の 1 段
+  const words = document.createElement('div');
+  words.className = 'words';
+  for (const [cls, text] of [['kicker', kicker], ['name', title]]) {
+    if (!text) continue;
+    const part = document.createElement('span');
+    part.className = cls;
+    part.textContent = text;
+    words.append(part);
   }
-  const head = document.createElement('div');
-  head.className = 'head';
-  head.append(num);
-  if (kicker) {
-    const mark = document.createElement('span');
-    mark.className = 'kicker';
-    mark.textContent = kicker;
-    head.append(mark);
-  }
-  caption.append(head);
-  if (title) {
-    const name = document.createElement('div');
-    name.className = 'name';
-    name.textContent = title;
-    caption.append(name);
-  }
-  cell.append(lazyImage(thumbUrl(S.active, d.pages[i]), 'page ' + printedNumber(d, i)), caption);
-  return cell;
+  const grip = document.createElement('span');
+  grip.className = 'grip';
+  grip.setAttribute('aria-hidden', 'true');
+  row.append(num, words, grip);
+  return row;
 }
 
 /* ---- 目次の木の開け閉め (= 開いている node の key の集合を資料ごとに覚える) ---- */
@@ -285,17 +247,12 @@ function setNodeOpen(node, open) {
   if (open) openedNodes().add(node.dataset.key); else openedNodes().delete(node.dataset.key);
 }
 
-function setAllNodesOpen(open) {
-  for (const node of $('filmstrip').querySelectorAll('.node')) setNodeOpen(node, open);
-  rememberOpened();
-}
-
-/* 今いる頁の祖先の node を開く (= ほかの node の開け閉めはそのまま)。 */
-function revealCurrent() {
-  const cell = [...$('filmstrip').querySelectorAll('.thumb')].find((c) => Number(c.dataset.page) === S.page);
-  if (!cell) return;
+/* `page` (1 始まり) の祖先の node を開く (= ほかの node の開け閉めはそのまま)。 */
+function revealPage(page) {
+  const row = [...$('filmstrip').querySelectorAll('.pageRow')].find((r) => Number(r.dataset.page) === page);
+  if (!row) return;
   let changed = false;
-  for (let node = cell.parentElement.closest('.node'); node; node = node.parentElement.closest('.node')) {
+  for (let node = row.parentElement.closest('.node'); node; node = node.parentElement.closest('.node')) {
     if (node.classList.contains('open')) continue;
     setNodeOpen(node, true);
     changed = true;
@@ -338,20 +295,25 @@ function nodeElement(item, key, count, kids) {
   return node;
 }
 
-/* items を host に並べ、{ count: 見える頁の数, first: 最初の見える頁の位置 } を返す。
+/* items を host に並べ、{ count: 見える頁の数, first: 最初の見える頁の位置, last: 最後の見える頁の位置 } を返す。
    見える頁が無い node は置かない。 */
 function addItems(d, items, visible, parentKey, host) {
   const taken = new Map();
-  const result = { count: 0, first: -1 };
+  const result = { count: 0, first: -1, last: -1 };
   for (const entry of items) {
     // 頁を 1 枚だけ持つ node (= 表紙など) は開け閉めの node にせず、その頁の葉をこの段にそのまま出す
     const item = entry.items && entry.items.length === 1 && !entry.items[0].items ? entry.items[0] : entry;
     if (!item.items) {
       if (!visible.has(item.page)) continue;
-      const cell = stripCell(d, item.page);
-      cell.onclick = () => { closeStrip(); setPage(item.page + 1, { scroll: true }); };
-      host.append(cell);
+      const row = pageRow(d, item.page);
+      row.onclick = () => {
+        if (S.editing) return;
+        closeStrip();
+        setPage(item.page + 1, { scroll: true });
+      };
+      host.append(row);
       if (result.first === -1) result.first = item.page;
+      result.last = item.page;
       result.count += 1;
       continue;
     }
@@ -361,8 +323,11 @@ function addItems(d, items, visible, parentKey, host) {
     const inner = addItems(d, item.items, visible, key, kids);
     if (!inner.count) continue;
     const node = nodeElement(item, key, inner.count, kids);
+    node.dataset.first = String(inner.first);
+    node.dataset.last = String(inner.last);
     // 名前の行を押すと、その node の最初の頁へ飛んで開く。引き出しは開けたまま (= 中の頁を続けて選べる)
     node.querySelector('.nodeRow').onclick = () => {
+      if (S.editing) return;
       setNodeOpen(node, true);
       rememberOpened();
       setPage(inner.first + 1, { scroll: true });
@@ -370,6 +335,7 @@ function addItems(d, items, visible, parentKey, host) {
     setNodeOpen(node, openedNodes().has(key));
     host.append(node);
     if (result.first === -1) result.first = inner.first;
+    result.last = inner.last;
     result.count += inner.count;
   }
   return result;
@@ -377,28 +343,24 @@ function addItems(d, items, visible, parentKey, host) {
 
 function renderStrip() {
   const strip = $('filmstrip');
-  // 名前だけの間は幅を広げる (= app.css の body.stripNames)
-  document.body.classList.toggle('stripNames', S.stripMode === 'names');
-  for (const button of strip.querySelectorAll('.stripMode')) {
-    button.setAttribute('aria-pressed', String(button.dataset.mode === S.stripMode));
-  }
+  renderEditBar();
   // 引き出しが閉じている間は組み立てない。開いたときに組む (= stripBtn 参照)。
   if (getComputedStyle(strip).display === 'none') { clearStrip(strip); return; }
   const d = current();
   if (!d || !d.pages.length) { clearStrip(strip); return; }
 
   const wanted = visiblePages();
-  const key = S.active + '|' + S.stripMode + '|' + wanted.join(',') + '|' + d.pages.join(',')
+  const key = S.active + '|' + wanted.join(',') + '|' + d.pages.join(',')
     + '|' + labelsKey(d) + '|' + outlineKey(d);
   if (strip.dataset.key !== key) {
+    cancelDrag();  // the rows the drag holds are about to go
     clearStrip(strip);
     const { tree } = outlineOf(d);
     // 木が無い資料 (= 節も無い) は、頁を平らに並べる
     const items = tree.length ? tree : wanted.map((page) => ({ page }));
     addItems(d, items, new Set(wanted), '', strip);
-    $('stripFolds').hidden = !tree.length;
     strip.dataset.key = key;
-    revealCurrent();
+    revealPage(S.page);
   }
   markCurrent();
 }
@@ -418,14 +380,11 @@ function closeStrip() {
 
 function markCurrent() {
   const strip = $('filmstrip');
-  for (const cell of strip.querySelectorAll('.thumb')) {
-    cell.classList.toggle('current', Number(cell.dataset.page) === S.page);
+  for (const row of strip.querySelectorAll('.pageRow')) {
+    row.classList.toggle('current', Number(row.dataset.page) === S.page);
   }
   for (const node of strip.querySelectorAll('.node')) {
-    node.classList.toggle('hasCurrent', node.querySelector('.thumb.current') !== null);
-  }
-  for (const cell of $('gridCells').children) {
-    cell.classList.toggle('current', Number(cell.dataset.page) === S.page);
+    node.classList.toggle('hasCurrent', node.querySelector('.pageRow.current') !== null);
   }
 }
 
@@ -542,7 +501,7 @@ function scrollStageToPage(behavior) {
 
 function afterPageChange(scroll) {
   $('pageInput').value = String(printedNumber(current(), S.page - 1));
-  revealCurrent();
+  revealPage(S.page);
   markCurrent();
   renderNotes();
   if (S.overlay === 'viewer') renderViewer();
@@ -586,11 +545,11 @@ $('stage').addEventListener('scroll', () => {
 
 function scrollStripIntoView() {
   const strip = $('filmstrip');
-  const cell = [...strip.querySelectorAll('.thumb')].find((c) => Number(c.dataset.page) === S.page);
+  const cell = [...strip.querySelectorAll('.pageRow')].find((c) => Number(c.dataset.page) === S.page);
   if (!cell) return;
-  revealCurrent();  // 閉じた node の中の頁は、先に開く (= 開く前の位置では測れない)
+  revealPage(S.page);  // 閉じた node の中の頁は、先に開く (= 開く前の位置では測れない)
   const top = cell.getBoundingClientRect().top - strip.getBoundingClientRect().top + strip.scrollTop;
-  // 上に貼りつく切り替えの棒の下に隠れないように
+  // 上に貼りつく棒の下に隠れないように
   const covered = strip.querySelector('.stripBar').offsetHeight;
   if (top < strip.scrollTop + covered || top + cell.offsetHeight > strip.scrollTop + strip.clientHeight) {
     strip.scrollTo({ top: top - strip.clientHeight / 2 + cell.offsetHeight / 2, behavior: 'smooth' });
@@ -621,9 +580,8 @@ function toggleNotes(force) {
 /* ---------- overlays ---------- */
 
 function closeOverlay() {
-  for (const id of ['grid', 'viewer', 'compare', 'help']) $(id).hidden = true;
+  for (const id of ['viewer', 'compare', 'help']) $(id).hidden = true;
   S.overlay = null;
-  $('gridBtn').classList.remove('on');
   $('compareBtn').classList.remove('on');
 }
 
@@ -632,7 +590,6 @@ function openOverlay(name) {
   closeOverlay();
   S.overlay = name;
   $(name).hidden = false;
-  if (name === 'grid') { renderGrid(); $('gridBtn').classList.add('on'); }
   if (name === 'viewer') renderViewer();
   if (name === 'compare') { $('compareBtn').classList.add('on'); openCompare(); }
 }
@@ -642,26 +599,6 @@ function renderViewer() {
   if (!d || !d.pages.length) return;
   $('viewerImg').src = pageUrl(S.active, d.pages[S.page - 1]);
   $('viewerLabel').textContent = S.active + ' · page ' + pageLabel(d, S.page - 1) + ' / ' + d.pages.length;
-}
-
-function renderGrid() {
-  const host = $('gridCells');
-  const d = current();
-  host.innerHTML = '';
-  if (!d) return;
-  for (const i of visiblePages()) {
-    const cell = document.createElement('div');
-    cell.className = 'cell';
-    cell.dataset.page = String(i + 1);
-    const img = lazyImage(thumbUrl(S.active, d.pages[i]), 'page ' + printedNumber(d, i));
-    const num = document.createElement('span');
-    num.className = 'num';
-    num.textContent = pageLabel(d, i);
-    cell.append(img, num);
-    cell.onclick = () => { closeOverlay(); setPage(i + 1, { scroll: true }); };
-    host.appendChild(cell);
-  }
-  markCurrent();
 }
 
 /* 2 つのデッキを同じ頁番号で並べる。同じ骨格から派生したデッキ (= w1 / w2 / w3) を
@@ -803,6 +740,8 @@ function stepComparePage(which, delta) {
 
 async function selectDeck(name) {
   S.active = name;
+  S.editing = false;
+  S.moveError = '';
   location.hash = encodeURIComponent(name);
   // 最後に開いた物を server に覚えさせる (= 開き直した時、どの端末からでもここに戻る)
   fetch(at('api/opened/' + encodeURIComponent(name)), CHANGE).catch(() => {});
@@ -813,6 +752,7 @@ async function selectDeck(name) {
 }
 
 async function loadDetail(opts) {
+  loadMeta();  // the band on top, and whether the open deck can be edited
   if (!S.active) {
     // デッキが 1 冊も無い (= 前に見ていた案件の頁数と頁の位置を残さない)
     S.page = 0;
@@ -826,6 +766,7 @@ async function loadDetail(opts) {
     const r = await fetch(at('api/decks/' + encodeURIComponent(S.active)));
     if (r.ok) detail = await r.json();
   } catch (e) { return; }
+  detail = detailToShow(S.active, detail);
   S.details[S.active] = detail;
   $('pageTotal').textContent = '/ ' + (detail ? detail.pages.length : 0);
   if (!opts || !opts.keepPage) {
@@ -838,7 +779,6 @@ async function loadDetail(opts) {
   renderStage();
   renderStrip();
   renderNotes();
-  if (S.overlay === 'grid') renderGrid();
   if (S.overlay === 'viewer') renderViewer();
   if (S.overlay === 'compare') renderCompare();
   $('pageInput').value = String(printedNumber(detail, S.page - 1));
@@ -943,12 +883,10 @@ function onKey(e) {
       { const d = current(); if (d) setPage(d.pages.length, { scroll: true }); }
       break;
     case 'f': openOverlay('viewer'); break;
-    case 'g': openOverlay('grid'); break;
-    case 'o': toggleStripMode(); break;
     case 'c': openOverlay('compare'); break;
     case 'n': toggleNotes(); break;
     case '?': openOverlay('help'); break;
-    case 'Escape': closeOverlay(); closePicker(); break;
+    case 'Escape': cancelDrag(); closeOverlay(); closePicker(); break;
     default: break;
   }
 }
@@ -964,14 +902,13 @@ $('stripBtn').onclick = () => toggleStrip();
 for (const btn of document.querySelectorAll('.overlayClose')) {
   btn.onclick = (e) => { e.stopPropagation(); closeOverlay(); };
 }
-$('gridBtn').onclick = () => openOverlay('grid');
 $('notesBtn').onclick = () => toggleNotes();
 $('compareBtn').onclick = () => openOverlay('compare');
 $('cmpLeftPick').onchange = (e) => { S.cmpLeft = e.target.value; renderCompare(); };
 $('cmpRightPick').onchange = (e) => { S.cmpRight = e.target.value; renderCompare(); };
 $('fullBtn').onclick = () => openOverlay('viewer');
 $('helpBtn').onclick = () => openOverlay('help');
-for (const id of ['grid', 'viewer', 'compare', 'help']) {
+for (const id of ['viewer', 'compare', 'help']) {
   $(id).onclick = (e) => { if (e.target === $(id)) closeOverlay(); };
 }
 
@@ -997,12 +934,9 @@ window.addEventListener('resize', () => {
   resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; renderStrip(); });
 });
 
-for (const button of document.querySelectorAll('#filmstrip .stripMode')) {
-  button.onclick = () => setStripMode(button.dataset.mode);
-}
-$('expandAll').onclick = () => setAllNodesOpen(true);
-$('collapseAll').onclick = () => setAllNodesOpen(false);
-S.stripMode = loadStripMode();
+$('editBtn').onclick = toggleEdit;
+$('moveError').onclick = () => { S.moveError = ''; renderEditBar(); };
+$('filmstrip').addEventListener('pointerdown', grabPage);
 renderStrip();
 
 document.addEventListener('keydown', onKey);
@@ -1021,7 +955,7 @@ function connectEvents() {
   if (events) events.close();
   events = new EventSource(at('events'));
   // A change made while the stream was down sends no event, so read the decks again on every open.
-  events.onopen = () => { loadDecks(); loadMeta(); };
+  events.onopen = () => { loadDecks(); };
   // The browser retries a dropped connection by itself, but gives the stream up for good when the
   // answer is an error status, which a proxy in front of the preview sends while the preview restarts.
   events.onerror = () => {
@@ -1033,13 +967,13 @@ function connectEvents() {
       await loadProjects();
       if (S.project !== null) { connectEvents(); }
     }
-    loadDecks();
-    loadMeta();  // 帯の出し入れも変化として届く
+    loadDecks();  // 帯の出し入れも変化として届く
   };
 }
 
 function loadMeta() {
-  fetch(at('api/meta'))
+  const deck = S.active;
+  fetch(at('api/meta' + (deck === null ? '' : '?deck=' + encodeURIComponent(deck))))
     .then((r) => r.json())
     .then((m) => {
       S.title = m.title;
@@ -1048,6 +982,9 @@ function loadMeta() {
       const note = $('projectNote');
       note.hidden = !m.problem;
       note.textContent = m.problem || '';
+      if (deck !== S.active) return;  // an answer about a deck that is no longer open
+      S.editable = Boolean(m.editable);
+      renderEditBar();
     })
     .catch(() => {});
 }
@@ -1087,9 +1024,10 @@ async function loadProjects() {
     await fetch(at('api/projects/select/' + encodeURIComponent(select.value)), CHANGE);
     S.active = null;
     S.details = {};
+    S.editable = false;
+    S.moveError = '';
     history.replaceState(null, '', location.pathname + location.search);
     connectEvents();
-    loadMeta();
     loadDecks();
   };
 }
@@ -1097,6 +1035,5 @@ async function loadProjects() {
 (async () => {
   await loadProjects();  // 見る案件が決まってから、デッキと通知を取りに行く
   connectEvents();
-  loadMeta();
   loadDecks();
 })();
