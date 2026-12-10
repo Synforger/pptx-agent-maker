@@ -11,9 +11,10 @@ Installed with the toolkit, not copied into this repository. `task gen-notices` 
 |---|---|---|---|---|
 | python | lxml | 6.1.3 | BSD-3-Clause | [link](https://lxml.de/) |
 | python | pillow | 13.0.0 | MIT-CMU | [link](https://python-pillow.org) |
-| python | python-pptx | 1.0.2 | MIT License | [link](https://github.com/scanny/python-pptx) |
+| python | python-pptx | 1.0.2 | MIT; MIT License | [link](https://github.com/scanny/python-pptx) |
+| python | tomlkit | 0.15.3 | MIT | [link](https://github.com/python-poetry/tomlkit) |
 | python | typing_extensions | 4.16.0 | PSF-2.0 | [link](https://github.com/python/typing_extensions) |
-| python | xlsxwriter | 3.2.9 | BSD License (BSD-2-Clause, in the package's LICENSE.txt) | [link](https://github.com/jmcnamara/XlsxWriter) |
+| python | xlsxwriter | 3.2.9 | BSD License; BSD-2-Clause (BSD-2-Clause, in the package's LICENSE.txt) | [link](https://github.com/jmcnamara/XlsxWriter) |
 <!-- generated:end -->
 
 ## Carried in this repository
