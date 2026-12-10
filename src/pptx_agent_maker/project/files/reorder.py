@@ -97,7 +97,17 @@ def _rearrange(arrays: list, chapters: Sequence[Sequence[tuple[int, int]]]) -> N
                 array[index] = written[ref]
         for index, ref in enumerate(refs):
             if ref not in staying:
-                array.insert(index, written[ref])
+                _insert(array, index, written[ref])
+
+
+def _insert(array, index: int, item: object) -> None:
+    """Put an item into a tomlkit array, with the space after its comma on a one-line array too."""
+    if index == 0 and len(array) and "\n" not in array.as_string():
+        # tomlkit writes no space after an item put first on one line: put the old first second, then replace it
+        array.insert(1, array[0])
+        array[0] = item
+    else:
+        array.insert(index, item)
 
 
 def _split(text: str) -> tuple[str, list[str], list[str], str]:

@@ -161,6 +161,15 @@ class WrittenBackIntoTheManifest(unittest.TestCase):
         before, after = WRITTEN.split("[[pages]]"), rewritten.split("[[pages]]")
         self.assertEqual([before[n] for n in (0, 2, 3, 5, 6)], [after[n] for n in (0, 2, 3, 5, 6)])
 
+    def test_an_item_that_goes_first_is_written_with_its_space(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "deck.toml"
+            path.write_text(WRITTEN, encoding="utf-8")
+            # 5 → 1: before Quality, so its item goes first in the chapter
+            rewritten = with_items(WRITTEN, followed(Manifest.load(path), 5, 1))
+        self.assertIn('["Results ― what we saw", ["Latency", "Quality", "Cost"]], ["Next", ["Plan"]]]', rewritten)
+        self.assertIn('  ["Results ― what we saw", ["Latency", "Quality", "Cost"]],   # measured\n', rewritten)
+
     def test_a_page_that_writes_no_buckets_of_its_own_is_left_alone(self) -> None:
         text = '[[pages]]\nkind = "recipe"\nrecipe = "agenda"\n'
         self.assertEqual(text, with_items(text, {0: (((0, 0),), None)}))
