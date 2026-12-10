@@ -31,6 +31,10 @@
 * 次の物は動かさない: 頁に当たらない小項目、`highlight_item` の目次が指す小項目 (= 段の名前で、1 枚の頁の名前ではない)、
   元の章に同じ名前の頁がまだ残る小項目、先の章に同じ名前が既に在る小項目
 
+札を並びから振る所もここ (`numbered`。manifest の `kicker = "auto"`)。章の中の目次でない頁に
+「章の番号-章の中で目次を除いて何枚目 | 章の名前」を振る。自分で `kicker` を書いた頁はそのまま (= 番号は数える)。
+章の外の頁 (= 表紙など) と目次の頁には振らない。
+
 ⚠ **目次の宣言を読むのはここだけ** (`_chapter_of`、`_chapter_name`、`_item_name`、`_part_name`)。目次の型の宣言の形が
 変わる時は、ここを `checks/declared/section_agenda.py` の `_chapters` と同じ読み方に追従させる。
 """
@@ -39,7 +43,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import NamedTuple
 
 from ..layout.types.bodies.skeleton import SUMMARY
@@ -133,6 +137,24 @@ def outline(manifest: Manifest, built_title: Callable[[int], str] | None = None)
         opened[-1].members.append(position)
         part = None
     return [_freeze(node) for node in opened]
+
+
+def numbered(entries: Sequence[Entry]) -> tuple[Entry, ...]:
+    """The pages, each declared page of a chapter given the kicker its place makes, unless it writes its own."""
+    found = []
+    counted: dict[int, int] = {}
+    here: tuple[int, str] | None = None
+    for entry in entries:
+        if _is_agenda(entry):
+            chapter = _chapter_of(entry.data)
+            here = None if chapter is None else (chapter, _short(_chapter_name(entry.data, chapter)))
+        elif here is not None:
+            chapter, name = here
+            counted[chapter] = counted.get(chapter, 0) + 1
+            if entry.kind == "declare" and "kicker" not in entry.data:
+                entry = replace(entry, data={**entry.data, "kicker": f"{chapter}-{counted[chapter]} | {name}"})
+        found.append(entry)
+    return tuple(found)
 
 
 class ItemOrder(NamedTuple):

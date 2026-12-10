@@ -16,6 +16,7 @@ pptx-agent-maker init <案件のフォルダ> --specimen <テンプレート.ppt
 specimen = "specimen.pptx"     # 予約名。案件の見た目
 out = "w1.pptx"                # マニフェストの隣に焼かれる
 assets = "w1"                  # 省略すると、この file の名前が素材の folder 名
+kicker = "auto"                # 任意。章の中の頁の札を並びから振る (= "3-2 | 章の名前")。頁に書いた `kicker` が勝ち、表紙と目次には振らない
 
 [[pages]]
 kind = "copy"                  # テンプレートの N 頁目を複製して文言を差し替える
