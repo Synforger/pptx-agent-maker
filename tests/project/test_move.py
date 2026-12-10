@@ -182,6 +182,12 @@ class ThePreviewsEditor(Project):
         (self.root / "again.toml").write_text(MANIFEST, encoding="utf-8")
         self.assertFalse(self.editor.editable(self.deck))
 
+    def test_a_deck_that_cannot_be_read_is_refused_with_a_reason(self) -> None:
+        self.deck.write_bytes(b"half written")
+        with self.assertRaisesRegex(ValueError, "the page was not moved"):
+            self.editor.move(self.deck, 0, 1)
+        self.assertEqual(MANIFEST.encode(), self.manifest.read_bytes())
+
     def test_a_manifest_with_a_page_the_built_deck_lacks_is_not_moved(self) -> None:
         longer = MANIFEST + "\n" + page("Four")
         self.manifest.write_text(longer, encoding="utf-8")

@@ -6,6 +6,7 @@ when it starts the preview.
 
 from __future__ import annotations
 
+import zipfile
 from pathlib import Path
 
 from ..._common.slide import read
@@ -36,11 +37,14 @@ class PreviewEditor:
         Raises `ValueError` with the reason, in one to three lines, when the page is not moved.
         """
         workspace, manifest = self._built_from(pptx)
-        # 画面が言う位置は、焼いた資料の頁の位置。manifest と数が違えば、同じ位置が別の頁を指す
-        if len(read(pptx)) != len(manifest.entries):
-            raise MoveError(f"{manifest.source.name} has changed since {Path(pptx).name} was built — "
-                            "build the deck, then move the page")
-        move_page(workspace, manifest.source, source, target, self._check_config)
+        try:
+            # 画面が言う位置は、焼いた資料の頁の位置。manifest と数が違えば、同じ位置が別の頁を指す
+            if len(read(pptx)) != len(manifest.entries):
+                raise MoveError(f"{manifest.source.name} has changed since {Path(pptx).name} was built — "
+                                "build the deck, then move the page")
+            move_page(workspace, manifest.source, source, target, self._check_config)
+        except (OSError, KeyError, zipfile.BadZipFile) as reason:  # a file that cannot be read or written
+            raise MoveError(f"{Path(pptx).name}: the page was not moved — {reason}") from reason
 
     def _built_from(self, pptx: Path) -> tuple[Workspace, Manifest]:
         """The project and the one manifest this deck is built from."""
