@@ -154,7 +154,20 @@ def test_the_deck_is_handed_to_powerpoint(tmp_path: Path, monkeypatch: pytest.Mo
 
     monkeypatch.setattr(opener.subprocess, "run", run)
     opener.open_deck(tmp_path / "talk.pptx")
-    assert commands == [["open", "-a", "Microsoft PowerPoint", str(tmp_path / "talk.pptx")]]
+    [command] = commands
+    assert command[0] == "osascript"
+    assert command[-1] == str(tmp_path / "talk.pptx")
+    assert 'tell application "Microsoft PowerPoint"' in command and "open POSIX file (item 1 of argv)" in command
+    # the path is the script's argument, never a part of the script
+    assert all(str(tmp_path) not in part for part in command[:-1])
+
+
+def test_a_mac_that_has_not_allowed_the_control_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    said = "execution error: Not authorized to send Apple events to Microsoft PowerPoint. (-1743)\n"
+    monkeypatch.setattr(opener.subprocess, "run",
+                        lambda command, **_: subprocess.CompletedProcess(command, 1, "", said))
+    with pytest.raises(OSError, match="Automation"):
+        opener.open_deck(tmp_path / "talk.pptx")
 
 
 @pytest.mark.parametrize(("stderr", "reason"), [
