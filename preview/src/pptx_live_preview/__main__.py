@@ -15,14 +15,16 @@ import traceback
 import webbrowser
 from pathlib import Path
 
+from .editor import Editor
 from .render import DEFAULT_DPI
 from .server import QuietThreadingHTTPServer, make_handler
 from .state import DeckSet, watch
 
 
-def serve(deckset: DeckSet, port: int, no_open: bool) -> int:
+def serve(deckset: DeckSet, port: int, no_open: bool, editor: Editor | None = None) -> int:
+    """Show `deckset` until interrupted. With an `editor`, the page list can reorder the decks it can build."""
     what = f"folder {deckset.source}" if deckset.is_folder else deckset.source.name
-    server = start(deckset, port)
+    server = start(deckset, port, editor)
     _host, bound_port = server.server_address
     url = f"http://127.0.0.1:{bound_port}/"
 
@@ -41,14 +43,14 @@ def serve(deckset: DeckSet, port: int, no_open: bool) -> int:
     return 0
 
 
-def start(deckset: DeckSet, port: int) -> QuietThreadingHTTPServer:
+def start(deckset: DeckSet, port: int, editor: Editor | None = None) -> QuietThreadingHTTPServer:
     """Take the port first, then draw the decks and watch them behind it.
 
     ⚠ **The page answers before the first drawing ends.** A start redraws every deck that changed since the last
     one, and a large deck on a busy machine takes minutes (= up to the conversion's deadline): drawing first left
     the port closed that long, and the page behind the proxy said 502. The page shows each deck as it is drawn.
     """
-    server = QuietThreadingHTTPServer(("127.0.0.1", port), make_handler(deckset))
+    server = QuietThreadingHTTPServer(("127.0.0.1", port), make_handler(deckset, editor))
     threading.Thread(target=_first_drawing, args=(deckset,), daemon=True).start()
     return server
 
@@ -69,7 +71,7 @@ def _first_drawing(deckset: DeckSet) -> None:
     watch(deckset)
 
 
-def main(argv=None) -> int:
+def main(argv: list[str] | None = None, *, editor: Editor | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="pptx-live-preview",
         description="Watch a .pptx (or a folder of .pptx files) and live-reload rendered slides in the browser.",
@@ -91,7 +93,7 @@ def main(argv=None) -> int:
         print(f"error: not found: {path}", file=sys.stderr)
         return 1
 
-    return serve(DeckSet(path, args.dpi, skip=args.skip), args.port, args.no_open)
+    return serve(DeckSet(path, args.dpi, skip=args.skip), args.port, args.no_open, editor)
 
 
 if __name__ == "__main__":

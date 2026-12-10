@@ -9,11 +9,14 @@ from __future__ import annotations
 import json
 import re
 import sys
+import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .allowed_hosts import load_allowed_hosts
+from .editor import Editor
+from .page_moves import PageMoves
 from .reason_text import without_paths
 from .request_guard import refusal
 from .state import DeckSet, Nothing, Opened
@@ -32,6 +35,10 @@ SSE_PING_SECONDS = 20.0
 OPENED_PREFIX = "/api/opened/"
 SELECT_PREFIX = "/api/projects/select/"
 CHANGE_PREFIXES = (OPENED_PREFIX, SELECT_PREFIX)
+# The path that moves a page. It is there only when the preview was started with an editor.
+MOVE_PATH = re.compile(r"/api/decks/([^/]+)/move")
+# The only body the server reads is the two positions of a move.
+BODY_MAX_BYTES = 1024
 NOT_LISTED = ("the project this page names is not listed now — check the name in the address, "
               "or choose again on the preview's own page")
 
@@ -39,6 +46,12 @@ _CONTENT_TYPES = {
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
 }
+# The page's files, in the order they are folded into it.
+_PAGE_ASSETS = (
+    ('<link rel="stylesheet" href="./app.css">', "app.css", "<style>\n%s\n</style>"),
+    ('<script src="./page_move.js"></script>', "page_move.js", "<script>\n%s\n</script>"),
+    ('<script src="./app.js"></script>', "app.js", "<script>\n%s\n</script>"),
+)
 
 
 class QuietThreadingHTTPServer(ThreadingHTTPServer):
@@ -56,7 +69,22 @@ class QuietThreadingHTTPServer(ThreadingHTTPServer):
         super().handle_error(request, client_address)
 
 
-def make_handler(deckset: DeckSet):
+def _positions(body: bytes) -> tuple[int, int] | None:
+    """The source and target a move names, or None unless both are whole numbers from 0."""
+    try:
+        said = json.loads(body)
+    except ValueError:
+        return None
+    if not isinstance(said, dict):
+        return None
+    source, target = said.get("source"), said.get("target")
+    if not all(type(number) is int and number >= 0 for number in (source, target)):
+        return None
+    return source, target
+
+
+def make_handler(deckset: DeckSet, editor: Editor | None = None):
+    moves = None if editor is None else PageMoves(editor)
     # 最後に開いた物の覚え (= 束ねて見る時は切り替え盤が持ち、1 案件の時はここで持つ)
     opened = getattr(deckset, "opened", None) or Opened()
     board = deckset if hasattr(deckset, "projects") else None
@@ -131,10 +159,7 @@ def make_handler(deckset: DeckSet):
             開発時に単体で見るために残してある。
             """
             html = (ASSETS / "index.html").read_text(encoding="utf-8")
-            for tag, name, wrap in (
-                ('<link rel="stylesheet" href="./app.css">', "app.css", "<style>\n%s\n</style>"),
-                ('<script src="./app.js"></script>', "app.js", "<script>\n%s\n</script>"),
-            ):
+            for tag, name, wrap in _PAGE_ASSETS:
                 asset = ASSETS / name
                 if tag in html and asset.is_file():
                     html = html.replace(tag, wrap % asset.read_text(encoding="utf-8"))
@@ -179,18 +204,18 @@ def make_handler(deckset: DeckSet):
             if path == "/api/refresh" or path.startswith(CHANGE_PREFIXES):
                 self._send(405, "text/plain", b"use POST", allow="POST")
                 return
-            self.ds, self.key, self.unlisted = resolve(
-                urllib.parse.parse_qs(query, keep_blank_values=True))
+            if moves is not None and MOVE_PATH.fullmatch(path):
+                self._send(405, "text/plain", b"use POST", allow="POST")
+                return
+            asked = urllib.parse.parse_qs(query, keep_blank_values=True)
+            self.ds, self.key, self.unlisted = resolve(asked)
 
             if path == "/":
                 self._index()
-            elif path in ("/app.css", "/app.js"):
+            elif path in ("/app.css", "/app.js", "/page_move.js"):
                 self._asset(path.lstrip("/"))
             elif path == "/api/meta":
-                # 束ねて見る時の題は表示名 (= folder 名には会社の名前が入りうる。タブの題にも出る)
-                self._json({"title": self.key if board else self.ds.title,
-                            "folder": self.ds.is_folder,
-                            "problem": without_paths(getattr(self.ds, "problem", None))})
+                self._meta((asked.get("deck") or [""])[0])
             elif path == "/api/decks":
                 self._json(self.ds.summaries())
             elif path == "/api/projects":
@@ -213,6 +238,8 @@ def make_handler(deckset: DeckSet):
                 self._not_found()
 
         def do_POST(self) -> None:  # noqa: N802
+            # Read before any answer: closing a socket with bytes left in it resets it, and the answer is lost.
+            body = self._body()
             if self._is_refused(is_change=True):
                 return
             path, _, query = self.path.partition("?")
@@ -224,6 +251,8 @@ def make_handler(deckset: DeckSet):
                 self._remember(urllib.parse.unquote(path[len(OPENED_PREFIX):]))
             elif path.startswith(SELECT_PREFIX):
                 self._select(urllib.parse.unquote(path[len(SELECT_PREFIX):]))
+            elif moves is not None and (found := MOVE_PATH.fullmatch(path)):
+                self._move(urllib.parse.unquote(found[1]), body)
             else:
                 self._not_found()
 
@@ -237,9 +266,51 @@ def make_handler(deckset: DeckSet):
                 self._not_found()
                 return
             if len(parts) == 1:
-                self._json(deck.detail())
+                # Asked before the pages are read: a move that is over by now has had its deck drawn.
+                is_moving = moves is not None and moves.is_running(deck)
+                self._json({**deck.detail(), "moving": is_moving})
                 return
             self._not_found()
+
+        def _meta(self, deck_name: str):
+            """What the page shows around the decks. `editable` speaks of the deck the request names."""
+            deck = self.ds.deck(deck_name)
+            # 束ねて見る時の題は表示名 (= folder 名には会社の名前が入りうる。タブの題にも出る)
+            self._json({"title": self.key if board else self.ds.title,
+                        "folder": self.ds.is_folder,
+                        "problem": without_paths(getattr(self.ds, "problem", None)),
+                        "editable": moves is not None and deck is not None and moves.is_editable(deck)})
+
+        def _body(self) -> bytes:
+            """The request's body; nothing when it gives no length, or one too long to be for this server."""
+            length = self.headers.get("Content-Length", "")
+            if not length.isdecimal() or int(length) > BODY_MAX_BYTES:
+                return b""
+            return self.rfile.read(int(length))
+
+        def _move(self, deck_name: str, body: bytes):
+            """Move one page and answer once the deck has been written; the page hears of the drawing by itself."""
+            deck = self.ds.deck(deck_name)
+            if deck is None or not moves.is_editable(deck):
+                self._json({"error": "the pages of this deck cannot be moved"}, code=404)
+                return
+            positions = _positions(body)
+            if positions is None:
+                self._json({"error": 'send {"source": N, "target": M}, positions counted from 0'}, code=400)
+                return
+            try:
+                is_moved = moves.move(self.ds, deck, *positions)
+            except ValueError as error:
+                self._json({"error": without_paths(str(error))}, code=422)
+                return
+            except Exception:  # a fault of the editor is told on the page too, not left as a dropped connection
+                traceback.print_exc()
+                self._json({"error": "the move failed; the preview's log says why"}, code=500)
+                return
+            if not is_moved:
+                self._json({"error": "an earlier move of this deck is still being rebuilt"}, code=409)
+                return
+            self._json({"ok": True})
 
         def _projects(self):
             # 案件を束ねて見ている時だけ在る (= 1 案件の起動では 404、画面は選ぶ欄を出さない)

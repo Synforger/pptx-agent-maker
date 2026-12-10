@@ -34,12 +34,14 @@ The page is built for reading a deck end to end, not just for watching it reload
   document. A chapter or part is one row: a ▸/▾ mark, its name and its page count, with each level indented and a thin
   line beside its children. Pressing the mark opens or closes it; pressing the name jumps to its first page and opens
   it. A node that holds a single page (a cover, say) is just that page. The chapters above the page you are on open
-  by themselves when the page changes, the rest stay as you left them (remembered per deck), and `expand all` /
-  `collapse all` above the list do it for every chapter. Each page shows its printed number, its kicker and its title
-  under the thumbnail. `o` switches to a names-only list without thumbnails: the printed number with the kicker over
-  the title, or with the title alone when a page has no kicker, on a wider list (the choice is remembered);
-  rebuilding the deck redraws the list
-- **Grid overview** (`g`) to see the whole deck at once
+  by themselves when the page changes, the rest stay as you left them (remembered per deck). A page is its printed
+  number with the kicker over the title, or with the title alone when it has no kicker; rebuilding the deck redraws
+  the list
+- **Moving pages**: when the preview was started by a tool that built the deck and can build it again, an `edit`
+  button stands above the list. While it is down, drag a page up or down, into another chapter too: with a mouse by
+  any part of its row, with a finger by the grip at its right end. A line shows where the page will go. The list
+  changes at once and says `rebuilding…` until the deck has been built and drawn again; a move that cannot be made
+  puts the page back and says why. Press `edit` again to leave. The preview itself never writes a `.pptx`
 - **Zoom** (`f`) fills the screen with one page, the way it will be presented
 - **Compare** (`c`) puts two decks side by side, each with its own page track underneath, so decks
   grown from one skeleton can be lined up against each other page by page
@@ -52,7 +54,7 @@ followed by `Enter` goes to the page that prints that number, `Space` goes back 
 ## How it works
 
 LibreOffice converts the deck to PDF, then pdftoppm rasterises each page to JPEG twice: full size
-for reading, small for the page list. Its user profile — where it keeps settings and what it works
+for reading, small for the page tracks of the compare view. Its user profile — where it keeps settings and what it works
 out about the machine — is kept under the cache directory rather than rebuilt per conversion, which
 saves the start-up work on every deck; one profile per concurrent conversion,
 since two processes cannot share one. Rasterising is split into page ranges across processes —

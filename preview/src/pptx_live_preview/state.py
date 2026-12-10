@@ -97,7 +97,7 @@ class DeckState:
         self._last_mtime = 0.0
         self._pending_mtime: float | None = None
         # One conversion of this deck at a time, and at most one more asked for while it runs
-        self._turn = threading.Lock()
+        self._turn = threading.Condition()
         self._is_rendering = False
         self._is_asked_again = False
         self._is_rebuild_asked = False
@@ -179,6 +179,7 @@ class DeckState:
                         # Let go in the same hold that saw no request, so none comes between and is lost
                         self._is_rendering = False
                         self._is_rebuild_asked = False
+                        self._turn.notify_all()
                         return changed
                     rebuild, self._is_asked_again, self._is_rebuild_asked = self._is_rebuild_asked, False, False
                     self._last_mtime = mtime  # this round reads the deck as it is now
@@ -186,7 +187,13 @@ class DeckState:
             with self._turn:
                 self._is_rendering = False
                 self._is_asked_again = self._is_rebuild_asked = False
+                self._turn.notify_all()
             raise
+
+    def wait_while_rendering(self) -> None:
+        """Return once no conversion of this deck is running."""
+        with self._turn:
+            self._turn.wait_for(lambda: not self._is_rendering)
 
     def _render_round(self, rebuild: bool) -> bool:
         """Draw the deck once, keep how long it took, and wake the page when something it shows changed."""
@@ -354,6 +361,16 @@ class DeckSet:
         # デッキ間は並列 (GIL は subprocess 待ちでは問題にならない)。ただし同時本数は
         # 抑える (= 1 本あたり CPU 1 コアと数百 MB、無制限だとフォルダが育つと詰まる)。
         list(self._pool.map(lambda deck: self._rerender_one(deck, force, rebuild), decks))
+
+    def redraw(self, deck: DeckState) -> None:
+        """Draw one deck as its file is now, and return once that is done, whoever does the drawing."""
+        self._rerender_one(deck, force=True, rebuild=False)
+        deck.wait_while_rendering()
+
+    def announce(self) -> None:
+        """Tell every open page that something it shows has changed."""
+        with self.lock:
+            self._bump_locked()
 
     def request_rebuild(self) -> None:
         """Have every deck redrawn without the store, joining a request already waiting."""

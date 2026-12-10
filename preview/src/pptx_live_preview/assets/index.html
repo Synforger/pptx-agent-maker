@@ -29,7 +29,6 @@
     <span class="pageTotal" id="pageTotal">/ 0</span>
   </span>
 
-  <button class="btn" id="gridBtn" title="grid overview (g)">grid</button>
   <button class="btn" id="notesBtn" title="speaker notes (n)">notes</button>
   <button class="btn" id="compareBtn" title="compare two decks side by side (c)">compare</button>
   <button class="btn icon" id="fullBtn" title="full screen (f)">⛶</button>
@@ -41,15 +40,12 @@
 
 <div id="body">
   <aside id="filmstrip" aria-label="pages">
-    <div class="stripBar">
-      <div class="stripRow" role="group" aria-label="page list style">
-        <button class="stripMode" data-mode="thumbs" title="show thumbnails (o)">thumbnails</button>
-        <button class="stripMode" data-mode="names" title="show names only (o)">names</button>
+    <div class="stripBar" id="stripBar" hidden>
+      <div class="stripRow">
+        <button class="stripEdit" id="editBtn" aria-pressed="false" title="move pages by dragging them" hidden>edit</button>
+        <span class="moveBusy" id="moveBusy" role="status" hidden>rebuilding…</span>
       </div>
-      <div class="stripRow" id="stripFolds" role="group" aria-label="open or close the chapters" hidden>
-        <button class="stripFold" id="expandAll" title="open every chapter">expand all</button>
-        <button class="stripFold" id="collapseAll" title="close every chapter">collapse all</button>
-      </div>
+      <button class="moveError" id="moveError" role="alert" title="dismiss" hidden></button>
     </div>
   </aside>
   <main id="stage">
@@ -60,11 +56,6 @@
     <h2>notes</h2>
     <div id="notesBody"></div>
   </aside>
-</div>
-
-<div id="grid" class="overlay" hidden>
-  <button class="overlayClose" data-close="1" title="close">×</button>
-  <div id="gridCells"></div>
 </div>
 
 <div id="viewer" class="overlay" hidden>
@@ -113,8 +104,6 @@
       <dt>1-9 then Enter</dt><dd>jump to the page printed with that number</dd>
       <dt>Ctrl ← →</dt><dd>previous / next deck</dd>
       <dt>f</dt><dd>zoom one page to the screen</dd>
-      <dt>g</dt><dd>grid overview</dd>
-      <dt>o</dt><dd>page list: thumbnails / names only</dd>
       <dt>n</dt><dd>speaker notes</dd>
       <dt>c</dt><dd>compare two decks side by side</dd>
       <dt>Space</dt><dd>go back from an overlay</dd>
@@ -124,6 +113,7 @@
 
 <div id="toast" class="toast" hidden></div>
 
+<script src="./page_move.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
