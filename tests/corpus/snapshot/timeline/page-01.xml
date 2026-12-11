@@ -1510,20 +1510,47 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="46" name="Rectangle 45"/>
+<p:cNvPr id="46" name="Freeform 45"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
 <p:spPr>
-<a:xfrm rot="2700000">
-<a:off x="1763431" y="6139048"/>
-<a:ext cx="101823" cy="101823"/>
+<a:xfrm>
+<a:off x="1742343" y="6117960"/>
+<a:ext cx="144000" cy="144000"/>
 </a:xfrm>
-<a:prstGeom prst="rect">
+<a:custGeom>
 <a:avLst/>
-</a:prstGeom>
+<a:gdLst/>
+<a:ahLst/>
+<a:cxnLst/>
+<a:rect l="0" t="0" r="r" b="b"/>
+<a:pathLst>
+<a:path w="144000" h="144000">
+<a:moveTo>
+<a:pt x="0" y="74880"/>
+</a:moveTo>
+<a:lnTo>
+<a:pt x="25920" y="48960"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="54720" y="77760"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="118080" y="14400"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="144000" y="40320"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="54720" y="129600"/>
+</a:lnTo>
+<a:close/>
+</a:path>
+</a:pathLst>
+</a:custGeom>
 <a:solidFill>
-<a:srgbClr val="1F5FA9"/>
+<a:srgbClr val="6B6B6B"/>
 </a:solidFill>
 <a:ln>
 <a:noFill/>
@@ -1564,7 +1591,7 @@
 <a:r>
 <a:rPr sz="1400" b="0">
 <a:solidFill>
-<a:srgbClr val="1A1A1A"/>
+<a:srgbClr val="6B6B6B"/>
 </a:solidFill>
 <a:latin typeface="Meiryo"/>
 </a:rPr>
