@@ -29,8 +29,8 @@ new = "bubble = self.theme.line_height() + 2 * s.pad"
 [[mutant]]
 name = "the name beside a mark is one line tall whatever it is written in"
 file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
-old = "max(s.mark, _written_lines(text) * line + 2 * s.bar_pad_y), wide, point=True))"
-new = "max(s.mark, cell), wide, point=True))"
+old = "max(s.mark, _written_lines(text) * line + 2 * s.bar_pad_y), wide, mark=look))"
+new = "max(s.mark, cell), wide, mark=look))"
 
 # -- the dates across the page ---------------------------------------------------
 
