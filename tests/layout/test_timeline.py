@@ -22,7 +22,7 @@ from support.pages import named  # noqa: E402
 from pptx_agent_maker import checks  # noqa: E402
 from pptx_agent_maker.layout import types  # noqa: E402
 from pptx_agent_maker.layout.parts.look import LIGHT, TONES  # noqa: E402
-from pptx_agent_maker.layout.parts.elements import Bar, Diamond, Text  # noqa: E402
+from pptx_agent_maker.layout.parts.elements import Bar, Diamond, Text, Tick  # noqa: E402
 from pptx_agent_maker.layout.parts.page import PageFullError  # noqa: E402
 from pptx_agent_maker.deck._internal.look import SLOTS, look_of  # noqa: E402
 from pptx_agent_maker.layout.tokens import DEFAULT, theme_from  # noqa: E402
@@ -110,6 +110,52 @@ class WhereThingsLand(unittest.TestCase):
         frame = built.theme.frame()
         for element in built.build():
             self.assertTrue(frame.contains(element.rect), f"{element.kind} left the frame")
+
+
+class AMarkThatIsDone(unittest.TestCase):
+    """`done = true` turns a mark into a grey tick with a grey name; a mark without it stays as it was."""
+
+    @staticmethod
+    def two_marks(**first):
+        return page([lane(marks=[{"at": 1, "text": "kickoff", **first}, {"at": 4, "text": "release"}])])
+
+    def test_a_done_mark_is_a_grey_tick_with_a_grey_name(self):
+        built = self.two_marks(done=True)
+        [tick] = [e for e in built.build() if isinstance(e, Tick)]
+        self.assertEqual(DEFAULT.palette.muted, tick.colour)
+        self.assertEqual(DEFAULT.palette.muted, named(built, "kickoff").colour)
+
+    def test_the_mark_beside_it_stays_a_diamond_with_a_dark_name(self):
+        built = self.two_marks(done=True)
+        [diamond] = [e for e in built.build() if isinstance(e, Diamond)]
+        self.assertEqual(DEFAULT.palette.accent, diamond.colour)
+        self.assertEqual(DEFAULT.palette.ink, named(built, "release").colour)
+
+    def test_a_tick_takes_the_square_the_diamond_would_have_taken(self):
+        [tick] = [e for e in self.two_marks(done=True).build() if isinstance(e, Tick)]
+        first = min((e for e in self.two_marks().build() if isinstance(e, Diamond)), key=lambda e: e.rect.left)
+        self.assertEqual(first.rect, tick.rect)
+
+    def test_done_false_is_the_same_page_as_leaving_it_out(self):
+        self.assertEqual(self.two_marks().build(), self.two_marks(done=False).build())
+
+    def test_done_that_is_not_true_or_false_is_refused(self):
+        for value in ("yes", "true", 1, 0):
+            with self.subTest(value=value), self.assertRaisesRegex(PageTypeError, "`done` as true or false"):
+                self.two_marks(done=value)
+
+    def test_the_tick_is_written_as_a_filled_shape_not_as_a_character(self):
+        deck = new_deck()
+        add_page(deck, self.two_marks(done=True).build())
+        with tempfile.TemporaryDirectory() as out:
+            path = save(deck, Path(out) / "done.pptx")
+            with zipfile.ZipFile(path) as archive:
+                xml = archive.read("ppt/slides/slide1.xml").decode("utf-8")
+            self.assertEqual([], checks.run_all(path))
+        [drawn] = [s for s in re.findall(r"<p:sp>.*?</p:sp>", xml, re.S) if "<a:custGeom" in s]
+        self.assertRegex(drawn, rf'<a:solidFill>\s*<a:srgbClr val="{DEFAULT.palette.muted}"/>')
+        self.assertIn("<a:close/>", drawn)
+        self.assertNotIn("\u2714", xml)
 
 
 class TheWordsStayWords(unittest.TestCase):

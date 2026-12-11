@@ -388,3 +388,10 @@ class Diamond(Element):
     """A point in time. `rect` is the square the diamond sits in."""
 
     colour: str
+
+
+@dataclass(frozen=True)
+class Tick(Element):
+    """A point in time that is done. `rect` is the square the tick sits in."""
+
+    colour: str

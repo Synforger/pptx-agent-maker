@@ -78,7 +78,7 @@ pptx-agent-maker lift <案件> <テンプレートの folder> \
 | `flow` | `stages` | `align_rows` `direction` | 段を左から右へ、あいだに → (= `direction = "down"` で上から下へ、段の中は横に並んで分岐)。文字の箱の流れなので図解に数えない: 絵かグラフと並べる (= `compose`) |
 | `roadmap` | `stages` | `align_rows` | 到達点までの段を矢羽根で左から右へ。各段の下にノード (= 省ける)。図解に数えない: 絵かグラフと並べる (= `compose`) |
 | `compose` | `rows` (= 格子なら `grid` と `cells`) | `backdrops` | 本体を段とマスで書く (= 行や列をまたぐ箱が要る頁は、格子に置く)。マスに部品を 1 つ (= 上の型も入る。他の箱を中に持つ枠は `panel`)。絵・グラフ・`timeline`・円の重なり・行と列にまたがる `links` で結んだ箱のどれかが 1 つ要る (= 札・表・文字・`flow`・`roadmap`・輪・木、一列の `links` だけでは拒まれる) |
-| `timeline` | `periods` `lanes` | `phases` `milestones` `links` | 期間を左から右、レーンを上から下。レーンの中に棒と印。棒に `id` を付けて `links` で棒どうしを矢印でつなげる |
+| `timeline` | `periods` `lanes` | `phases` `milestones` `links` | 期間を左から右、レーンを上から下。レーンの中に棒と印 (済んだ印は `done = true` で灰の ✔)。棒に `id` を付けて `links` で棒どうしを矢印でつなげる |
 | `chart` | `chart` | ― | 数字から描くグラフを 1 つ (= 棒・縦棒・折れ線・面・積み上げ・滝グラフ・円・ドーナツ・棒と折れ線。PowerPoint で数字を直せる) |
 | `cards` | ― | `figure` | 札が本体の頁。`figure` に絵を 1 枚書けば札の下の残りに置く (= 書かない頁は図の規則が拒む) |
 | `board` | `table` | ― | 表が主役の部品。図解に数えない (= 同上) |
@@ -762,7 +762,10 @@ bars = [
   { from = 3, to = 5, text = "shared work", spans = 2 },   # 任意。このレーンと下のレーンにまたがる
   { from = 0, to = 2, text = "name\n(note 1)\n(note 2)" },  # 名前の中の改行は、行になる
 ]
-marks = [ { at = 1, text = "1.0 release" } ]           # レーンの中の菱形
+marks = [                                              # レーンの中の菱形
+  { at = 0.5, text = "kickoff", done = true },         # 済んだ印は菱形でなく灰の ✔ (= 名前も灰)
+  { at = 1, text = "1.0 release" },
+]
 ```
 
 - **位置は期間の番号** ― 0 が最初の期間の頭、`periods` の数が最後の期間の終わり、半期間なら 0.5

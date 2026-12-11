@@ -34,7 +34,7 @@ from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Emu, Pt
 
 from ..layout.parts.elements import (Bar, Chart, Diamond, Element, Ellipse, Figure, Fill, Lead, Line, Series, Table, Text,
-                                     TEXT_INSET_Y, bullet_indent, shape_name)
+                                     TEXT_INSET_Y, Tick, bullet_indent, shape_name)
 from ..layout.parts.scales import Scale
 from ..layout.tokens import DEFAULT, MARK_FACE, Theme
 from .combined import banded, combine, primary
@@ -51,6 +51,9 @@ NO_TABLE_STYLE = "{2D5ABB26-0587-4C30-8999-92F81FD0307C}"
 
 #: 頁番号の欄の id。何の欄かは `type` が言い、id は欄を見分けるだけ (= どの頁も同じ値でよい)
 NUMBER_FIELD = "{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}"
+
+#: The outline of a tick, as fractions of its square (= x, y from the top left): two strokes of one width at 45 degrees
+TICK_OUTLINE = ((0.00, 0.52), (0.18, 0.34), (0.38, 0.54), (0.82, 0.10), (1.00, 0.28), (0.38, 0.90))
 
 
 def _colour(value: str) -> RGBColor:
@@ -80,6 +83,8 @@ def add_page(deck: Presentation, elements: list[Element], theme: Theme = DEFAULT
             _bar(slide, element, theme)
         elif isinstance(element, Diamond):
             _diamond(slide, element)
+        elif isinstance(element, Tick):
+            _tick(slide, element)
         elif isinstance(element, Line):
             write_line(slide, element, theme)
         elif isinstance(element, Ellipse):
@@ -270,6 +275,28 @@ def _diamond(slide, element: Diamond) -> None:
         Emu(side), Emu(side),
     )
     shape.rotation = 45
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = _colour(element.colour)
+    shape.line.fill.background()
+    _plain(shape)
+    shape.text_frame.paragraphs[0].text = ""
+
+
+def _tick(slide, element: Tick) -> None:
+    """A tick filling the square given, as a shape with its own path (`a:custGeom`).
+
+    Drawn rather than typed: the character U+2714 is missing from some fonts and changes shape in others.
+    """
+    rect = element.rect
+    first, *others = (f'<a:pt x="{round(rect.width * x)}" y="{round(rect.height * y)}"/>' for x, y in TICK_OUTLINE)
+    path = (f'<a:custGeom {nsdecls("a")}><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/>'
+            f'<a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="{rect.width}" h="{rect.height}">'
+            f'<a:moveTo>{first}</a:moveTo>{"".join(f"<a:lnTo>{point}</a:lnTo>" for point in others)}'
+            '<a:close/></a:path></a:pathLst></a:custGeom>')
+    shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Emu(rect.left), Emu(rect.top), Emu(rect.width), Emu(rect.height))
+    properties = shape._element.spPr
+    properties.replace(properties.find(qn("a:prstGeom")), parse_xml(path))
+    shape.name = f"Freeform {shape.shape_id - 1}"
     shape.fill.solid()
     shape.fill.fore_color.rgb = _colour(element.colour)
     shape.line.fill.background()
