@@ -21,6 +21,7 @@
 * `period` ― 期間の名前 (= 列の見出しの枠)
 * `stripe` ― 列を 1 つおきに塗る薄い地
 * `diamond` ― 時点の印
+* `tick` ― 済んだ時点の印 (= ✔)
 * `rule` ― 区切りの細い線
 * `label` ― 棒や印の隣、列の頭に付く 1 行の名前
 * `lane` ― レーンの名前
@@ -39,7 +40,7 @@ from typing import Mapping, NamedTuple, Sequence
 
 from ..geometry import Rect, cm
 from ..tokens import DEFAULT, MONO_FACE, PAPER, Band, Theme, divides
-from .elements import Bar, Chart, Diamond, Element, Ellipse, Figure, Fill, Lead, Line, Mark, Shade, Table, Text, TEXT_INSET_Y, bullet_indent
+from .elements import Bar, Chart, Diamond, Element, Ellipse, Figure, Fill, Lead, Line, Mark, Shade, Table, Text, Tick, TEXT_INSET_Y, bullet_indent
 from .look import LIGHT, Look, Style, TONES
 
 
@@ -1084,9 +1085,13 @@ class Page:
         fill, _words, edge = self.ground(tone)
         self.elements.append(Ellipse("circle", rect, fill, edge, clear))
 
-    def diamond(self, rect: Rect) -> None:
-        """A point in time, drawn in the square given."""
-        self.elements.append(Diamond("diamond", rect, self.theme.palette.accent))
+    def diamond(self, rect: Rect, *, role: str = "accent") -> None:
+        """A point in time, drawn in the square given, in the colour of a role (= `ink` / `muted` / `accent`)."""
+        self.elements.append(Diamond("diamond", rect, self._role_colour(role)))
+
+    def tick(self, rect: Rect, *, role: str = "muted") -> None:
+        """A point in time that is done: a tick drawn in the square given, in the colour of a role."""
+        self.elements.append(Tick("tick", rect, self._role_colour(role)))
 
     def rule(self, rect: Rect, *, weight: str = "light") -> None:
         """A thin line. `light` divides lanes, `firm` marks where one period ends and the next
@@ -1106,10 +1111,8 @@ class Page:
         ⚠ **折り返さない。**隣の物に付く名前なので、長すぎれば横へ伸びる ― 2 行に折ると
         下の段に乗る。
         """
-        p = self.theme.palette
         size = self.theme.type.body if size is None else size
-        colour = {"ink": p.ink, "muted": p.muted, "accent": p.accent}[role]
-        self.elements.append(Text("label", rect, text, size, colour,
+        self.elements.append(Text("label", rect, text, size, self._role_colour(role),
                                   bold=role == "accent" if bold is None else bold, align=align))
 
     def lane(self, rect: Rect, name: str) -> None:
@@ -1124,6 +1127,11 @@ class Page:
         """
         fill, _words, edge = self.ground(tone)
         self.elements.append(Fill("backdrop", rect, fill, outline=edge))
+
+    def _role_colour(self, role: str) -> str:
+        """The palette's colour for a role a mark or its name is written in."""
+        p = self.theme.palette
+        return {"ink": p.ink, "muted": p.muted, "accent": p.accent}[role]
 
     def _footer(self, text: str) -> None:
         """Where the numbers came from."""

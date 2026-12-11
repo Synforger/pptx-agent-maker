@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from numbers import Real
 
@@ -45,6 +46,24 @@ def _written_lines(text: str) -> int:
     return text.count("\n") + 1
 
 
+@dataclass(frozen=True)
+class _MarkLook:
+    """How a mark in one state is drawn: its shape, the colour of the shape and the colour of its name."""
+
+    #: the `Page` method that draws the shape in a square
+    draw: Callable[..., None]
+    #: colour roles (= `ink` / `muted` / `accent`)
+    shape_role: str
+    name_role: str
+
+
+#: One row for each state a mark can be in. Drawing only looks the row up; `_mark_look` picks it from what was written.
+MARK_LOOKS = {
+    "ahead": _MarkLook(Page.diamond, "accent", "ink"),
+    "done": _MarkLook(Page.tick, "muted", "muted"),
+}
+
+
 @dataclass
 class _Piece:
     """One thing on the time axis: a bar, a mark or a date, with the room its name takes."""
@@ -57,7 +76,8 @@ class _Piece:
     tall: int
     #: 名前の幅 (= 隣に書くときに取る)
     wide: int = 0
-    point: bool = False
+    #: how it is drawn when it is a mark (= None for a bar and a date)
+    mark: _MarkLook | None = None
     row: int = 0
     #: 棒が書いた見た目 (= 地が空ならレーンの色)
     style: Style = Style(tone="")
@@ -105,8 +125,8 @@ class _Lane:
     name: str
     tone: str
     bars: list[_Written]
-    #: 印 (= 何番目の印か, 時点, 名前)
-    marks: list[tuple[str, float, str]]
+    #: 印 (= 何番目の印か, 時点, 名前, 描き方)
+    marks: list[tuple[str, float, str, _MarkLook]]
     #: またがる棒がこのレーンを覆う時期 (= ここから出る棒と、上のレーンから降りてくる棒)
     walls: list[tuple[float, float, str]]
 
@@ -198,6 +218,14 @@ def _reach(bar: dict, left: int, what: str) -> int:
             f"timeline: {what} spans {value} lanes, but only {left} "
             f"{'is' if left == 1 else 'are'} left from its own lane down")
     return value
+
+
+def _mark_look(mark: dict, what: str) -> _MarkLook:
+    """How a mark is drawn, from the state it was written in (= `done`, false when left out)."""
+    done = mark.get("done", False)
+    if not isinstance(done, bool):
+        raise PageTypeError(f"timeline: {what} needs `done` as true or false, not {done!r}")
+    return MARK_LOOKS["done" if done else "ahead"]
 
 
 def _bar_rows(spec: Spec, bar: dict, reach: int, what: str) -> tuple:
@@ -393,8 +421,9 @@ def _read(spec: Spec) -> _Plan:
                     covered[under].append((start, end, what))
         for number, mark in enumerate(lane.get("marks") or [], start=1):
             what = f"lane {index}, mark {number}"
-            only_keys(mark, {"at", "text"}, f"timeline: {what}")
-            marks.append((what, _position(mark, "at", count, what), str(mark.get("text", ""))))
+            only_keys(mark, {"at", "text", "done"}, f"timeline: {what}")
+            marks.append((what, _position(mark, "at", count, what), str(mark.get("text", "")),
+                          _mark_look(mark, what)))
         # 色の役を書いたレーンはその色、書かなければ 2 つの薄い地の交互 (= 隣と見分けるだけ)
         tone = read_tone(spec, lane, f"timeline: lane {index}", TONES[(index - 1) % 2])
         read.append((str(lane.get("name", "")), tone, bars, marks))
@@ -417,7 +446,7 @@ def _read(spec: Spec) -> _Plan:
                         f"timeline: {other} runs under {what}, which spans lane {index} from "
                         f"{start:g} to {end:g} — a spanning bar takes the whole lane; end one "
                         "where the other starts")
-            for other, position, _text in marks:
+            for other, position, _text, _look in marks:
                 if start <= position <= end:
                     raise PageTypeError(
                         f"timeline: {other} sits on {what}, which spans lane {index} from "
@@ -506,7 +535,7 @@ def _measure(page: Page, spec: Spec, plot: _Plot, plan: _Plan, size: float) -> _
                 side, lines = "in", theme.wraps(text, max(inner, 1), size)
             pieces.append(_Piece(left, right, text, side, lines * line + 2 * s.bar_pad_y, wide,
                                  style=written.style, ident=written.ident))
-        for what, position, text in lane.marks:
+        for what, position, text, look in lane.marks:
             where = plot.at(position)
             left, right = where - s.mark // 2, where - s.mark // 2 + s.mark
             wide = theme.width(text, size)
@@ -520,7 +549,7 @@ def _measure(page: Page, spec: Spec, plot: _Plot, plan: _Plan, size: float) -> _
                 raise PageFullError(
                     f"the name of {what} ({text!r}) is wider than the timeline itself")
             pieces.append(_Piece(left, right, text, side,
-                                 max(s.mark, _written_lines(text) * line + 2 * s.bar_pad_y), wide, point=True))
+                                 max(s.mark, _written_lines(text) * line + 2 * s.bar_pad_y), wide, mark=look))
         name_tall = theme.wrapped_height(lane.name, plot.names.width, plot.lane_size, bold=True)
         rows = _rows(pieces, s.gap_s)
         # 自分の物を持たないレーン (= 上から降りてくる棒に覆われるだけ) も 1 段ぶんは取る
@@ -626,9 +655,9 @@ def _place(page: Page, spec: Spec, plot: _Plot, plan: _Plan, layout: _Layout) ->
             tops.append(tops[-1] + tall + extra + s.row_gap)
         for piece in lane.pieces:
             top, tall = tops[piece.row], lane.heights[piece.row] + extra
-            if piece.point:
+            if piece.mark:
                 shape = Rect(piece.left, top + (tall - s.mark) // 2, s.mark, s.mark)
-                page.diamond(shape)
+                piece.mark.draw(page, shape, role=piece.mark.shape_role)
             else:
                 shape = Rect(piece.left, top, piece.right - piece.left, tall)
                 if piece.rows:
@@ -638,12 +667,13 @@ def _place(page: Page, spec: Spec, plot: _Plot, plan: _Plan, layout: _Layout) ->
                 if piece.ident:
                     named[piece.ident] = shape
             solid.append(shape)
+            name_role = piece.mark.name_role if piece.mark else "ink"
             if piece.side == "right":
                 solid.append(Rect(piece.right + s.gap_s, top, piece.wide, tall))
-                page.label(solid[-1], piece.text, size=size)
+                page.label(solid[-1], piece.text, role=name_role, size=size)
             elif piece.side == "left":
                 solid.append(Rect(piece.left - s.gap_s - piece.wide, top, piece.wide, tall))
-                page.label(solid[-1], piece.text, align="right", size=size)
+                page.label(solid[-1], piece.text, align="right", role=name_role, size=size)
 
     # またがる棒は区切りの線の上に置く (= 覆うレーンの間の線を棒が隠し、1 本に見える)
     for number, reach, piece in layout.across:

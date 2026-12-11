@@ -40,7 +40,7 @@ bars = [
 
 [[pages.lanes]]
 name = "Marks only"
-marks = [{ at = 0, text = "start" }, { at = 3, text = "half way" }]
+marks = [{ at = 0, text = "start", done = true }, { at = 3, text = "half way" }]
 
 [[pages]]
 kind = "declare"

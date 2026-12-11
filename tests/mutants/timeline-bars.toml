@@ -107,23 +107,23 @@ new = "        solid.append(shape)\n"
 name = "an arrow goes through a bar standing between its ends"
 file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
 old = '''            solid.append(shape)
-            if piece.side == "right":'''
-new = '''            if piece.side == "right":'''
+            name_role = piece.mark.name_role if piece.mark else "ink"'''
+new = '''            name_role = piece.mark.name_role if piece.mark else "ink"'''
 
 [[mutant]]
 name = "an arrow goes through the name set to the right of a bar"
 file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
 old = '''                solid.append(Rect(piece.right + s.gap_s, top, piece.wide, tall))
-                page.label(solid[-1], piece.text, size=size)'''
-new = "                page.label(Rect(piece.right + s.gap_s, top, piece.wide, tall), piece.text, size=size)"
+                page.label(solid[-1], piece.text, role=name_role, size=size)'''
+new = "                page.label(Rect(piece.right + s.gap_s, top, piece.wide, tall), piece.text, role=name_role, size=size)"
 
 [[mutant]]
 name = "an arrow goes through the name set to the left of a bar"
 file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
 old = '''                solid.append(Rect(piece.left - s.gap_s - piece.wide, top, piece.wide, tall))
-                page.label(solid[-1], piece.text, align="right", size=size)'''
+                page.label(solid[-1], piece.text, align="right", role=name_role, size=size)'''
 new = '''                page.label(Rect(piece.left - s.gap_s - piece.wide, top, piece.wide, tall),
-                           piece.text, align="right", size=size)'''
+                           piece.text, align="right", role=name_role, size=size)'''
 
 [[mutant]]
 name = "the arrows are given nothing to keep clear of"
