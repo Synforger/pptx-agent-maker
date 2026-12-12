@@ -1,6 +1,6 @@
 """A whole page type laid into one cell, written the way that type is written (= `flow = { stages = [ … ] }`).
 
-型の描き手 (= `core/registry.py` の `TYPES`) をそのまま呼ぶ。型は 1 つの包みに 6 つ登録する (= `figures`・
+型の描き手 (= `core/registry.py` の `TYPES`。木に割れない `timeline` は `DRAWERS`) をそのまま呼ぶ。型は 1 つの包みに 6 つ登録する (= `figures`・
 `figure_grid`・`flow`・`roadmap`・`timeline`・`agenda`)。`board` は描き手が何も描かない型なので `board.py`。
 """
 
@@ -10,7 +10,7 @@ from ...geometry import Rect
 from ...parts.page import Page
 from ..core.part import Part, Room
 from ..core.read import Spec
-from ..core.registry import TYPES, PageTypeError
+from ..core.registry import DRAWERS, TYPES, PageTypeError
 
 
 class Body(Part):
@@ -25,7 +25,7 @@ class Body(Part):
     def draw(self, page: Page, spec: Spec, read: object, rect: Rect, what: str, room: Room) -> Rect | None:
         if not isinstance(read, dict):
             raise PageTypeError(f"`{self.name}` is a table of that type's own keys")
-        filler, needs, takes, _figure = TYPES[self.name]
+        filler, needs, takes = DRAWERS[self.name] if self.name in DRAWERS else TYPES[self.name][:3]
         missing = sorted(needs - read.keys())
         if missing:
             raise PageTypeError(f"{self.name}: missing {', '.join(missing)} — this type is not that part without it")

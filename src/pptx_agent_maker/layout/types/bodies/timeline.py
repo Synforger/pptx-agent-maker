@@ -27,9 +27,10 @@ from ...tokens import Theme
 from ...parts.look import Style, TONES
 from ...parts.page import Page, PageFullError
 from ..core.read import LOOK_KEYS, Spec, only_keys, read_style, read_tone
-from ..core.registry import PageTypeError, register
+from ..core.registry import DRAWERS, PageTypeError, drawer
 from ..core.rows import cell_part, rows_height, stack
 from . import arrange
+from .compose import expansion
 from .flow import no_legend
 
 
@@ -724,7 +725,7 @@ def _place(page: Page, spec: Spec, plot: _Plot, plan: _Plan, layout: _Layout) ->
                        stone.text, align="right", role="accent", size=size)
 
 
-@register("timeline", needs=["periods", "lanes"], takes=["phases", "milestones", "links"])
+@drawer("timeline", needs=["periods", "lanes"], takes=["phases", "milestones", "links"])
 def _timeline(page: Page, spec: Spec, area: Rect) -> None:
     """Periods left to right, lanes top to bottom, bars and marks on the lanes.
 
@@ -769,3 +770,10 @@ def _timeline(page: Page, spec: Spec, area: Rect) -> None:
         raise refused
     page.drew_a_diagram()  # レーンと棒で組んだ線表そのものが、この頁の図解
     _place(page, spec, plot, plan, layout)
+
+
+@expansion("timeline", needs=DRAWERS["timeline"][1], takes=DRAWERS["timeline"][2], figure=True)
+def _timeline_as_a_cell(spec: Spec) -> dict:
+    """The timeline written as rows: one row, one cell that holds it (= its bars are not cells of a grid, so it is not split)."""
+    _filler, needs, takes = DRAWERS["timeline"]
+    return {"rows": [{"cells": [{"timeline": {key: value for key, value in spec.data.items() if key in needs | takes}}]}]}

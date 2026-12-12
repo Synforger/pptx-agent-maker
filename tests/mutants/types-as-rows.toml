@@ -79,3 +79,9 @@ name = "a pair of figures is read one caption at a time wrongly"
 file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
 old = "(item[0], str(item[1]) if len(item) > 1 else \"\")"
 new = "(item[0], \"\")"
+
+[[mutant]]
+name = "the timeline cell is given the whole page's keys"
+file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
+old = "if key in needs | takes}}]}"
+new = "if True}}]}"

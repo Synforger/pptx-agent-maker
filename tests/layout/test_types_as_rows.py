@@ -96,5 +96,27 @@ class PicturesAsRows(unittest.TestCase):
         self.assertIn("`columns` must be at least 1", str(stopped.exception))
 
 
+class ATimelineIsOneCell(unittest.TestCase):
+    """`timeline`: its bars are not cells of a grid, so it is written as one row holding one cell that draws it."""
+
+    PLAN = {"periods": ["Now", "Next"], "lanes": [{"name": "Work", "bars": [{"from": 0, "to": 1, "text": "Decide"}]}]}
+
+    def test_the_page_is_the_page_of_a_row_that_holds_the_timeline(self) -> None:
+        written = build({"type": "compose", "title": "A page", "rows": [{"cells": [{"timeline": self.PLAN}]}]})
+        page = build({"type": "timeline", "title": "A page", **self.PLAN})
+        self.assertEqual(written.build(), page.build())
+
+    def test_a_table_added_to_it_stands_under_what_it_used(self) -> None:
+        page = build({"type": "timeline", "title": "A page", **self.PLAN, "table": TABLE})
+        bars = max(element.rect.bottom for element in page.build() if element.kind == "bar")
+        self.assertEqual(1, len(of_kind(page, "table")))
+        self.assertGreater(of_kind(page, "table")[0].rect.top, bars)
+
+    def test_a_key_the_timeline_does_not_read_is_refused_by_name(self) -> None:
+        with self.assertRaises(PageTypeError) as stopped:
+            build({"type": "timeline", "title": "A page", **self.PLAN, "colour": "red"})
+        self.assertIn("does not take colour", str(stopped.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
