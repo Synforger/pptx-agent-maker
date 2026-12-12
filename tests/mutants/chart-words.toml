@@ -1,0 +1,98 @@
+# The words inside a chart (= its title, axis names, item names and series names) are read by the checks that read a
+# page's words: our file names, words the specimen left behind, type below the floor, and a word wider than the chart.
+
+tests = ["tests/checks/test_chart_words.py"]
+
+# -- the checks (= checks/rules/) ------------------------------------------
+
+[[mutant]]
+name = "internal_names leaves the words of a chart out"
+file = "src/pptx_agent_maker/checks/rules/internal_names.py"
+old = '[*page.texts(), *page.chart_lines()]'
+new = 'page.texts()'
+
+[[mutant]]
+name = "unreplaced leaves the words of a chart out"
+file = "src/pptx_agent_maker/checks/rules/unreplaced.py"
+old = '[*page.texts(), *page.chart_lines()]'
+new = 'page.texts()'
+
+[[mutant]]
+name = "type_floor leaves the sizes of a chart out"
+file = "src/pptx_agent_maker/checks/rules/type_floor.py"
+old = 'for size in page.chart_sizes() if size < floor)'
+new = 'for size in [] if size < floor)'
+
+[[mutant]]
+name = "type_floor measures a chart by the floor of the deck, not of its page"
+file = "src/pptx_agent_maker/checks/rules/type_floor.py"
+old = 'for size in page.chart_sizes() if size < floor)'
+new = 'for size in page.chart_sizes() if size < deck_floor)'
+
+[[mutant]]
+name = "broken_words leaves the words of a chart out"
+file = "src/pptx_agent_maker/checks/rules/broken_words.py"
+old = '        for chart, frame in zip(page.charts, page.chart_frames):'
+new = '        for chart, frame in ():'
+
+[[mutant]]
+name = "broken_words takes the room of a chart from its width alone"
+file = "src/pptx_agent_maker/checks/rules/broken_words.py"
+old = 'room = max(frame.width, frame.height)'
+new = 'room = frame.width'
+
+[[mutant]]
+name = "broken_words takes the room of a chart from its smaller side"
+file = "src/pptx_agent_maker/checks/rules/broken_words.py"
+old = 'room = max(frame.width, frame.height)'
+new = 'room = min(frame.width, frame.height)'
+
+[[mutant]]
+name = "broken_words tells a word once for each series that keeps it"
+file = "src/pptx_agent_maker/checks/rules/broken_words.py"
+old = '    return list(dict.fromkeys(found))'
+new = '    return found'
+
+[[mutant]]
+name = "broken_words leaves the item and series names of a chart out"
+file = "src/pptx_agent_maker/checks/rules/broken_words.py"
+old = '    for letters in (*paragraphs, *names):'
+new = '    for letters in (*paragraphs,):'
+
+[[mutant]]
+name = "broken_words leaves the titles and axis names of a chart out"
+file = "src/pptx_agent_maker/checks/rules/broken_words.py"
+old = '    for letters in (*paragraphs, *names):'
+new = '    for letters in (*names,):'
+
+# -- the reader (= _common/slide.py) ---------------------------------------
+
+[[mutant]]
+name = "a chart keeps no default size for the words that write none"
+file = "src/pptx_agent_maker/_common/slide.py"
+old = 'block = CHART_WIDE_TEXT.search(xml)'
+new = 'block = None'
+
+[[mutant]]
+name = "the sizes the text blocks of a chart default to are left out"
+file = "src/pptx_agent_maker/_common/slide.py"
+old = '    sizes += [int(found) / 100 for block in CHART_TEXT_DEFAULTS.findall(xml) for found in DEFAULT_RUN_SIZE.findall(block)]'
+new = '    sizes += []'
+
+[[mutant]]
+name = "the sizes the runs of a chart write are left out"
+file = "src/pptx_agent_maker/_common/slide.py"
+old = '    sizes = [int(declared.group(1)) / 100 for body in RUN.findall(xml)'
+new = '    sizes = [int(declared.group(1)) / 100 for body in []'
+
+[[mutant]]
+name = "the frame a chart stands in is not found"
+file = "src/pptx_agent_maker/_common/slide.py"
+old = 'parts.setdefault(target.group(1), frames.get(identity.group(1)) if identity else None)'
+new = 'parts.setdefault(target.group(1), None)'
+
+[[mutant]]
+name = "an item name is kept once for each series that writes it"
+file = "src/pptx_agent_maker/_common/slide.py"
+old = 'return list(dict.fromkeys(line for chart in self.charts for line in chart_lines_of(chart)))'
+new = 'return [line for chart in self.charts for line in chart_lines_of(chart)]'
