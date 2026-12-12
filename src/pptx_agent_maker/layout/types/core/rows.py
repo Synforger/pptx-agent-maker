@@ -473,24 +473,25 @@ def lay_cells(page: Page, spec: Spec, grid, cells, backdrops, area: Rect, where:
     """
     s = page.theme.spacing
     widths, heights, (gap_x, gap_y) = _read_grid(page, grid, where)
-    try:
-        across = area.columns(widths, gap=gap_x)
-        down = [] if heights == CONTENT else area.rows(heights, gap=gap_y)
-    except ValueError as reason:
-        raise PageFullError(f"{where}: the grid is {len(widths)} columns by {len(heights)} rows, and the gaps between "
-                            f"them are wider than the {area.width} x {area.height} EMU of the body — fewer columns "
-                            "or rows; nothing will shrink") from reason
     backdrops = _listed(backdrops, "backdrops", where)
     cells = _listed(cells, "cells", where)
     if not cells:
         raise PageTypeError(f"{where}: `cells` is empty — write at least one [[cells]]")
+    try:
+        across = (_content_columns(page, spec, area, widths, heights, cells, backdrops, insets, gap_x, where)
+                  if CONTENT in widths else area.columns(widths, gap=gap_x))
+        down = [] if heights == CONTENT else area.rows(heights, gap=gap_y)
+    except ValueError as reason:
+        raise PageFullError(f"{where}: the grid is {len(widths)} columns by {'content' if heights == CONTENT else len(heights)} rows, and the gaps between "
+                            f"them are wider than the {area.width} x {area.height} EMU of the body — fewer columns "
+                            "or rows; nothing will shrink") from reason
     if heights == CONTENT:
         down = _content_rows(page, spec, area, across, backdrops, cells, insets, gap_y, where)
     try:
         _lay(page, spec, (across, down), backdrops, cells, insets, seen, where)
     except PageFullError as reason:
         raise PageFullError(
-            f"{reason}{_columns_that_fit(page, spec, area, widths, down, backdrops, cells, insets, gap_x, where)}") from reason
+            f"{reason}{'' if CONTENT in widths else _columns_that_fit(page, spec, area, widths, down, backdrops, cells, insets, gap_x, where)}") from reason
 
 
 def _drawn(seen: LaidCell, drawn: Rect, cell: dict) -> LaidCell:
@@ -532,6 +533,8 @@ def _lay(page: Page, spec: Spec, squares: tuple[list[Rect], list[Rect]], backdro
                                 "in them — fewer rows or columns, or a larger share for them; nothing will "
                                 "shrink") from reason
         natural = cell_height(page, spec, cell, rect.width, what)
+        if natural is not None and cell_least(page, spec, cell, rect.width, what) is not None:
+            natural = min(natural, rect.height)             # 詰められる部品は、行が詰めた高さで立つ
         at = len(seen)
         seen.append(LaidCell(str(cell["id"]) if "id" in cell else None, rect, _blank(spec, cell, what), rect))
         # 格子のカードは字を箱の上端から置く (= 行をまたぐカードと 1 行のカードで箱の高さが違い、縦の中央に
@@ -658,10 +661,10 @@ def _read_bands(spec: Spec, backdrops, rows, where: str) -> list[tuple[int, int,
 
 
 def _off_the_grid(cell: dict, what: str) -> None:
-    """Refuse a grid outside a cell of a grid (= in a cell of rows, or laid over a part): see `cells/grid.py`."""
+    """Refuse a grid laid over a part (= `layers`): a grid stands in a cell of a grid or of rows, not on another part (see `cells/grid.py`)."""
     if "grid" in cell:
-        raise PageTypeError(f"{what}: a `grid` stands in a cell of a grid (= a page written with `grid`) — elsewhere, "
-                            "set the cells side by side in a row, or stack them with `rows`")
+        raise PageTypeError(f"{what}: a `grid` is laid over a part — a grid stands in a cell of a grid or of a row, "
+                            "so set it beside the part, or stack them with `rows`")
 
 
 def _columns_that_fit(page: Page, spec: Spec, area: Rect, written: list[float], down: list[Rect], backdrops: list,
@@ -765,10 +768,11 @@ def _scratch(page: Page) -> Page:
     return copied
 
 
-def _read_grid(page: Page, grid, where: str) -> tuple[list[float], list[float] | str, tuple[int, int]]:
+def _read_grid(page: Page, grid, where: str) -> tuple[list[float | str], list[float] | str, tuple[int, int]]:
     """The shares the columns and the rows of a grid take, and the gaps between them.
 
-    `{ columns = [1, 3], rows = [1, 1], gap = "s" }`。行は `"content"` とも書ける。`gap` は列の間と行の間 (= 書かなければ
+    `{ columns = [1, 3], rows = [1, 1], gap = "s" }`。行は `"content"` とも書ける。列は `"content"` を 1 つずつ書ける
+    (= `columns = ["content", 1]`。その列は、1 列だけで立つマスの中の字の幅を取り、残りを比の列が分ける)。`gap` は列の間と行の間 (= 書かなければ
     使い方の `gap_x` と `gap_y`)。`"s"`・`"m"`・`"l"` 1 つなら両方、`["m", "s"]` なら (列の間, 行の間)。
     """
     what = f"{where}: grid"
@@ -783,7 +787,10 @@ def _read_grid(page: Page, grid, where: str) -> tuple[list[float], list[float] |
             raise PageTypeError(f"{what}: `{key}` is a list of shares, one for each of the {key} of the grid, "
                                 f"as in {key} = [1, 1]" + (f", or \"{CONTENT}\" (= each row as tall as its cells)"
                                                            if key == "rows" else ""))
-        shares.append([read_weight({"weight": share}, f"{what}, {key}") for share in written])
+        shares.append([share if key == "columns" and share == CONTENT else read_weight({"weight": share}, f"{what}, {key}")
+                       for share in written])
+    if all(share == CONTENT for share in shares[0]):
+        raise PageTypeError(f"{what}: `columns` is all \"{CONTENT}\" — a column takes the rest the others leave, so one is a share, as in columns = [\"{CONTENT}\", 1]")
     s = page.theme.spacing
     gaps = (s.gap_x, s.gap_y)
     if "gap" in grid:
@@ -793,6 +800,38 @@ def _read_grid(page: Page, grid, where: str) -> tuple[list[float], list[float] |
             raise PageTypeError(f"{what}: `gap` is one of 's', 'm', 'l', or a pair [across, down] of them, not {written!r}")
         gaps = tuple(read_gap(page, {"gap": each}, "gap", 0, what) for each in pair)
     return shares[0], shares[1], gaps
+
+
+def _content_columns(page: Page, spec: Spec, area: Rect, widths: list, heights, cells: list, backdrops: list,
+                     insets: tuple[int, int], gap: int, where: str) -> list[Rect]:
+    """The columns of a grid some of which are as wide as their words (= `columns = ["content", 1]`).
+
+    その列の幅は、1 列だけで立つマスの文章の、一番長い行の字の幅に、マスの寄せ幅を両側に足した物。残りの幅は、比の列が
+    分け合う (= 比の列が無いなら、幅の合計は `area` に収まるだけ)。
+    """
+    count = len(heights) if heights != CONTENT else max(_last_row(cell, f"{where}: cell {number}")
+                                                         for number, cell in enumerate(cells, start=1))
+    backed = {square for number, backdrop in enumerate(backdrops, start=1)
+              for square in squares_of(*span_of(backdrop, count, len(widths), f"{where}: backdrop {number}"))}
+    taken: list[int | None] = [None if share != CONTENT else 0 for share in widths]
+    for number, cell in enumerate(cells, start=1):
+        what = f"{where}: cell {number}"
+        first, last = span_of(cell, count, len(widths), what)
+        if widths[first[1]] != CONTENT or first[1] != last[1]:
+            continue
+        part = cell_part(cell, what)
+        with _said(what, typed=False):
+            wide = part.natural_width(page, spec, part.read(spec, cell, what), what)
+        if wide is None:
+            raise PageTypeError(f"{what}: a column of `\"{CONTENT}\"` takes the width of the words a text holds, and this "
+                                f"cell holds a {part.name} — give the column a number, as in columns = [2, 1]")
+        taken[first[1]] = max(taken[first[1]] or 0, wide + 2 * cell_inset(first, last, backed, insets))
+    for column, share in enumerate(taken, start=1):
+        if share == 0:
+            raise PageTypeError(f"{where}: column {column} of the grid is \"{CONTENT}\" and no cell stands in it alone — "
+                                "a column as wide as its words takes its width from the cells that fill it")
+    columns = lay_columns(area.width, gap, [1.0 if share == CONTENT else float(share) for share in widths], taken, where)
+    return [Rect(area.left + column.left, area.top, column.width, area.height) for column in columns]
 
 
 def _content_rows(page: Page, spec: Spec, area: Rect, across: list[Rect], backdrops: list, cells: list,
@@ -807,7 +846,10 @@ def _content_rows(page: Page, spec: Spec, area: Rect, across: list[Rect], backdr
     backed = {square for number, backdrop in enumerate(backdrops, start=1)
               for square in squares_of(*span_of(backdrop, count, len(across), f"{where}: backdrop {number}"))}
     heights = [0] * count
+    floors = [0] * count
     held = [False] * count
+    brings = [False] * count
+    grows = [False] * count
     for number, cell in enumerate(cells, start=1):
         what = f"{where}: cell {number}"
         only_keys(cell, {"at", "span", *cell_keys()}, what)
@@ -817,6 +859,9 @@ def _content_rows(page: Page, spec: Spec, area: Rect, across: list[Rect], backdr
         inset = cell_inset(first, last, backed, insets)
         width = across[last[1]].right - across[first[1]].left - 2 * inset
         natural = cell_height(page, spec, cell, max(width, 1), what)
+        low = cell_least(page, spec, cell, max(width, 1), what)
+        brings[first[0]] = brings[first[0]] or low is not None
+        grows[first[0]] = grows[first[0]] or (low is not None and _grows(page, cell))
         if natural is None:
             natural = cell_fit(page, spec, cell, max(width, 1), what)
         if natural is None:
@@ -824,6 +869,7 @@ def _content_rows(page: Page, spec: Spec, area: Rect, across: list[Rect], backdr
                                 "and a grid whose rows are as tall as their cells (= `rows = \"content\"`) has no "
                                 "rest to give it — give the grid its rows as shares, or put the part in a `card`")
         heights[first[0]] = max(heights[first[0]], natural + 2 * inset)
+        floors[first[0]] = max(floors[first[0]], (natural if low is None else low) + 2 * inset)
         held[first[0]] = True
     for row, has in enumerate(held, start=1):
         if not has:
@@ -831,6 +877,16 @@ def _content_rows(page: Page, spec: Spec, area: Rect, across: list[Rect], backdr
                                 "rows are as tall as their cells takes each row's height from them, and a cell "
                                 "across rows decides none")
     needs = sum(heights) + gap * (count - 1)
+    if needs > area.height and any(brings):
+        # 中の絵を詰められるマスを持つ行は、詰められる分の比で縮める (= 縮めきっても入らなければ、下で止める)
+        cut = bring_down(heights, floors, needs - area.height)
+        if cut is not None:
+            heights, needs = cut, area.height
+    if needs < area.height and page.theme.box_height == "page" and any(grows):
+        # 頁の高さを使う資料では、箱を持つ行が残りを等しく受ける (= 字の分の高さに、等しい取り分を足す)
+        more = iter(spread(area.height - needs, sum(grows)))
+        heights = [height + (next(more) if grown else 0) for height, grown in zip(heights, grows)]
+        needs = area.height
     if needs > area.height:
         raise PageFullError(f"{where}: the rows of the grid need {needs} EMU of height for their cells and there are "
                             f"{area.height} — fewer or shorter cells; nothing will shrink")
@@ -916,7 +972,6 @@ def _measure(page: Page, spec: Spec, rows, width: int, where: str, *, fitting: b
             raise PageTypeError(f"{what} has no cells — write [[…cells]] under it, one per part")
         for index, cell in enumerate(cells, start=1):
             only_keys(cell, {"weight", *cell_keys()}, f"{what}, cell {index}")
-            _off_the_grid(cell, f"{what}, cell {index}")
         taken = _content_widths(page, spec, cells, what)
         weights = [read_weight(cell, f"{what}, cell {index}") if width_taken is None else 1.0
                    for index, (cell, width_taken) in enumerate(zip(cells, taken), start=1)]

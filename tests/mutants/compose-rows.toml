@@ -95,12 +95,6 @@ old = "        left += size + gap"
 new = "        left += size"
 
 [[mutant]]
-name = "a cell of `weight = content` holding no words is let through"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "        if wide is None:\n            raise PageTypeError"
-new = "        if False:\n            raise PageTypeError"
-
-[[mutant]]
 name = "words that take their width are set in a frame that wraps"
 file = "src/pptx_agent_maker/layout/types/cells/text.py"
 old = "            page.label(room.stood, str(read[\"text\"]), align=align, size=size, bold=bold)"
@@ -227,12 +221,6 @@ old = "            page.stage(rect, str(read[\"text\"]))"
 new = "            page.text(rect, str(read[\"text\"]))"
 
 [[mutant]]
-name = "a stage heading is counted without the bold of its face"
-file = "src/pptx_agent_maker/layout/types/cells/text.py"
-old = "page.theme.type.stage, bold=True)"
-new = "page.theme.type.stage)"
-
-[[mutant]]
 name = "a remark is counted at the width of the cell, without the insets of its frame"
 file = "src/pptx_agent_maker/layout/types/cells/text.py"
 old = "max(width - 2 * page.theme.spacing.text_inset, 1),\n                                             page.theme.type.body)"
@@ -297,3 +285,21 @@ name = "a gap that is not a pair is let through"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "        if len(pair) != 2:"
 new = "        if False:"
+
+[[mutant]]
+name = "a cell of `weight = content` holding no words is let through"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        if wide is None:\n            raise PageTypeError(f\"{where}: `weight"
+new = "        if False:\n            raise PageTypeError(f\"{where}: `weight"
+
+[[mutant]]
+name = "a column of content holding no words is let through"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        if wide is None:\n            raise PageTypeError(f\"{what}: a column of"
+new = "        if False:\n            raise PageTypeError(f\"{what}: a column of"
+
+[[mutant]]
+name = "a stage heading is counted without the bold of its face"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "return page.theme.wrapped_height(str(read[\"text\"]), width, page.theme.type.stage, bold=True)"
+new = "return page.theme.wrapped_height(str(read[\"text\"]), width, page.theme.type.stage)"

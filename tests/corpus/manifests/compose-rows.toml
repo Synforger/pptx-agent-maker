@@ -92,6 +92,20 @@ cells = [
 [[pages]]
 kind = "declare"
 type = "compose"
+title = "A column as wide as its names (`columns = [\"content\", …]`, `role = \"name\"`)"
+condition = "The names column is as wide as the longest name; each name stands in the middle of the whole height of its row"
+grid = { columns = ["content", 2, 1], rows = "content", gap = ["m", "s"] }
+cells = [
+  { at = [1, 1], text = "Plan", role = "name" },
+  { at = [1, 2], card = { heading = "Agreed on Monday", body = "What the week is for, and what it leaves out, in a few lines" } },
+  { at = [2, 1], text = "Build and check", role = "name" },
+  { at = [2, 2], card = { heading = "Two weeks", body = "Then a review" } },
+  { at = [1, 3], span = [2, 1], figure = "square.png" },
+]
+
+[[pages]]
+kind = "declare"
+type = "compose"
 title = "Two pictures that do not both fit come down by the same share"
 condition = "Each is brought down by the same share of the height it fits, so they stand as wide as each other"
 rows = [

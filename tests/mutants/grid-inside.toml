@@ -49,12 +49,6 @@ old = "        return [[{\"cells\": cells}]] if isinstance(cells, list) and cell
 new = "        return []"
 
 [[mutant]]
-name = "a grid stands in a cell of rows"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "            _off_the_grid(cell, f\"{what}, cell {index}\")"
-new = "            pass"
-
-[[mutant]]
 name = "a grid is laid over a part"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "    _off_the_grid(layer, where)"

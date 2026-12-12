@@ -191,6 +191,13 @@ class RowsAcrossStages(unittest.TestCase):
                 self.assertEqual(left.top, right.top)
                 self.assertEqual(left.height, right.height)
 
+    def test_the_arrow_between_two_stages_stands_across_all_the_rows(self):
+        built = page(self.STAGES, align_rows=True)
+        (arrow,) = [e for e in built.build() if e.kind == "marker"]
+        tops = [rect.top for heading in ("Core", "Apps") for rect in self.boxes(built, heading)]
+        partners = self.boxes(built, "Partners")[0]
+        self.assertEqual((min(tops), partners.bottom), (arrow.rect.top, arrow.rect.bottom))
+
     def test_a_row_is_as_tall_as_its_tallest_node_and_no_taller(self):
         aligned = page(self.STAGES, align_rows=True)
         loose = page(self.STAGES)

@@ -262,6 +262,15 @@ class FlowsAndRoadsTakeThePage(unittest.TestCase):
         self.assertEqual(box_of(built, "A1").rect.height, box_of(built, "B1").rect.height)
         self.assertEqual(body_of(PAGE).bottom, box_of(built, "A3").rect.bottom)
 
+    def test_in_a_deck_of_words_height_aligned_rows_and_stages_that_run_down_stay_as_tall_as_their_words(self) -> None:
+        aligned = [{"name": "In", "nodes": [["A1", "a"], ["A2", "a"]]}, {"name": "Out", "nodes": [["B1", "b"], ["B2", "b"]]}]
+        down = [{"name": "One", "nodes": [["A", "a"]]}, {"name": "Two", "nodes": [["B", "b"]]}]
+        for data in ({"stages": aligned, "align_rows": True}, {"stages": down, "direction": "down"}):
+            with self.subTest(data=data):
+                built = build({"type": "flow", "title": "T", **data})
+                last = max(e.rect.bottom for e in built.build() if e.kind == "box")
+                self.assertLess(last, body_of(DEFAULT).bottom)
+
     def test_a_flow_that_runs_down_shares_the_height_between_its_stages(self) -> None:
         stages = [{"name": "One", "nodes": [["A", "a"]]}, {"name": "Two", "nodes": [["B", "long words " * 40]]}]
         data = {"type": "flow", "title": "T", "stages": stages, "direction": "down"}

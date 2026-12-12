@@ -1,0 +1,107 @@
+# A flow is written as rows or as cells on a grid (`bodies/flow.py`): the way it runs, the arrows between two stages, the names, what
+# is settled, the nodes as cards that are as tall as what they hold, and what a grid of rows as tall as their cells does for them
+# (= comes down when it does not fit, shares the rest in a deck that uses the page's height).
+
+tests = ["tests/layout/test_flow.py", "tests/layout/test_flow_down.py", "tests/layout/test_page_look.py", "tests/layout/test_arranged_boxes_hold_rows.py", "tests/layout/test_boxes_hold_rows.py", "tests/layout/test_compose_rows.py"]
+
+[[mutant]]
+name = "a flow told to run down runs right all the same"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "    if direction == \"down\":"
+new = "    if False:"
+
+[[mutant]]
+name = "a stage with no nodes is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "        if not stage.get(\"nodes\"):"
+new = "        if False:"
+
+[[mutant]]
+name = "the nodes of a flow that runs right are plain cards that rows cannot bring down"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "[{\"card\": node, \"fit\": True}]} for node in stage"
+new = "[{\"card\": node}]} for node in stage"
+
+[[mutant]]
+name = "what is settled is dropped from a flow that runs right"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "if any(stage.get(\"settled\") for stage in stages):"
+new = "if False:"
+
+[[mutant]]
+name = "the arrows of a flow that runs right take the width of a stage"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "cells.append({**arrow, \"weight\": ARROW_WEIGHT})"
+new = "cells.append({**arrow, \"weight\": 1})"
+
+[[mutant]]
+name = "the nodes of a stage that runs right are set apart by the gap between rows"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "{\"above\": \"s\", \"cells\": [{\"card\": node, \"fit\": True}]}"
+new = "{\"cells\": [{\"card\": node, \"fit\": True}]}"
+
+[[mutant]]
+name = "the arrow of a flow whose rows line up stands over one row only"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "\"span\": [count, 1], \"text\": \"→\""
+new = "\"span\": [1, 1], \"text\": \"→\""
+
+[[mutant]]
+name = "what is settled is dropped from a flow that runs down"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "        if stage.get(\"settled\"):\n            row += 1"
+new = "        if False:\n            row += 1"
+
+[[mutant]]
+name = "the arrow between two stages of a flow that runs down points right"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "\"text\": \"↓\""
+new = "\"text\": \"→\""
+
+[[mutant]]
+name = "the nodes of a stage that runs down are set apart by the gap between rows"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = "\"rows\": [{\"gap\": \"m\", \"cells\""
+new = "\"rows\": [{\"gap\": \"s\", \"cells\""
+
+[[mutant]]
+name = "the name of a stage that runs down is put in a box that folds"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "page.label(rect, str(read[\"text\"]), size=page.theme.type.stage, bold=True)"
+new = "page.text(rect, str(read[\"text\"]), role=\"label\")"
+
+[[mutant]]
+name = "a name is counted over more than one line"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "return len(str(read[\"text\"]).split(\"\\n\")) * page.theme.line_height(page.theme.type.stage)"
+new = "return page.theme.line_height(page.theme.type.stage)"
+
+[[mutant]]
+name = "the column of names is as wide as the first name"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        taken[first[1]] = max(taken[first[1]] or 0, wide + 2 * cell_inset(first, last, backed, insets))"
+new = "        taken[first[1]] = taken[first[1]] or (wide + 2 * cell_inset(first, last, backed, insets))"
+
+[[mutant]]
+name = "rows as tall as their cells are not brought down when they do not fit"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if needs > area.height and any(brings):"
+new = "    if False:"
+
+[[mutant]]
+name = "rows as tall as their cells are not grown to the page in a deck that uses the page's height"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if needs < area.height and page.theme.box_height == \"page\" and any(grows):"
+new = "    if False:"
+
+[[mutant]]
+name = "the rows of a grid that grow share the rest by the row, not by the gap"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "more = iter(spread(area.height - needs, sum(grows)))"
+new = "more = iter(spread(area.height - needs - gap, sum(grows)))"
+
+[[mutant]]
+name = "a part that is brought down stops at the height it had before"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "            natural = min(natural, rect.height)             # 詰められる部品は、行が詰めた高さで立つ"
+new = "            pass"

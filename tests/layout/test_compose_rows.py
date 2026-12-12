@@ -258,8 +258,14 @@ class TheRolesOfAMarkAndAReading(Refusing):
                     self.assertEqual(DEFAULT.wrapped_height(words, shape.rect.width - 2 * inset, size, bold=bold),
                                      shape.rect.height)
 
+    def test_a_name_is_one_line_per_line_it_is_written_in_and_does_not_fold(self) -> None:
+        built = compose([row(text("A name\non two lines", role="name", weight=0.1)), row(PICTURE, weight=1)])
+        (name,) = of_kind(built, "label")
+        self.assertEqual(2 * DEFAULT.line_height(DEFAULT.type.stage), name.rect.height)
+        self.assertTrue(name.bold)
+
     def test_they_are_set_one_way_so_no_tone_or_align_is_written(self) -> None:
-        for role in ("marker", "reading", "stage", "remark"):
+        for role in ("marker", "reading", "stage", "remark", "name"):
             for key, value in (("tone", "accent"), ("align", "center")):
                 with self.subTest(role=role, key=key):
                     self.refused([row(text("x", role=role, **{key: value})), row(PICTURE)],
