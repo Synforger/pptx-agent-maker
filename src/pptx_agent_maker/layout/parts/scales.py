@@ -97,7 +97,7 @@ class Linear(Scale):
     """A value axis with a tick at every step, between two numbers the manifest wrote (= `scale`)."""
 
     NAME: ClassVar[str] = "linear"
-    KINDS: ClassVar[tuple[str, ...]] = ("bar", "column", "line", "stacked")
+    KINDS: ClassVar[tuple[str, ...]] = ("bar", "column", "line", "stacked", "radar")
     KEYS: ClassVar[tuple[str, ...]] = ("axis", "scale")
 
     @classmethod

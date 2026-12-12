@@ -1,13 +1,14 @@
-"""The charts of a page: bars, lines, areas, pies and scatters, written through python-pptx's `add_chart`.
+"""The charts of a page: bars, lines, areas, pies, scatters, bubbles and radars, written through python-pptx's `add_chart`.
 
 Called by `_deck.add_page`.
 """
 
 from __future__ import annotations
 
-from pptx.chart.data import CategoryChartData, XyChartData
+from pptx.chart.data import BubbleChartData, CategoryChartData, XyChartData
 from pptx.enum.chart import (XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_MARKER_STYLE,
                              XL_TICK_LABEL_POSITION, XL_TICK_MARK)
+from pptx.enum.dml import MSO_LINE
 from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Emu, Pt
@@ -16,6 +17,7 @@ from ...layout.parts.elements import Chart, Fill, Series, Text
 from ...layout.parts.scales import Scale
 from ...layout.tokens import Theme
 from ..combined import banded, combine, primary
+from ._chart_series import add_error_bars, add_trendline
 from ._shapes import _colour, _fill
 from ._words import _text
 
@@ -34,7 +36,19 @@ CHART = {
     "stacked": (XL_CHART_TYPE.COLUMN_STACKED, XL_LABEL_POSITION.CENTER),
     "pie": (XL_CHART_TYPE.PIE, XL_LABEL_POSITION.BEST_FIT),
     "donut": (XL_CHART_TYPE.DOUGHNUT, None),
+    "histogram": (XL_CHART_TYPE.COLUMN_CLUSTERED, XL_LABEL_POSITION.OUTSIDE_END),
+    "radar": (XL_CHART_TYPE.RADAR_MARKERS, None),
 }
+#: 100% に揃えて積む描き方 → 書き出すグラフの種類 (= `percent`。軸は 0 から 100% で、数字は書いた値のまま)
+PERCENT = {"stacked": XL_CHART_TYPE.COLUMN_STACKED_100, "stacked_area": XL_CHART_TYPE.AREA_STACKED_100}
+#: 100% の積みの値の軸の数字の書式
+PERCENT_FORMAT = "0%"
+#: 度数の棒の間 (= 棒の幅に対する百分率。0 で棒どうしが接する。区間は続いているので、間を空けない)
+HISTOGRAM_GAP = 0
+#: 泡の大きさの倍率 (= 百分率。既定の 100 は、いちばん大きい泡が描く範囲の 1/4 を取り、数個の泡が重なる)
+BUBBLE_SCALE = 50
+#: 泡の塗りの濃さ (= 百分率。重なった泡が両方読める)
+BUBBLE_OPACITY = 70
 #: 円の切れ目のうち、名前と割合を切れ目の中に置く物の割合の下限 (= これより細い切れ目には字が入らないので外に置く)
 INSIDE_SHARE = 0.1
 #: 線で描く系列の描き方 (= 色は線と点の印に塗る)
@@ -60,10 +74,16 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
     if element.plot == "scatter":
         _scatter(slide, element, theme)
         return
+    if element.plot == "bubble":
+        _bubble(slide, element, theme)
+        return
+    if element.plot == "radar":
+        _radar(slide, element, theme)
+        return
     if element.plot in ("pie", "donut"):
         _pie(slide, element, theme)
         return
-    kind, _where = CHART[element.plot]
+    kind = PERCENT[element.plot] if element.percent else CHART[element.plot][0]
     data = CategoryChartData()
     data.categories = list(element.categories)
     for series in element.series:
@@ -102,6 +122,12 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
     if element.plot in AREAS and any(series.number_format for series in element.series):
         # ⚠ 数字を付けた面は、項目を区間の真ん中に置く (= 既定は枠の端に置き、両端の数字が枠で切れる)
         primary(chart)._element.find(qn("c:crossBetween")).set("val", "between")
+    if element.percent:
+        # ⚠ 面の 100% は、書式を書かないと軸が 0〜1 の小数で出る (= 縦棒は python-pptx が書く)
+        primary(chart).tick_labels.number_format = PERCENT_FORMAT
+        primary(chart).tick_labels.number_format_is_linked = False
+    if element.plot == "histogram":
+        chart.plots[0].gap_width = HISTOGRAM_GAP
     if element.plot == "bar":
         # 横棒は最初の項目を上に置く (= 表と同じ読み順。既定は下から積む)。項目の並びを逆にすると
         # 値の軸が上へ回るので、いちばん下の項目の側 (= 逆にした後の端) で交わらせて下に戻す
@@ -130,6 +156,9 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
 
     for drawn in (drawn for plot in chart.plots for drawn in plot.series):
         series = element.series[drawn.index]
+        if series.target:
+            _reference_line(drawn, series, theme)
+            continue
         if (series.kind or element.plot) in LINED:
             drawn.smooth = False
             drawn.format.line.color.rgb = _colour(series.colour)
@@ -148,7 +177,7 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
             labels = drawn.data_labels
             labels.show_value = True
             labels.number_format = series.number_format
-            where = CHART[series.kind or element.plot][1]
+            where = _label_place(series, element)
             if where is not None:
                 labels.position = where
             if series.label_colour:
@@ -157,6 +186,46 @@ def _chart(slide, element: Chart, theme: Theme) -> None:
                 _inside_the_end(drawn, series, element, theme)
             if element.plot in AREAS:
                 _chip(labels._element, theme)
+        _marks(drawn, series, element)
+
+
+def _reference_line(drawn, series: Series, theme: Theme) -> None:
+    """Draw a target as a thin dashed line with no marks (= a series of one value, named in the legend).
+
+    ⚠ **目標の線は系列として書く** (= 値は表に入り、PowerPoint の「データの編集」で直せる)。線は項目の真ん中から真ん中
+    までで、枠の端までは伸びない。
+    """
+    drawn.smooth = False
+    drawn.marker.style = XL_MARKER_STYLE.NONE
+    drawn.format.line.color.rgb = _colour(series.colour)
+    drawn.format.line.width = Emu(theme.spacing.hairline * 3 // 2)
+    drawn.format.line.dash_style = MSO_LINE.DASH
+
+
+def _label_place(series: Series, element: Chart):
+    """Where a series' numbers go: the chart's place for its kind, moved off the error bars when the series has them.
+
+    ⚠ **誤差棒を持つ系列の数字は、棒の先の外に置かない** (= 誤差棒の線と数字が重なる)。棒は棒の根もとの内側 (= 誤差棒は棒の先に付く。地の上で
+    読める色は、道具が系列に書く)、折れ線は点の右。
+    """
+    plot = series.kind or element.plot
+    if series.error and plot in ("bar", "column"):
+        return XL_LABEL_POSITION.INSIDE_BASE
+    if series.error and plot == "line":
+        return XL_LABEL_POSITION.RIGHT
+    return CHART[plot][1]
+
+
+def _marks(drawn, series: Series, element: Chart) -> None:
+    """Add what python-pptx has no door for to a drawn series: its error bars, and its trendline.
+
+    誤差棒は本文の色 (= 系列の色と見分ける)。近似線は系列の色の破線。
+    """
+    plot = series.kind or element.plot
+    if series.error:
+        add_error_bars(drawn._element, series.error, element.colour, plot=plot)
+    if series.trend:
+        add_trendline(drawn._element, series.trend, series.colour or element.colour)
 
 
 def _words(holder, element: Chart, theme: Theme) -> None:
@@ -298,16 +367,7 @@ def _scatter(slide, element: Chart, theme: Theme) -> None:
     chart = holder.shapes.add_chart(XL_CHART_TYPE.XY_SCATTER, Emu(frame.left), Emu(frame.top),
                                     Emu(frame.width), Emu(frame.height), data).chart
     _dress(chart, element, theme)
-    for axis, name in ((chart.category_axis, element.x_title), (chart.value_axis, element.y_title)):
-        axis.has_major_gridlines = bool(element.grid)
-        if element.grid:
-            lines = axis.major_gridlines.format.line
-            lines.color.rgb = _colour(element.grid)
-            lines.width = Emu(theme.spacing.hairline)
-        axis.major_tick_mark = XL_TICK_MARK.NONE
-        axis.format.line.color.rgb = _colour(element.line)
-        if name:
-            _name_axis(axis, name, element, theme)
+    _point_axes(chart, element, theme)
     # 縦の軸を出さないグラフ (= 行を並べるグラフ。縦は行の番号で、読み手に見せる数ではない)
     if not element.axis:
         chart.value_axis.visible = False
@@ -326,6 +386,84 @@ def _scatter(slide, element: Chart, theme: Theme) -> None:
             _solid(drawn.marker.format, series.colour)
         for label in series.labels:
             _name_point(drawn.points[label.index].data_label, label, element, theme)
+
+
+def _point_axes(chart, element: Chart, theme: Theme) -> None:
+    """Dress both axes of a chart of points (= a scatter or a bubble chart): thin lines, no tick marks, each named."""
+    for axis, name in ((chart.category_axis, element.x_title), (chart.value_axis, element.y_title)):
+        axis.has_major_gridlines = bool(element.grid)
+        if element.grid:
+            lines = axis.major_gridlines.format.line
+            lines.color.rgb = _colour(element.grid)
+            lines.width = Emu(theme.spacing.hairline)
+        axis.major_tick_mark = XL_TICK_MARK.NONE
+        axis.format.line.color.rgb = _colour(element.line)
+        if name:
+            _name_axis(axis, name, element, theme)
+
+
+def _bubble(slide, element: Chart, theme: Theme) -> None:
+    """A chart of bubbles: a scatter whose points are circles, the area of each its size, translucent where they overlap.
+
+    軸の飾りは点のグラフと同じ (= 2 本とも値の軸で、名前を持つ)。泡は重なっても両方が読めるように透かし、大きさの
+    倍率は `BUBBLE_SCALE` (= 既定の大きさでは、数個の泡が互いに隠れる)。
+    """
+    data = BubbleChartData()
+    for series in element.series:
+        drawn = data.add_series(series.name)
+        for x, y, size in zip(series.xs, series.values, series.sizes):
+            drawn.add_data_point(x, y, size)
+    frame = element.rect
+    chart = slide.shapes.add_chart(XL_CHART_TYPE.BUBBLE, Emu(frame.left), Emu(frame.top),
+                                   Emu(frame.width), Emu(frame.height), data).chart
+    _dress(chart, element, theme)
+    _point_axes(chart, element, theme)
+    chart.plots[0].bubble_scale = BUBBLE_SCALE
+    for drawn, series in zip(chart.plots[0].series, element.series):
+        _solid(drawn.format, series.colour, series.colour, theme)
+        # ⚠ 透かしは塗りの色の中に書く (= python-pptx に口が無い)
+        drawn._element.find(qn("c:spPr")).find(qn("a:solidFill")).find(qn("a:srgbClr")).append(
+            parse_xml(f'<a:alpha {nsdecls("a")} val="{BUBBLE_OPACITY * 1000}"/>'))
+
+
+def _radar(slide, element: Chart, theme: Theme) -> None:
+    """A radar: one spoke for each category, rings for the value axis, a line with marks for each series.
+
+    ⚠ **輪は値の軸の目盛りの線** (= 外すと、軸が見えず、線の位置が何の値か読めない)。値の軸は常に出し、輪は区切りの
+    線の色の細い線。値が全部 0 以上なら、中心を 0 にする (= 範囲を書いた `scale` を除く。描く側の自動は、中心を
+    いちばん小さい値の近くに置き、形が実際より膨らむ)。点ごとの数字は、書いた時だけ付ける (= 置き場を書けない種類)。
+    """
+    data = CategoryChartData()
+    data.categories = list(element.categories)
+    for series in element.series:
+        data.add_series(series.name, series.values)
+    frame = element.frame or element.rect
+    chart = slide.shapes.add_chart(CHART["radar"][0], Emu(frame.left), Emu(frame.top),
+                                   Emu(frame.width), Emu(frame.height), data).chart
+    _dress(chart, element, theme)
+    axis = chart.value_axis
+    axis.has_major_gridlines = True
+    rings = axis.major_gridlines.format.line
+    rings.color.rgb = _colour(element.line)
+    rings.width = Emu(theme.spacing.hairline)
+    axis.major_tick_mark = XL_TICK_MARK.NONE
+    axis.format.line.color.rgb = _colour(element.line)
+    chart.category_axis.format.line.color.rgb = _colour(element.line)
+    if element.scale is not None:
+        _scaled(axis, None, element.scale)
+    elif all(value is None or value >= 0 for series in element.series for value in series.values):
+        axis.minimum_scale = 0
+    for drawn in chart.plots[0].series:
+        series = element.series[drawn.index]
+        drawn.format.line.color.rgb = _colour(series.colour)
+        drawn.format.line.width = Emu(theme.spacing.strong_line)
+        drawn.marker.style = XL_MARKER_STYLE.CIRCLE
+        _solid(drawn.marker.format, series.colour)
+        if series.number_format:
+            labels = drawn.data_labels
+            labels.show_value = True
+            labels.number_format = series.number_format
+            labels.number_format_is_linked = False
 
 
 def _name_axis(axis, name: str, element: Chart, theme: Theme) -> None:

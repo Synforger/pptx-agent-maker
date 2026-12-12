@@ -3,8 +3,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from ....parts.scales import Scale
+
+
+class Target(NamedTuple):
+    """One target line: the value it stands at, and the name the legend gives it."""
+
+    value: float
+    name: str
 
 
 @dataclass(frozen=True)
@@ -41,6 +49,14 @@ class Plan:
     y2_title: str = ""
     #: 系列ごとの単位 (= 系列の `unit`、書かなければグラフの `unit`)。どの系列も書かなければ空
     units: tuple[str, ...] = ()
+    #: 100% に揃えて積む (= `percent`)
+    percent: bool = False
+    #: 目標の線 (= `target`)。無ければ空
+    targets: tuple[Target, ...] = ()
+    #: 系列ごとの誤差棒の幅 (= 系列の `error`。書かない系列は空)。どの系列も書かなければ空
+    errors: tuple[tuple[float, ...], ...] = ()
+    #: 系列ごとの近似線の種類 (= 系列の `trend`。書かない系列は空)。どの系列も書かなければ空
+    trends: tuple[str, ...] = ()
 
     def unit_of(self, index: int | None) -> str:
         """The unit printed after the numbers of one series (= its own, or the chart's); the chart's when None."""
@@ -53,5 +69,10 @@ class Plan:
 
     @property
     def axis(self) -> bool:
-        """Whether the value axis is drawn: the bars carry their numbers, so it is hidden unless it says a range."""
+        """Whether the value axis is drawn: the bars carry their numbers, so it is hidden unless it says a range.
+
+        放射状のグラフと 100% の積みは、いつも出す (= 輪の目盛りが形の読み方で、棒の長さは割合なので軸が割合を言う)。
+        """
+        if self.kind == "radar" or self.percent:
+            return True
         return not self.bare and (not self.labels or self.scale is not None)

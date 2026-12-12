@@ -18,7 +18,7 @@ from ...core.registry import PageTypeError
 from .plan import Plan
 
 #: 系列が読むキー
-SERIES_KEYS = ("name", "values", "tone", "points", "kind", "on", "unit")
+SERIES_KEYS = ("name", "values", "tone", "points", "kind", "on", "unit", "error", "trend")
 
 #: `highlight` も `tone` も書かない系列の色の役、書いた順 (= 最初の系列が主役で、続きは灰の濃淡)。
 #: 見分けられる灰はこの 2 つまでなので、4 つめからの系列は自分で `tone` を書く

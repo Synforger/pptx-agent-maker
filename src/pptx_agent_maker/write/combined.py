@@ -50,7 +50,9 @@ def combine(chart, element: Chart, data) -> ValueAxis | None:
     for index, series in enumerate(element.series):
         wanted.setdefault((series.kind or element.plot, series.y2), []).append(index)
     area.remove(first)
-    for kind, second in sorted(wanted, key=lambda group: (list(GROUPS).index(group[0]), group[1])):
+    # 棒と折れ線の群は、棒 → 折れ線の順 (= 面や積み上げの元の群は、どの折れ線の群よりも先に描かれる)
+    for kind, second in sorted(wanted, key=lambda group: (list(GROUPS).index(group[0]) if group[0] in GROUPS else -1,
+                                                          group[1])):
         if (kind, second) == (element.plot, False):
             group = first
             for series in list(group.iter_sers()):
