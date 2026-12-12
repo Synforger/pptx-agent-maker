@@ -63,19 +63,21 @@ class Room:
     `own_row` = 段が中身の言葉ぶんの高さの段か (= その段のカードは段の高さに揃える)。`by_panel` = 同じ段に入れ物が
     在るか (= カードの字を入れ物の見出しと同じ上端から置く)。`seen` = 頁のマスの並び (= 入れ子の段が自分のマスを
     足す。`links` が読み、後から描く部品が描いた枠を id で引く)。`stood` = 自分の高さを持つ部品が立つ矩形 (= マスの
-    中の `valign` の位置。高さを持たない部品にはマスそのもの)。
+    中の `valign` の位置。高さを持たない部品にはマスそのもの)。`floor` = マスを含む段の並びの枠の下端 (= 下に続く物の
+    読み方が、置いた所からここまでを使う)。
     """
 
     own_row: bool
     by_panel: bool
     seen: list[LaidCell]
     stood: Rect
+    floor: int
 
 
 class Part(Protocol):
     """A thing one cell holds: the key that names it, the keys only it reads, how it is read, measured and drawn.
 
-    口のうち `fit`・`aligns_beside`・`blank`・`own_ground`・`inner_rows`・`with_inner_rows` と `keys`・`traits` は、
+    口のうち `fit`・`natural_width`・`aligns_beside`・`blank`・`own_ground`・`inner_rows`・`with_inner_rows` と `keys`・`traits` は、
     書かなければここの物 (= 空にならない・自分の地を持たない・中に段を持たない) を継ぐ。止める文には、どのマスかの
     前置き (`what`) を付けない (= 組み方が 1 か所で付ける)。
     """
@@ -104,6 +106,14 @@ class Part(Protocol):
 
         渡された高さを使う部品が、幅から決まる高さを持つ時だけ書く (= 絵は幅 ÷ 縦横比)。既定は None。読むのは、
         残りの高さを配れない箱 (= 流れ図のノード) の中の段だけ。
+        """
+        return None
+
+    def natural_width(self, page: Page, spec: Spec, read: Any, what: str) -> int | None:
+        """The width the part takes for its own words when its cell says `weight = "content"`; None for a part that has none.
+
+        字を持つ部品 (= 文章) だけが書く。中身の一番長い行が折れずに入る幅で、書かない部品のマスに `weight = "content"`
+        を書けば、組み方が止める。
         """
         return None
 
