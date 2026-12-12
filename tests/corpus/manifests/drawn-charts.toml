@@ -1,0 +1,18 @@
+# Charts drawn with shapes, because a PowerPoint chart has no such kind: a treemap, a funnel, a heatmap, a gauge, a box
+# plot, a sankey and a stock chart.
+
+specimen = "specimen.pptx"
+out = "drawn-charts.pptx"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A treemap: each region's area is its share of the sales, and one stands out"
+footer = "Source: the numbers written on this page"
+
+[pages.chart]
+kind = "treemap"
+categories = ["Kanto", "Kansai", "Chubu", "Kyushu", "Tohoku", "Hokkaido", "Shikoku"]
+series = [{ name = "Sales", values = [420, 260, 180, 120, 90, 60, 30] }]
+unit = " M"
+highlight = "Kansai"

@@ -162,8 +162,9 @@ class TheListingOfTypes(unittest.TestCase):
     def test_it_says_how_a_chart_is_written(self) -> None:
         said = types.describe()
         self.assertRegex(said, r"chart\s+needs: chart")
-        self.assertIn("kind (bar | column | line | area | stacked_area | stacked | waterfall | pie | donut | scatter | strip)",
+        self.assertIn("kind (bar | column | line | area | stacked_area | stacked | waterfall | pie | donut | scatter | strip",
                       said)
+        self.assertIn(f"kind ({' | '.join(chart_body.KINDS)})", said, "every kind a chart can be is listed")
         self.assertIn('on = "y2" (= a line on the second value axis, on the right) }], y2', said)
         self.assertIn('a pie, a donut: kind = "pie" | "donut", categories (= the slices, at most 6)', said)
         self.assertIn('a strip:     kind = "strip", axis = "log", ticks = [1, 10, 100, …]', said)
