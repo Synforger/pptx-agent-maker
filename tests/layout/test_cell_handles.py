@@ -2,8 +2,8 @@
 
 表のセルの部品と重ねる部品は、段とマスの組み方 (= `core/rows.py`) の外で 1 マスの部品を扱う。そのための口が、
 段の中と同じ止める文 (= 前置きが 1 度だけ) で読み・測り・置くこと、前に置いたマスの描いた枠を id で引けること、
-描いた要素に印を付けると書き出しが図形の名前に `pam:<印>:<頁の中の番号>` と書き、印の無い図形は今まで通りの
-名前で残ることを見る。
+描いた要素に印・部品の名前・位置を付けると書き出しが図形の名前に `pam:<印か部品の名前>:<位置>:<頁の中の番号>` と書き、
+group の中の図形も同じ名前になることを見る。
 """
 
 from __future__ import annotations
@@ -12,9 +12,13 @@ import sys
 import unittest
 from pathlib import Path
 
+from pptx.enum.shapes import MSO_SHAPE_TYPE
+
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "tests"))
+
+from support.pages import build  # noqa: E402
 
 from pptx_agent_maker.layout.geometry import Rect, cm  # noqa: E402
 from pptx_agent_maker.layout.parts.elements import name_tag, shape_name  # noqa: E402
@@ -177,42 +181,67 @@ class TaggedShapes(unittest.TestCase):
 
     def test_a_tag_set_inside_another_block_is_kept(self):
         held = page()
-        with tagged(held, "layer"):
-            held.text(Rect(0, 0, cm(4), cm(1)), "laid over")
-            with tagged(held, "cell-part"):
+        with tagged(held, "mark", where="rows.0.cells.0"):
+            held.text(Rect(0, 0, cm(4), cm(1)), "outside")
+            with tagged(held, "cell-part", part="table", where="rows.0.cells.0.table.1.1"):
                 held.text(Rect(0, cm(2), cm(4), cm(1)), "in a cell")
-        tags = {element.text: element.tag for element in held.elements
-                if getattr(element, "text", "") in ("laid over", "in a cell")}
-        self.assertEqual({"laid over": "layer", "in a cell": "cell-part"}, tags)
+        marks = {element.text: (element.tag, element.part, element.where) for element in held.elements
+                 if getattr(element, "text", "") in ("outside", "in a cell")}
+        self.assertEqual({"outside": ("mark", "", "rows.0.cells.0"),
+                          "in a cell": ("cell-part", "table", "rows.0.cells.0.table.1.1")}, marks)
 
     def test_a_tag_that_could_not_be_read_back_from_a_name_is_refused(self):
-        for written in ("", "Layer", "cell:part", "cell part"):
+        for written in ("Layer", "cell:part", "cell part"):
             with self.subTest(written=written), self.assertRaises(ValueError):
                 with tagged(page(), written):
                     pass
 
-    def test_the_shapes_of_a_tagged_element_are_named_by_its_tag_and_its_place_on_the_page(self):
+    def test_every_shape_is_named_by_its_label_its_place_and_its_number_on_the_page(self):
         held = page()
         held.text(Rect(0, 0, cm(4), cm(1)), "plain")
-        with tagged(held, "layer"):
-            held.text(Rect(0, cm(2), cm(4), cm(1)), "laid over")
+        with tagged(held, part="card", where="rows.0.cells.1"):
+            held.text(Rect(0, cm(2), cm(4), cm(1)), "in a cell")
+        with tagged(held, "cell-part", part="table", where="rows.0.cells.2.table.1.1"):
+            held.text(Rect(0, cm(4), cm(4), cm(1)), "in a table")
         slide = add_page(new_deck(), held.elements)
         names = {shape.text_frame.text: shape.name for shape in slide.shapes if shape.has_text_frame}
-        number = [element.tag for element in held.elements].index("layer") + 1
-        self.assertEqual(shape_name("layer", number), names["laid over"])
-        self.assertIsNone(name_tag(names["plain"]))
+        number = {element.text: at for at, element in enumerate(held.elements, start=1) if hasattr(element, "text")}
+        self.assertEqual({"plain": shape_name("text", "", number["plain"]),
+                          "in a cell": shape_name("card", "rows.0.cells.1", number["in a cell"]),
+                          "in a table": shape_name("cell-part", "rows.0.cells.2.table.1.1", number["in a table"])},
+                         {words: names[words] for words in ("plain", "in a cell", "in a table")})
+        self.assertEqual("pam:text::", names["plain"][:len("pam:text::")])
+        # 頁の題・線・番号のように、マスの外の要素も名前を持つ (= 位置は空)
+        self.assertTrue(all(name_tag(name) for name in names.values()), names)
 
-    def test_a_page_with_no_tags_is_written_with_the_names_it_had(self):
-        held = page()
-        held.text(Rect(0, 0, cm(4), cm(1)), "plain")
-        slide = add_page(new_deck(), held.elements)
-        self.assertFalse(any(shape.name.startswith("pam:") for shape in slide.shapes))
+    def test_the_shapes_inside_a_group_carry_the_name_of_their_element(self):
+        chart = {"kind": "column", "categories": ["Q1", "Q2", "Q3"], "series": [{"name": "x", "values": [1, 3, 2]}],
+                 "callouts": [{"at": "Q3", "text": "the new product"}]}
+        built = build({"type": "compose", "title": "A page", "rows": [{"cells": [{"chart": chart}]}]})
+        slide = add_page(new_deck(), built.build())
+        groups = [shape for shape in slide.shapes if shape.shape_type == MSO_SHAPE_TYPE.GROUP]
+        self.assertTrue(groups, "the chart with a callout is not written as a group")
+        inside = [inner for group in groups for inner in group.shapes]
+        self.assertTrue(inside)
+        for shape in (*groups, *inside):
+            with self.subTest(shape=shape.name):
+                named = name_tag(shape.name)
+                self.assertEqual(("chart", "rows.0.cells.0"), (named.label, named.where))
 
-    def test_a_name_gives_back_its_tag_and_number(self):
-        self.assertEqual(("cell-part", 12), name_tag(shape_name("cell-part", 12)))
-        for other in ("TextBox 3", "Title", "pam:layer", "pam::4", "pam:layer:x", "pptx:layer:4"):
+    def test_a_name_gives_back_its_label_its_place_and_its_number(self):
+        self.assertEqual(("cell-part", "rows.0.cells.1.table.2.1", 12),
+                         name_tag(shape_name("cell-part", "rows.0.cells.1.table.2.1", 12)))
+        self.assertEqual(("text", "", 3), name_tag(shape_name("text", "", 3)))
+        for other in ("TextBox 3", "Title", "pam:layer", "pam::x:4", "pam:layer:x", "pam:layer:a:b:4", "pptx:layer:p:4",
+                      "pam:layer:p:x"):
             with self.subTest(other=other):
                 self.assertIsNone(name_tag(other))
+
+    def test_a_shape_is_laid_over_when_its_place_runs_through_layers(self):
+        self.assertTrue(name_tag("pam:card:rows.0.cells.1.layers.0:5").laid_over)
+        self.assertFalse(name_tag("pam:card:rows.0.cells.1:5").laid_over)
+        self.assertFalse(name_tag("pam:card:rows.0.cells.1.panel.rows.0.cells.0:5").laid_over)
+        self.assertFalse(name_tag("pam:card:rows.0.cells.1.relayers.0:5").laid_over)
 
 
 if __name__ == "__main__":

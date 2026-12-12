@@ -45,38 +45,80 @@ new = "return next((laid.rect for laid in seen if laid.cell_id == cell_id), None
 [[mutant]]
 name = "what is drawn inside a tagged block keeps no tag"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "    page.elements[first:] = [element if element.tag else dataclasses.replace(element, tag=tag)"
-new = "    page.elements[first:] = [element if True else dataclasses.replace(element, tag=tag)"
+old = "tag=element.tag or tag, part="
+new = "tag=element.tag, part="
 
 [[mutant]]
 name = "an outer tag is written over the tag an inner block set"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "    page.elements[first:] = [element if element.tag else dataclasses.replace(element, tag=tag)"
-new = "    page.elements[first:] = [dataclasses.replace(element, tag=tag) if True else element"
+old = "tag=element.tag or tag, part="
+new = "tag=tag or element.tag, part="
+
+[[mutant]]
+name = "what is drawn inside a block keeps no part name"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "part=element.part or part,"
+new = "part=element.part,"
+
+[[mutant]]
+name = "an outer place is written over the place an inner block set"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "where=element.where or where)"
+new = "where=where or element.where)"
 
 [[mutant]]
 name = "a tag that a shape's name cannot give back is taken"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "    if not TAG_FORM.fullmatch(tag):"
+old = "    if tag and not TAG_FORM.fullmatch(tag):"
 new = "    if False:"
 
 [[mutant]]
-name = "the shapes of a tagged element keep the names python-pptx gave them"
+name = "the shapes of an element keep the names python-pptx gave them"
 file = "src/pptx_agent_maker/write/pptx/_deck.py"
-old = "                shape.name = shape_name(element.tag, number)"
-new = "                pass"
+old = "    _name(list(slide.shapes)[first:], shape_name(element.label(), element.where, number))"
+new = "    pass"
 
 [[mutant]]
-name = "the place of a tagged element on its page is counted from 0"
+name = "the shapes inside a group keep the names python-pptx gave them"
+file = "src/pptx_agent_maker/write/pptx/_deck.py"
+old = "        if shape.shape_type == MSO_SHAPE_TYPE.GROUP:\n            _name(list(shape.shapes), name)"
+new = "        pass"
+
+[[mutant]]
+name = "the place of an element on its page is counted from 0"
 file = "src/pptx_agent_maker/write/pptx/_deck.py"
 old = "    for number, element in enumerate(elements, start=1):"
 new = "    for number, element in enumerate(elements):"
 
 [[mutant]]
-name = "a name whose number is not a number is read as a tag"
+name = "a name whose number is not a number is read as a name of the toolkit"
 file = "src/pptx_agent_maker/layout/parts/elements.py"
-old = "    if head != TAG_HEAD or not tag or not number.isdigit():"
-new = "    if head != TAG_HEAD or not tag:"
+old = " or not rest[2].isdigit():"
+new = ":"
+
+[[mutant]]
+name = "a name that says no label is read as a name of the toolkit"
+file = "src/pptx_agent_maker/layout/parts/elements.py"
+old = "len(rest) != 3 or not rest[0]"
+new = "len(rest) != 3"
+
+[[mutant]]
+name = "a name of more than four parts is read as a name of the toolkit"
+file = "src/pptx_agent_maker/layout/parts/elements.py"
+old = "or len(rest) != 3 or"
+new = "or"
+
+[[mutant]]
+name = "no shape is a part laid over another"
+file = "src/pptx_agent_maker/layout/parts/elements.py"
+old = '        return LAYERS_KEY in self.where.split(".")'
+new = "        return False"
+
+[[mutant]]
+name = "a shape is laid over when its place has the word layers in any key"
+file = "src/pptx_agent_maker/layout/parts/elements.py"
+old = '        return LAYERS_KEY in self.where.split(".")'
+new = "        return LAYERS_KEY in self.where"
 
 # -- the height a cell's width tells, and the cells of every row before any is drawn --
 

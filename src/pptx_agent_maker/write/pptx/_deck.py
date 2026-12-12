@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE_TYPE
 from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Emu
@@ -36,12 +37,12 @@ def new_deck(theme: Theme = DEFAULT) -> Presentation:
 def add_page(deck: Presentation, elements: list[Element], theme: Theme = DEFAULT):
     """Place one declared page onto a new slide.
 
-    印 (`tag`) の付いた要素は、書いた図形の名前を `pam:<印>:<頁の中の番号>` にする (= 検査が pptx の上で読む)。
-    1 つの要素が書く図形が 2 つ以上でも、どれも同じ名前になる。
+    要素が書いた図形は全部、名前が `pam:<印か部品の名前>:<位置>:<番号>` になる (= 検査と取り込みが pptx の上で読む。
+    `shape_name`)。1 つの要素が書く図形が 2 つ以上でも、グループの中の図形も、どれも同じ名前になる。
     """
     slide = deck.slides.add_slide(deck.slide_layouts[6])  # 6 = blank
     for number, element in enumerate(elements, start=1):
-        first = len(slide.shapes) if element.tag else 0
+        first = len(slide.shapes)
         if isinstance(element, Fill):
             _fill(slide, element, theme)
         elif isinstance(element, Bar):
@@ -64,12 +65,18 @@ def add_page(deck: Presentation, elements: list[Element], theme: Theme = DEFAULT
             _table(slide, element, theme)
         elif isinstance(element, Chart):
             _chart(slide, element, theme)
-        if element.tag:
-            for shape in list(slide.shapes)[first:]:
-                shape.name = shape_name(element.tag, number)
+        _name(list(slide.shapes)[first:], shape_name(element.label(), element.where, number))
     if theme.under.number:
         _number(slide, theme)
     return slide
+
+
+def _name(shapes, name: str) -> None:
+    """Give each of `shapes`, and each shape inside a group among them, `name`."""
+    for shape in shapes:
+        shape.name = name
+        if shape.shape_type == MSO_SHAPE_TYPE.GROUP:
+            _name(list(shape.shapes), name)
 
 
 def _number(slide, theme: Theme) -> None:

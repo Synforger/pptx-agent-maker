@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import sys
 import unittest
 from pathlib import Path
@@ -20,6 +21,11 @@ from pptx_agent_maker.layout.tokens import theme_from  # noqa: E402
 from pptx_agent_maker.layout.types.core.registry import PageTypeError  # noqa: E402
 
 TABLE = [["Part", "Is"], ["board", "a table"]]
+
+
+def unplaced(built):
+    """What a page places, without the place of each element in the declaration (= a grid and its rows are one layout, written in two trees)."""
+    return [dataclasses.replace(element, where="") for element in built.build()]
 
 
 def of_kind(built, kind):
@@ -93,7 +99,7 @@ class PicturesAsRows(unittest.TestCase):
         cells = [[{"figure": "dot.png", "valign": "middle"}] * 2, [{"figure": "dot.png", "valign": "middle"}, {"text": ""}]]
         written = self.composed([{"gap": "s", "above": "s", "weight": 1, "cells": row} for row in cells])
         page = build({"type": "figure_grid", "title": "A page", "columns": 2, "figures": ["dot.png"] * 3})
-        self.assertEqual(written.build(), page.build())
+        self.assertEqual(unplaced(written), unplaced(page))
 
     def test_no_column_is_refused(self) -> None:
         with self.assertRaises(PageTypeError) as stopped:
