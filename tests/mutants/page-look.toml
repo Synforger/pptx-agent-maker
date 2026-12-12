@@ -161,28 +161,16 @@ old = "    stacks, stack = fill_stacks(page, stacks, stack, area.height - head_h
 new = ""
 
 [[mutant]]
-name = "a cards page does not fill its body"
+name = "a cards page has its cards placed by the page as well as by its own rows"
 file = "src/pptx_agent_maker/layout/types/__init__.py"
-old = '    if name == "cards" and theme.box_height == "page" and spec.get("figure") is None:'
-new = "    if False:"
+old = '    area = whole if "cards" in owned else place_cards(page, spec, whole)'
+new = "    area = place_cards(page, spec, whole)"
 
 [[mutant]]
-name = "cards above another body fill the page and leave the body no room"
+name = "a cards page leaves the table no room under its cards"
 file = "src/pptx_agent_maker/layout/types/__init__.py"
-old = '    if name == "cards" and theme.box_height == "page" and spec.get("figure") is None:'
-new = '    if theme.box_height == "page" and spec.get("figure") is None:'
-
-[[mutant]]
-name = "the cards fill the area but do not leave the table its room"
-file = "src/pptx_agent_maker/layout/types/__init__.py"
-old = "        area, trailing = reserve_trailing(page, spec, whole, owned)\n        area, legend = reserve_legend(page, spec, area)\n        area = place_cards(page, spec, area, fill=True)"
-new = "        trailing, legend = None, None\n        area = place_cards(page, spec, whole, fill=True)"
-
-[[mutant]]
-name = "a cards page that fills its body is a page of text height"
-file = "src/pptx_agent_maker/layout/types/core/frame.py"
-old = "    if fill and wanted <= area.height:"
-new = "    if False:"
+old = "    area, trailing = reserve_trailing(page, spec, area, owned)"
+new = "    trailing = None"
 
 [[mutant]]
 name = "the chapters of an agenda stay as tall as their words"

@@ -12,18 +12,28 @@ from .compose import expansion
 from ..core.stack import card_height
 
 
-@register("cards", needs=[], takes=["figure"])
-def _cards(page: Page, spec: Spec, area: Rect) -> None:
+@expansion("cards", needs=[], takes=["figure"], figure=True, owns=["cards"])
+def _cards(spec: Spec) -> dict:
     """The cards are the page (= this week's plan, what a chapter concluded), with one picture under them if `figure` is written.
 
-    カードは全型が添えられるので、この型の本体は絵だけ。`figure` を書けば、札の下の残りに絵を 1 枚置く。
+    カードの行は、`card_columns` 枚ずつ (= 書かなければ全部で 1 行)。どの行も同じ高さ (= 一番高いカードの高さ。
+    `match`) で、行と行の間も行の中のカードの間も使い方の `gap_m`。`figure` を書けば、札の下の残りに絵を 1 枚置く。
     書かない頁は、図の規則が拒む (= 抜け方は `figure` を足すこと)。
     """
     if spec.get("cards") is None:
         raise PageTypeError("cards: this type is the cards; give it some")
+    spec.cards()                              # 札の書き方の誤りは、ここで言う (= 札は言葉とアイコンだけ。`rows` は持てない)
+    cards = spec.get("cards")
+    if not cards:
+        raise PageTypeError("cards: the list is empty")
+    columns = int(spec.get("card_columns", len(cards)))
+    if columns < 1:
+        raise PageTypeError("`card_columns` must be at least 1")
+    rows = [{"match": "cards", "gap": "m", "above": "m", "cells": [{"card": item} for item in cards[start:start + columns]]}
+            for start in range(0, len(cards), columns)]
     if spec.get("figure") is not None:
-        source, aspect = spec.figure()
-        page.figure(area, source, aspect)
+        rows.append({"above": "m", "cells": [{"figure": spec.get("figure"), "valign": "middle"}]})
+    return {"rows": rows}
 
 
 @expansion("board", needs=["table"], figure=True, owns=["table"])

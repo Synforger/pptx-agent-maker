@@ -13,9 +13,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "tests"))
-from support.pages import build, named  # noqa: E402
+from support.pages import box_of, build, named  # noqa: E402
 
 from pptx_agent_maker import DEFAULT  # noqa: E402
+from pptx_agent_maker.layout.tokens import theme_from  # noqa: E402
 from pptx_agent_maker.layout.types.core.registry import PageTypeError  # noqa: E402
 
 TABLE = [["Part", "Is"], ["board", "a table"]]
@@ -116,6 +117,61 @@ class ATimelineIsOneCell(unittest.TestCase):
         with self.assertRaises(PageTypeError) as stopped:
             build({"type": "timeline", "title": "A page", **self.PLAN, "colour": "red"})
         self.assertIn("does not take colour", str(stopped.exception))
+
+
+class CardsAsRows(unittest.TestCase):
+    """`cards`: rows of `card_columns` cards, every row as tall as the tallest card, a picture under them if one is written."""
+
+    WORDS = "words that wrap over a few lines " * 3
+    CARDS = [["One", WORDS], ["Two", "short"], ["Three", "short"]]
+
+    def cards(self, theme=DEFAULT, **extra):
+        return build({"type": "cards", "title": "A page", "cards": self.CARDS, "figure": "wide.png", **extra}, theme)
+
+    def test_every_row_is_as_tall_as_the_tallest_card(self) -> None:
+        built = self.cards(card_columns=2)
+        one, three = box_of(built, "One").rect, box_of(built, "Three").rect
+        self.assertEqual(one.height, three.height)
+        self.assertEqual(DEFAULT.spacing.gap_m, three.top - one.bottom)
+
+    def test_the_cards_of_a_row_stand_a_gap_apart_and_the_last_row_takes_the_whole_width(self) -> None:
+        built = self.cards(card_columns=2)
+        one, two, three = (box_of(built, heading).rect for heading in ("One", "Two", "Three"))
+        self.assertEqual(DEFAULT.spacing.gap_m, two.left - one.right)
+        self.assertEqual(one.left, three.left)
+        self.assertEqual(two.right, three.right)
+
+    def test_without_columns_they_stand_in_one_row(self) -> None:
+        built = self.cards()
+        tops = {box_of(built, heading).rect.top for heading in ("One", "Two", "Three")}
+        self.assertEqual(1, len(tops))
+
+    def test_the_picture_takes_what_is_left_under_them(self) -> None:
+        built = self.cards(card_columns=2)
+        cards_bottom = box_of(built, "Three").rect.bottom
+        self.assertGreaterEqual(of_kind(built, "figure")[0].rect.top, cards_bottom + DEFAULT.spacing.gap_m)
+
+    def test_in_a_deck_that_uses_the_height_of_the_page_the_cards_fill_the_body(self) -> None:
+        page = theme_from({"box_height": "page"})
+        built = build({"type": "cards", "title": "A page", "cards": self.CARDS, "card_columns": 2,
+                       "no_figure": "the cards alone"}, page)
+        one, three = box_of(built, "One").rect, box_of(built, "Three").rect
+        self.assertEqual(built.body.bottom, three.bottom)
+        self.assertEqual(one.height, three.height)
+
+    def test_a_table_under_cards_that_stand_alone_is_a_gap_below_them(self) -> None:
+        built = build({"type": "cards", "title": "A page", "cards": self.CARDS, "no_figure": "the cards alone",
+                       "table": TABLE})
+        self.assertEqual(box_of(built, "Three").rect.bottom + DEFAULT.spacing.gap_m, of_kind(built, "table")[0].rect.top)
+
+    def test_what_is_wrong_with_the_cards_is_said_as_before(self) -> None:
+        for spec, said in (({"cards": None}, "give it some"), ({"cards": []}, "the list is empty"),
+                           ({"cards": [["A", "a"]], "card_columns": 0}, "`card_columns` must be at least 1"),
+                           ({"cards": [{"heading": "A", "rows": [{"cells": [{"text": "x"}]}]}]}, "rows")):
+            with self.subTest(said):
+                with self.assertRaises(PageTypeError) as stopped:
+                    build({"type": "cards", "title": "A page", "figure": "wide.png", **spec}).build()
+                self.assertIn(said, str(stopped.exception))
 
 
 if __name__ == "__main__":

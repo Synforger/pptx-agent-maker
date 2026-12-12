@@ -121,16 +121,10 @@ def build(data: dict, asset: Callable[[str], Path], aspect: Callable[[Path], flo
     spec = Spec(data, asset, aspect, theme)
     whole = page.body
     first = len(page.elements)
-    if name == "cards" and theme.box_height == "page" and spec.get("figure") is None:
-        # カードが本体そのもの: 表・読み方・凡例が要る高さを先に取り、残りをカードが使い切る。絵を書いた頁は、
-        # 札を字の分の高さに留めて、残りに絵を置く
-        area, trailing = reserve_trailing(page, spec, whole, owned)
-        area, legend = reserve_legend(page, spec, area)
-        area = place_cards(page, spec, area, fill=True)
-    else:
-        area = place_cards(page, spec, whole)
-        area, trailing = reserve_trailing(page, spec, area, owned)
-        area, legend = reserve_legend(page, spec, area)
+    # 添えのカードは本体の上に置く。カードが本体そのもの (= `cards` の型) は、型が自分の段に置く (= `owns`)
+    area = whole if "cards" in owned else place_cards(page, spec, whole)
+    area, trailing = reserve_trailing(page, spec, area, owned)
+    area, legend = reserve_legend(page, spec, area)
     filler(page, spec, area)
     place_legend(page, legend, Rect(area.left, whole.top, area.width, area.bottom - whole.top))
     place_trailing(page, spec, trailing, owned)

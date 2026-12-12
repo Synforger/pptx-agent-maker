@@ -85,3 +85,51 @@ name = "the timeline cell is given the whole page's keys"
 file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
 old = "if key in needs | takes}}]}"
 new = "if True}}]}"
+
+[[mutant]]
+name = "the cards stand one to a row when no columns are written"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "columns = int(spec.get(\"card_columns\", len(cards)))"
+new = "columns = int(spec.get(\"card_columns\", 1))"
+
+[[mutant]]
+name = "the rows of cards are not as tall as the tallest"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "{\"match\": \"cards\", \"gap\": \"m\", \"above\": \"m\", \"cells\""
+new = "{\"gap\": \"m\", \"above\": \"m\", \"cells\""
+
+[[mutant]]
+name = "the cards of a row stand a small gap apart"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "{\"match\": \"cards\", \"gap\": \"m\", \"above\": \"m\", \"cells\""
+new = "{\"match\": \"cards\", \"gap\": \"s\", \"above\": \"m\", \"cells\""
+
+[[mutant]]
+name = "the rows of cards stand a small gap apart"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "{\"match\": \"cards\", \"gap\": \"m\", \"above\": \"m\", \"cells\""
+new = "{\"match\": \"cards\", \"gap\": \"m\", \"above\": \"s\", \"cells\""
+
+[[mutant]]
+name = "the picture stands a small gap under the cards"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "rows.append({\"above\": \"m\", \"cells\": [{\"figure\": spec.get(\"figure\"), \"valign\": \"middle\"}]})"
+new = "rows.append({\"above\": \"s\", \"cells\": [{\"figure\": spec.get(\"figure\"), \"valign\": \"middle\"}]})"
+
+[[mutant]]
+name = "the cards are not read before they are written out"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "    spec.cards()                              # 札の書き方の誤りは、ここで言う (= 札は言葉とアイコンだけ。`rows` は持てない)\n"
+new = "\n"
+
+[[mutant]]
+name = "a list of no cards is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "    if not cards:\n        raise PageTypeError(\"cards: the list is empty\")"
+new = "    if False:\n        raise PageTypeError(\"cards: the list is empty\")"
+
+[[mutant]]
+name = "no column is let through for the cards"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "    if columns < 1:\n        raise PageTypeError(\"`card_columns` must be at least 1\")"
+new = "    if False:\n        raise PageTypeError(\"`card_columns` must be at least 1\")"
