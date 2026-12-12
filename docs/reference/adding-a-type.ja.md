@@ -18,36 +18,53 @@ script も塞いである)。「今回だけ」の形を手で置く道が無い
 
 ## 足し方
 
+**型は `compose` の段への展開として足す。**描く道は `compose` の 1 本で、型は「頁が書いた物 (= 型の鍵) を、段とマスの宣言に
+直す関数」を持つだけ。座標も描く手順も、型には書かない (= 段とマスの割り方は `src/pptx_agent_maker/layout/types/core/rows.py` が持つ)。
+
 1. **`src/pptx_agent_maker/layout/types/bodies/` に file を 1 つ書き、その名前を同じ folder の
-   `__init__.py` の並びに足す** (= 読まれた時に登録される)。
+   `__init__.py` の `import` に足す** (= 読まれた時に登録される)。
 
    ```python
-   @register("agenda", needs=["buckets"], figure=False)
-   def _agenda(page: Page, spec: Spec, area: Rect) -> None:
-       ...
+   @expansion("figure", needs=["figure"], takes=["caption"], figure=True)
+   def _figure(spec: Spec) -> dict:
+       return {"rows": [{"cells": [{"figure": spec.get("figure"), "valign": "middle"}]}]}
    ```
 
+   返すのは `compose` の宣言 (= `rows`、格子なら `grid` と `cells`)。マスに置ける部品は `src/pptx_agent_maker/layout/types/cells/` の 1 file 1 部品で、
+   マスには型そのもの (= `flow = { … }`) も入れ子の `rows` も置ける。段の間隔 (`gap`・`above`)・高さをそろえる組 (`match`)・
+   本体の下に詰める段 (`snug`) は段の鍵で言う。カード・表・読み方・要点は頁の共通の処理が先に置くので、返す宣言には入れない
+   (= 型が自分の段に置く物だけ `owns` に書く。`board` は `owns=["table"]`)。
+
    `needs` = その型が無いと成立しないキー。`takes` = **この型だけが読む任意のキー**
-   (= `figure` の `caption` / `figure_grid` の `columns`)。`figure=False` は図を持たなくて
-   よい型 (= 目次だけ。既定では図解を 1 つも持たない頁は組めない)。図解に数えるのは、絵・グラフ・
-   形で関係を見せる図 (= `timeline` の棒・円の重なり・行と列にまたがる矢印で結んだ箱) で、箱の中の文字を一列に矢印や線で
-   つないだ物は数えない (= その型は `page.drew_a_diagram()` を呼ばない)。
+   (= `figure` の `caption` / `figure_grid` の `columns`)。`figure` は**必須**で、`False` は図を持たなくて
+   よい型 (= 目次だけ。`True` なら図解を 1 つも持たない頁は組めない)。展開しても図の規則は変わらず、元の型の `figure` がそのまま頁の規則になる。
+   図解に数えるのは、絵・グラフ・形で関係を見せる図 (= `timeline` の棒・円の重なり・行と列にまたがる矢印で結んだ箱) で、
+   箱の中の文字を一列に矢印や線でつないだ物は数えない (= 部品が `page.drew_a_diagram()` を呼ばない)。
 
    ⚠ **読むキーは全部宣言する。**宣言し忘れたキーは拒まれるので書いた人がすぐ気づくが、
    逆に「どの型でも書ける」ことにすると、読まない型では黙って落ちる (= 実際に `figures` の
    頁で `caption` が落ちていた)。
 
-2. **本体は `area` を割るだけで書く。**`Page` のメソッド (= `figure` / `table` / `cards` /
-   `note` / `points`) を通す。⚠ **生の寸法を書くと test が赤くなる** ― 寸法は
-   `src/pptx_agent_maker/layout/tokens/` の 1 か所が持つ。
+2. **木に割れない型だけ、描き手 (`drawer`) を持つ。**線表の棒は格子のマスでないので、`timeline` は `src/pptx_agent_maker/layout/types/bodies/timeline.py` の
+   `@drawer("timeline", needs=…, takes=…)` で自分の枠を描き、`src/pptx_agent_maker/layout/types/cells/__init__.py` に `Body("timeline")` を 1 行足して
+   マスの部品にし、展開は 1 マスの段 (= `{"rows": [{"cells": [{"timeline": {…}}]}]}`) にする。割れる型に `drawer` は要らない。
+   ⚠ **生の寸法を書くと test が赤くなる** ― 寸法は `src/pptx_agent_maker/layout/tokens/` の 1 か所が持つ。
 
-3. **`tests/layout/test_types.py` は自動で拾う。**全型を総当たりする test が在るので、書いた時点で
-   「枠から出ない」「付属が全部付く」「並びが変わらない」が掛かる。
+3. **型でなく部品が足りない時は、部品を足す。**マスに置く物 (= 新しい箱・一覧) は、`src/pptx_agent_maker/layout/types/cells/` に file を 1 つ書いて `src/pptx_agent_maker/layout/types/core/part.py` の
+   `Part` を継ぎ、`src/pptx_agent_maker/layout/types/cells/__init__.py` に登録を 1 行足す。マスの鍵 (`keys`)・高さの測り方 (`measure`)・入らない時の言い添え
+   (`overflow_hint`) は部品が持ち、組み方は部品の名前を知らない。
 
-4. **見本に足す。**`tests/corpus/` の manifest にその型の頁を 1 つ書き、`task snapshot` で基準を
-   書き直す (= `tests/layout/test_corpus.py` は、見本が使うまで赤い)。
+4. **試験は自動で拾う。**`tests/layout/test_types.py` は全型を総当たりし、書いた時点で「枠から出ない」「付属が全部付く」
+   「並びが変わらない」が掛かる。`tests/layout/test_types_as_rows.py` は、型が展開として登録されていることと、型ごとの展開の決まりを固定する。
+   新しい型には、展開の決まりの節と、壊し方の表 (`tests/mutants/`) を足す。
 
-5. **焼いて画像で見る。**test が緑でも、文字の折り返しで壊れる欠陥はそこでしか出ない
+5. **見本に足す。**`tests/corpus/manifests/` に新しい manifest を作ってその型の頁を書き (= 今ある manifest の末尾に足すと、
+   写しの頁の番号が動く)、`task snapshot` で基準を書き直す (= `tests/layout/test_corpus.py` は、見本が使うまで赤い)。
+
+6. **文書に書く。**`tests/project/test_reference_keys.py` は、型の `needs` と `takes`・部品の鍵・段と格子の鍵・文章の役・グラフの種類が
+   `reference.md` に在ることを見張る。足した名前は、型の表の行と「型ごとの展開」の 1 行 (= どの段になるか) に書く。
+
+7. **焼いて画像で見る。**test が緑でも、文字の折り返しで壊れる欠陥はそこでしか出ない
    (= 実物を焼いて初めて出た欠陥が続いた)。
 
 ## 足す時の 2 つの線
