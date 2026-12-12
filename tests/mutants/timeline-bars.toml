@@ -7,7 +7,7 @@ tests = ["tests/layout/test_timeline_bars.py", "tests/layout/test_timeline.py", 
 
 [[mutant]]
 name = "the line breaks of a name are kept in one run"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
 old = '''    for index, line in enumerate(element.text.split("\n")):
         paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
         paragraph.alignment = ALIGN[element.align]
@@ -19,7 +19,7 @@ new = '''    for index, line in enumerate([element.text]):
 
 [[mutant]]
 name = "only the first line of a name is aligned"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
 old = '''        paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
         paragraph.alignment = ALIGN[element.align]
         run = paragraph.add_run()'''
@@ -153,19 +153,19 @@ new = "`phases` and `milestones` belong to the page"
 
 [[mutant]]
 name = "a bar is painted by the filled look whatever the deck asks"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = 'look = self.outlined_look(style, size)[0] if self.theme.bar_look == "outlined" else self.look(style, size)'
 new = "look = self.look(style, size)"
 
 [[mutant]]
 name = "a bar is painted by the outlined look whatever the deck asks"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = 'look = self.outlined_look(style, size)[0] if self.theme.bar_look == "outlined" else self.look(style, size)'
 new = "look = self.outlined_look(style, size)[0]"
 
 [[mutant]]
 name = "a bar follows the look of the cards and not its own"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = 'self.theme.bar_look == "outlined" else self.look(style, size)'
 new = 'self.theme.card_look == "outlined" else self.look(style, size)'
 

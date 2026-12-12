@@ -80,13 +80,13 @@ new = 'DERIVED = ("band", "display", "tag", "kicker")'
 
 [[mutant]]
 name = "a plain band is set at the size of a heading"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "text, size, p.ink, bold=bold)"
 new = "text, t.heading, p.ink, bold=bold)"
 
 [[mutant]]
 name = "an outlined condition is set at the size of a heading"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "size = t.body if outlined and conclusion else t.band"
 new = "size = t.body if outlined and conclusion else t.heading if outlined else t.band"
 
@@ -94,97 +94,97 @@ new = "size = t.body if outlined and conclusion else t.heading if outlined else 
 
 [[mutant]]
 name = "a card with no heading still gives a heading's line"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_kinds.py"
 old = "head = theme.wrapped_height(card.heading, room, t.heading, bold=True) if card.heading else 0"
 new = "head = theme.wrapped_height(card.heading, room, t.heading, bold=True)"
 
 [[mutant]]
 name = "a card with no body still gives a body's line"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_kinds.py"
 old = "return head, theme.wrapped_height(card.body, width, t.body) if card.body else 0"
 new = "return head, theme.wrapped_height(card.body, width, t.body)"
 
 [[mutant]]
 name = "a bullet is counted as wide as a paragraph"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_kinds.py"
 old = "width = max(room - bullet_indent(t.body), 1) if card.bullets else room"
 new = "width = room"
 
 [[mutant]]
 name = "a tag that would wrap is let through"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_kinds.py"
 old = "if theme.wraps(card.heading, room, t.tag, bold=True) > 1:"
 new = "if False:"
 
 [[mutant]]
 name = "a tag is as tall as a heading and a body"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_kinds.py"
 old = "return theme.line_height(t.tag), 0"
 new = "return theme.line_height(t.tag), theme.line_height(t.body)"
 
 [[mutant]]
 name = "a tag is on the ground of its tone and not on pale grey"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = 'Fill("box", card, p.wash, outline=mark.outline,'
 new = 'Fill("box", card, look.fill, outline=mark.outline,'
 
 [[mutant]]
 name = "a tag's words are not in the colour of its tone"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "mark, ink = self.outlined_look(said.style, t.tag, True)"
 new = "mark, _ink = self.outlined_look(said.style, t.tag, True)"
 
 [[mutant]]
 name = "a tag is set to the left"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = 'align = "center" if said.tag else said.align'
 new = "align = said.align"
 
 [[mutant]]
 name = "the single words of an outlined card are not set by the middle of their frame"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "alone = (middle or said.tag) and not (heading and body)"
 new = "alone = said.tag and not (heading and body)"
 
 [[mutant]]
 name = "the words of a tag are not set by the middle of their frame in a filled deck"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "alone = (middle or said.tag) and not (heading and body)"
 new = "alone = middle and not (heading and body)"
 
 [[mutant]]
 name = "the middle of the words is the middle of the box, not allowing for the frame's own padding"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "start = inner.top + max((inner.height - total) // 2, 0) - TEXT_INSET_Y"
 new = "start = inner.top + max((inner.height - total) // 2, 0)"
 
 [[mutant]]
 name = "words that do not fit are put above the box"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "start = inner.top + max((inner.height - total) // 2, 0) - TEXT_INSET_Y"
 new = "start = inner.top + (inner.height - total) // 2 - TEXT_INSET_Y"
 
 [[mutant]]
 name = "the body stands against the heading with no gap"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "rest = Rect(inner.left, head.bottom + (s.gap_s if head_tall else 0), inner.width, body_tall)"
 new = "rest = Rect(inner.left, head.bottom, inner.width, body_tall)"
 
 [[mutant]]
 name = "a card's body ignores the alignment it was given"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "ink, align=align, bullets=said.bullets,"
 new = "ink, bullets=said.bullets,"
 
 [[mutant]]
 name = "a card's heading ignores the alignment it was given"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "bold=True, align=align, middle=alone))"
 new = "bold=True, middle=alone))"
 
 [[mutant]]
 name = "a card's body is not set as bullets"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "ink, align=align, bullets=said.bullets,"
 new = "ink, align=align,"
 
@@ -286,30 +286,30 @@ new = "    return 0"
 
 [[mutant]]
 name = "a bulleted paragraph is written as a plain one"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "        if element.bullets:\n            _bulleted(paragraph, element.size)"
 new = "        if False:\n            _bulleted(paragraph, element.size)"
 
 [[mutant]]
 name = "a bullet's first line does not hang"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = 'properties.set("indent", str(-indent))'
 new = 'properties.set("indent", str(indent))'
 
 [[mutant]]
 name = "a bullet's wrapped lines do not stand in"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = 'properties.set("marL", str(indent))'
 new = 'properties.set("marL", "0")'
 
 [[mutant]]
 name = "a bullet is not a dot"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = '{"char": "\u2022"}'
 new = '{"char": "-"}'
 
 [[mutant]]
 name = "the top of the first card's words takes the place of the sign to set from the top"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "                start = inner.top + max((inner.height - total) // 2, 0) - TEXT_INSET_Y\n                head = Rect(inner.left, start, inner.width, head_tall)"
 new = "                top = inner.top + max((inner.height - total) // 2, 0) - TEXT_INSET_Y\n                head = Rect(inner.left, top, inner.width, head_tall)"

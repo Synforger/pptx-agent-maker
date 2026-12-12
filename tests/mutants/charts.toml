@@ -198,67 +198,67 @@ new = "**labelled(\"+\", palette.bad)),"
 
 [[mutant]]
 name = "the chart keeps the title PowerPoint gives it"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    chart.has_title = False\n"
 new = ""
 
 [[mutant]]
 name = "the grid is left on"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    primary(chart).has_major_gridlines = False\n"
 new = ""
 
 [[mutant]]
 name = "the value axis is always there"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    primary(chart).visible = element.axis or bool(named)\n"
 new = "    primary(chart).visible = True\n"
 
 [[mutant]]
 name = "a negative bar loses its colour"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "            drawn.invert_if_negative = False\n"
 new = ""
 
 [[mutant]]
 name = "the point that stands out is not painted in the file"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "                _solid(drawn.points[index].format, colour, series.outline, theme)"
 new = "                pass"
 
 [[mutant]]
 name = "the numbers of every kind sit at the outer end"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "            labels.position = where\n"
 new = "            labels.position = XL_LABEL_POSITION.OUTSIDE_END\n"
 
 [[mutant]]
 name = "a bar chart reads from the bottom"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "        chart.category_axis.reverse_order = True\n"
 new = "        pass\n"
 
 [[mutant]]
 name = "the legend sits where PowerPoint puts it"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "        chart.legend.position = XL_LEGEND_POSITION.BOTTOM\n"
 new = ""
 
 [[mutant]]
 name = "the words of a chart are set in PowerPoint's own face"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    chart.font.name = theme.type.family\n"
 new = ""
 
 [[mutant]]
 name = "a line's marks keep the shape PowerPoint gives each series"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "            drawn.marker.style = XL_MARKER_STYLE.CIRCLE\n"
 new = ""
 
 [[mutant]]
 name = "a series that is not drawn is painted all the same"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    else:\n        format.fill.background()\n    if outline and theme is not None:"
 new = "    else:\n        format.fill.solid()\n    if outline and theme is not None:"
 
@@ -364,19 +364,19 @@ new = "            if True:\n                points[column - 2].append((x, numbe
 
 [[mutant]]
 name = "the points of a scatter are squares"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "        drawn.marker.style = XL_MARKER_STYLE.CIRCLE\n        drawn.marker.size = round(series.mark) or POINT"
 new = "        drawn.marker.style = XL_MARKER_STYLE.SQUARE\n        drawn.marker.size = round(series.mark) or POINT"
 
 [[mutant]]
 name = "the axes of a scatter carry no name"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    axis.has_title = True\n    words = axis.axis_title.text_frame\n    words.text = name\n"
 new = "    words = axis.axis_title.text_frame\n    axis.has_title = False\n"
 
 [[mutant]]
 name = "a scatter is drawn as a chart of categories"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    if element.plot == \"scatter\":\n        _scatter(slide, element, theme)"
 new = "    if False:\n        _scatter(slide, element, theme)"
 
@@ -394,13 +394,13 @@ new = "        return not self.bare and not self.labels"
 
 [[mutant]]
 name = "the scale draws no lines at its steps"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "        primary(chart).has_major_gridlines = True\n        grid = primary(chart).major_gridlines.format.line\n        grid.color.rgb = _colour(element.line)\n        grid.width = Emu(theme.spacing.hairline)\n"
 new = ""
 
 [[mutant]]
 name = "the axis is left to PowerPoint whatever the scale says"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    axis.minimum_scale = scale.low\n"
 new = "    pass\n"
 
@@ -424,7 +424,7 @@ new = "if False:"
 
 [[mutant]]
 name = "a chart whose axis is hidden lets the reader's app start its bars above zero"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    elif not element.axis and element.pinned is None:\n        _zero_end(chart, element)\n"
 new = ""
 
@@ -530,19 +530,19 @@ new = "if plan.callouts"
 
 [[mutant]]
 name = "the written words keep the chart's colour whatever a callout says"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "callout.colour or element.colour, align=callout.align)"
 new = "element.colour, align=callout.align)"
 
 [[mutant]]
 name = "the written words keep the chart's size whatever a callout says"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "callout.size or element.size,"
 new = "element.size,"
 
 [[mutant]]
 name = "the written words are centred whatever a callout says"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "callout.colour or element.colour, align=callout.align)"
 new = 'callout.colour or element.colour, align="center")'
 
@@ -640,37 +640,37 @@ new = "found.append(replace(one, labels=tuple(labels)))"
 
 [[mutant]]
 name = "the written grid is not the colour asked for"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "            lines.color.rgb = _colour(element.grid)"
 new = '            lines.color.rgb = _colour("000000")'
 
 [[mutant]]
 name = "the written grid is not a hairline"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "            lines.width = Emu(theme.spacing.hairline)\n        axis.major_tick_mark = XL_TICK_MARK.NONE\n        axis.format.line.color.rgb = _colour(element.line)\n        if name:"
 new = "            lines.width = Emu(1)\n        axis.major_tick_mark = XL_TICK_MARK.NONE\n        axis.format.line.color.rgb = _colour(element.line)\n        if name:"
 
 [[mutant]]
 name = "every written name is set to the right of its point"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    data_label.position = XL_LABEL_POSITION.LEFT if label.left else XL_LABEL_POSITION.RIGHT"
 new = "    data_label.position = XL_LABEL_POSITION.RIGHT"
 
 [[mutant]]
 name = "a written name is one line of words, the numbers lost"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    for number, line in enumerate(label.text.split(\"\\n\")):"
 new = "    for number, line in enumerate(label.text.split(\"\\n\")[:1]):"
 
 [[mutant]]
 name = "the plot of a scatter with names is not pinned"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    plane = element.plane\n    _hold(chart, plane.inner)"
 new = "    plane = element.plane"
 
 [[mutant]]
 name = "the axes of a scatter with names run as powerpoint pleases"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    axis.maximum_scale = scale.high\n    axis.major_unit = scale.step\n"
 new = "    axis.major_unit = scale.step\n"
 
@@ -840,49 +840,49 @@ new = "drawn.append(Series(name, tuple(columns[index]), colour, xs=tuple(xs[inde
 
 [[mutant]]
 name = "the written strip is drawn on a plain axis"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    if scale.base:\n"
 new = "    if False:\n"
 
 [[mutant]]
 name = "the written strip runs its rows from the bottom"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    if plane.down:"
 new = "    if False:"
 
 [[mutant]]
 name = "the written strip prints its ticks as powerpoint pleases"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    if scale.number_format():\n"
 new = "    if False:\n"
 
 [[mutant]]
 name = "the written strip shows the axis of its rows"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    if not element.axis:\n        chart.value_axis.visible = False\n    if element.plane:"
 new = "    if False:\n        chart.value_axis.visible = False\n    if element.plane:"
 
 [[mutant]]
 name = "the written marks are the default size whatever the chart said"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "        drawn.marker.size = round(series.mark) or POINT"
 new = "        drawn.marker.size = POINT"
 
 [[mutant]]
 name = "the written ring is as thin as a hairline"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "            drawn.marker.format.line.width = Emu(round(theme.spacing.hairline * RING))"
 new = "            drawn.marker.format.line.width = Emu(theme.spacing.hairline)"
 
 [[mutant]]
 name = "the written ring has no edge"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "        if series.outline:\n            # 縁のある印"
 new = "        if False:\n            # 縁のある印"
 
 [[mutant]]
 name = "the words of a scatter are left outside the group the chart is in"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    holder = slide if not element.callouts else slide.shapes.add_group_shape()"
 new = "    holder = slide"
 

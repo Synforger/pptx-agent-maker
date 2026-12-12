@@ -41,7 +41,7 @@ new = "widths = theme.column_widths(read.rows, width)"
 
 [[mutant]]
 name = "the table is laid out at the ratio but fitted at the widths of its words"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "        widths = self.theme.column_widths(rows, rect.width, shares)"
 new = "        widths = self.theme.column_widths(rows, rect.width)"
 

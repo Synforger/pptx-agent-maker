@@ -217,13 +217,13 @@ new = "    band_gap: int = cm(0.5)\n"
 
 [[mutant]]
 name = "a title is set off the body by the gap between boxes"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "        gap = self.theme.spacing.band_gap if gap is None else gap\n        self._remaining = Rect(rest.left, band.bottom + gap, rest.width,"
 new = "        gap = self.theme.spacing.gap_m if gap is None else gap\n        self._remaining = Rect(rest.left, band.bottom + gap, rest.width,"
 
 [[mutant]]
 name = "a band at the foot is set off the body by the gap between boxes"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "self._remaining.height - height - self.theme.spacing.band_gap)"
 new = "self._remaining.height - height - self.theme.spacing.gap_m)"
 

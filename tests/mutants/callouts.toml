@@ -148,48 +148,48 @@ new = "if not isinstance(text, str) or not text.strip():"
 
 [[mutant]]
 name = "the chart and its words are separate shapes"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    holder = slide.shapes.add_group_shape() if element.callouts else slide"
 new = "    holder = slide"
 
 [[mutant]]
 name = "the chart is written over the band its words stand in"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    frame = element.frame or element.rect\n    chart = holder.shapes.add_chart("
 new = "    frame = element.rect\n    chart = holder.shapes.add_chart("
 
 [[mutant]]
 name = "the plot is left for PowerPoint to place"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    if element.pinned:\n        _pin(chart, element)\n"
 new = ""
 
 [[mutant]]
 name = "the plot is pinned by its outer edge, labels and all"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "(\"layoutTarget\", \"inner\")"
 new = "(\"layoutTarget\", \"outer\")"
 
 [[mutant]]
 name = "the top of the value axis is left for PowerPoint to choose"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "    primary(chart).maximum_scale = pinned.high\n"
 new = ""
 
 [[mutant]]
 name = "the gap between categories is left to the reader's default"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "        chart.plots[0]._element.find(qn(\"c:gapWidth\")).set(\"val\", str(pinned.gap))\n"
 new = ""
 
 [[mutant]]
 name = "the line of a callout is not drawn"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "        if callout.line is not None:\n            _fill(holder, Fill(\"callout\", callout.line, element.colour), theme)\n"
 new = ""
 
 [[mutant]]
 name = "the value axis of a bar chart runs across the top"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "        primary(chart)._element.find(qn(\"c:crosses\")).set(\"val\", \"max\")\n"
 new = ""

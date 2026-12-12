@@ -4,31 +4,31 @@ tests = ["tests/layout/test_compose.py"]
 
 [[mutant]]
 name = "the voices stand one to a row whatever the width"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = "        most = max(1, min(len(voices), (width + gap) // (VOICE_WIDTH + gap)))\n"
 new = "        most = 1\n"
 
 [[mutant]]
 name = "the rows are not evened (= six stand as five and one)"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = "        across = -(-len(voices) // -(-len(voices) // most))\n"
 new = "        across = most\n"
 
 [[mutant]]
 name = "each bubble is as tall as its own words, not as the tallest of its row"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = "            bubble = max(self.theme.wrapped_height(voice.text, room) for voice in row) + 2 * s.pad\n"
 new = "            bubble = self.theme.wrapped_height(row[0].text, room) + 2 * s.pad\n"
 
 [[mutant]]
 name = "who said it is left out"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = "                if voice.who:\n"
 new = "                if False:\n"
 
 [[mutant]]
 name = "a voice is drawn as a plain box"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = 'align="left", shape="voice"))'
 new = 'align="left"))'
 
@@ -46,6 +46,6 @@ new = "traits = PartTraits(keeps_height=True, narrows=True)"
 
 [[mutant]]
 name = "the tail is left where the preset puts it"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
 old = "    shape.adjustments[0] = (2 * s.pad - rect.width / 2) / rect.width\n    shape.adjustments[1] = (rect.height / 2 + s.gap_m * 2 / 3) / rect.height\n"
 new = ""

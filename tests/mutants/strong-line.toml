@@ -10,7 +10,7 @@ new = ""
 
 [[mutant]]
 name = "a strong box keeps the tool's line whatever the project writes"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
 old = "Emu(theme.strong_line if heavy else theme.spacing.hairline)"
 new = "Emu(theme.spacing.strong_line if heavy else theme.spacing.hairline)"
 

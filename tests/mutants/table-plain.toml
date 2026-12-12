@@ -108,37 +108,37 @@ new = "    return len(row) == 1"
 
 [[mutant]]
 name = "a table forgets which of its rows are bands"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "tuple(widths), marks, shades, bands,"
 new = "tuple(widths), marks, shades, {},"
 
 [[mutant]]
 name = "the heading row of a table handed over directly may be a band"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "        if header and 0 in bands:\n"
 new = "        if False:\n"
 
 [[mutant]]
 name = "a tone nobody names is let through"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "        if band.tone not in TONES and band.tone not in named:\n"
 new = "        if False:\n"
 
 [[mutant]]
 name = "a band with no tone stands on the paper"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "            return p.wash, p.ink\n        named"
 new = "            return p.paper, p.ink\n        named"
 
 [[mutant]]
 name = "a plain table paints its bands the way an accent table does"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "        if self.theme.table_look == \"plain\":\n            look, words"
 new = "        if False:\n            look, words"
 
 [[mutant]]
 name = "a plain table's band says its tone in the body's colour"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "            return look.fill, words\n"
 new = "            return look.fill, look.ink\n"
 
@@ -152,73 +152,73 @@ new = "        if False:\n            return self.palette.wash"
 
 [[mutant]]
 name = "a plain table is baked with no rules"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "            if plain:\n                _rules(cell, theme)\n            cell.text = value"
 new = "            cell.text = value"
 
 [[mutant]]
 name = "the rules are in the colour of the words"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = '{"val": theme.palette.rule}'
 new = '{"val": theme.palette.ink}'
 
 [[mutant]]
 name = "the rules are not as thick as a hairline"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = '{"w": str(theme.spacing.hairline)}'
 new = '{"w": "0"}'
 
 [[mutant]]
 name = "the rules of a cell are written after its ground"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "        properties.insert(index, line)"
 new = "        properties.append(line)"
 
 [[mutant]]
 name = "a table that begins with a band is as wide as the band"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "len(next(row for r, row in enumerate(element.rows) if r not in element.bands))"
 new = "len(element.rows[0])"
 
 [[mutant]]
 name = "a band is baked as cells in columns"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "    if columns > 1:\n        first.merge(table.cell(r, columns - 1))\n"
 new = ""
 
 [[mutant]]
 name = "the words of a band are not bold"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "    _cell_words(first, theme, bold=True, colour=ink)"
 new = "    _cell_words(first, theme, bold=False, colour=ink)"
 
 [[mutant]]
 name = "the words of a band keep the colour of the body"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "    _cell_words(first, theme, bold=True, colour=ink)"
 new = "    _cell_words(first, theme, bold=True, colour=theme.palette.ink)"
 
 [[mutant]]
 name = "a band stands on the ground of an ordinary row"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "        cell.fill.fore_color.rgb = _colour(ground)\n        if plain:\n            _rules(cell, theme)\n    first"
 new = "        cell.fill.fore_color.rgb = _colour(theme.palette.paper)\n        if plain:\n            _rules(cell, theme)\n    first"
 
 [[mutant]]
 name = "only the first cell of a band gets its ground and its rules"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "    for c in range(columns):\n        cell = table.cell(r, c)\n        _pad(cell, theme)\n        cell.fill.solid()"
 new = "    for c in range(1):\n        cell = table.cell(r, c)\n        _pad(cell, theme)\n        cell.fill.solid()"
 
 [[mutant]]
 name = "a band counts as a row of the body, and the stripe under it turns over"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "            above += 1\n"
 new = "            pass\n"
 
 [[mutant]]
 name = "the stripe is counted from the top of the table"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "else theme.table_ground(heading, r - above))"
 new = "else theme.table_ground(heading, r))"
 

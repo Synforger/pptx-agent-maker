@@ -59,61 +59,61 @@ new = "small = type.kicker"
 
 [[mutant]]
 name = "the small words above a title are set in the caption's size whatever the project says"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = 'Text("kicker", kick, kicker, self.theme.kicker_size, p.muted)'
 new = 'Text("kicker", kick, kicker, t.caption, p.muted)'
 
 [[mutant]]
 name = "the title's box starts after the small words, and they stand in from there again"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "words = Rect(main.left, main.top, main.width - (tag"
 new = "words = Rect(main.left + lead, main.top, main.width - lead - (tag"
 
 [[mutant]]
 name = "the small words beside a title are set in the colour of the body"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "beside = Lead(kicker, self.theme.kicker_size, p.accent, lead)"
 new = "beside = Lead(kicker, self.theme.kicker_size, p.ink, lead)"
 
 [[mutant]]
 name = "the small words beside a title are set in the title's size whatever the project says"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "beside = Lead(kicker, self.theme.kicker_size, p.accent, lead)"
 new = "beside = Lead(kicker, t.title, p.accent, lead)"
 
 [[mutant]]
 name = "small words that leave the title no room are placed all the same"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "        if lead and right - left - lead"
 new = "        if False and right - left - lead"
 
 [[mutant]]
 name = "the title's paragraph does not stand in by the small words"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "    properties.set(\"marL\", str(lead.width))\n"
 new = ""
 
 [[mutant]]
 name = "the title's first line does not start at the left edge under the small words"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "    properties.set(\"indent\", str(-lead.width))\n"
 new = ""
 
 [[mutant]]
 name = "no tab stop where the title starts"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "    properties.append(tabs)\n"
 new = ""
 
 [[mutant]]
 name = "no tab between the small words and the title"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = 'for words in ("\t", line) if element.lead and index == 0 else (line,):'
 new = "for words in (line,):"
 
 [[mutant]]
 name = "the small words carry no look of their own and take the title's"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "    run.font.size = Pt(lead.size)\n    run.font.bold = True\n    run.font.color.rgb = _colour(lead.colour)\n"
 new = ""
 

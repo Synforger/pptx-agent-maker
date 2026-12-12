@@ -36,13 +36,13 @@ new = "if False:"
 
 [[mutant]]
 name = "the categories stand on the edges of their stretch"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = '    found.set("val", "between")'
 new = '    found.set("val", "midCat")'
 
 [[mutant]]
 name = "the names of the categories are printed under the chart"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
 old = "        chart.category_axis.tick_label_position = XL_TICK_LABEL_POSITION.NONE\n        _between"
 new = "        _between"
 
@@ -114,13 +114,13 @@ new = "    top, bottom = rect.top + s.gap_s, rect.bottom - s.gap_s"
 
 [[mutant]]
 name = "the numbers of the aligned table stay to the left of their columns"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "centre=element.centre_values and c > 0)"
 new = "centre=False)"
 
 [[mutant]]
 name = "the heading column of the aligned table is centred too"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "centre=element.centre_values and c > 0)"
 new = "centre=element.centre_values)"
 

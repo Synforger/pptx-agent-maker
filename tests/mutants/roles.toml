@@ -4,13 +4,13 @@ tests = ["tests/layout/test_compose.py"]
 
 [[mutant]]
 name = "code is wrapped like any other words"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = '"marker", "code"}'
 new = '"marker"}'
 
 [[mutant]]
 name = "the face of a text of its own is ignored"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "run.font.name = element.family or theme.type.family"
 new = "run.font.name = theme.type.family"
 
@@ -22,13 +22,13 @@ new = "return self.title"
 
 [[mutant]]
 name = "a line of code too long for its box is let through"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = "if widest > room:"
 new = "if False:"
 
 [[mutant]]
 name = "code is measured as wrapped words"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = "return len(lines) * self.theme.line_height(t.body) + 2 * s.pad"
 new = "return self.theme.wrapped_height(text, width) + 2 * s.pad"
 
@@ -46,18 +46,18 @@ new = 'ROLES = ("display", "label", "note", "mono")'
 
 [[mutant]]
 name = "a statement is set at the size of the body"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = '"statement": (t.statement, True), '
 new = ""
 
 [[mutant]]
 name = "a statement is not bold"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = '"statement": (t.statement, True)'
 new = '"statement": (t.statement, False)'
 
 [[mutant]]
 name = "a statement is set in the accent like a display"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = '{"note": p.muted, "display": p.accent}.get(role, p.ink)'
 new = '{"note": p.muted, "display": p.accent, "statement": p.accent}.get(role, p.ink)'

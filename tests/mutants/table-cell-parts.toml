@@ -12,13 +12,13 @@ new = "tallest = max(tallest, words)"
 
 [[mutant]]
 name = "the rows are written one line tall, whatever the page laid"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "element.heights or [theme.table_row_height()] * rows"
 new = "[theme.table_row_height()] * rows"
 
 [[mutant]]
 name = "a cell that holds a part is refused as blank"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = 'if str(cell).strip() == "" and not isinstance(cell, Held):'
 new = 'if str(cell).strip() == "":'
 

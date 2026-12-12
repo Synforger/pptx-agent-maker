@@ -7,7 +7,7 @@ tests = ["tests/layout/test_line_breaks.py"]
 
 [[mutant]]
 name = "the words of a speech bubble are written as one run, breaks and all"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
 old = "    _name_lines(frame, element, theme, bold=None)\n"
 new = '''    paragraph = frame.paragraphs[0]
     paragraph.alignment = ALIGN[element.align]
@@ -20,7 +20,7 @@ new = '''    paragraph = frame.paragraphs[0]
 
 [[mutant]]
 name = "a speech bubble is as tall as one line whatever it is written in"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = "bubble = max(self.theme.wrapped_height(voice.text, room) for voice in row) + 2 * s.pad"
 new = "bubble = self.theme.line_height() + 2 * s.pad"
 
@@ -100,7 +100,7 @@ new = "    return 1\n"
 
 [[mutant]]
 name = "the lines of a text are written as one run"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = '''    for index, line in enumerate(element.text.split("\n")):
         paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
         paragraph.alignment = ALIGN[element.align]

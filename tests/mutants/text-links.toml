@@ -7,31 +7,31 @@ tests = ["tests/layout/test_text_links.py", "tests/layout/test_compose.py", "tes
 
 [[mutant]]
 name = "a label is not bold"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = '"label": (t.stage, True)'
 new = '"label": (t.stage, False)'
 
 [[mutant]]
 name = "a label is set at the body size"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = '"label": (t.stage, True)'
 new = '"label": (t.body, True)'
 
 [[mutant]]
 name = "a note is set at the body size"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = '"note": (t.caption, False)'
 new = '"note": (t.body, False)'
 
 [[mutant]]
 name = "a note is in the body colour, not grey"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = '{"note": p.muted, "display": p.accent}.get(role, p.ink)'
 new = '{"display": p.accent}.get(role, p.ink)'
 
 [[mutant]]
 name = "a display is no longer in the accent"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = '{"note": p.muted, "display": p.accent}.get(role, p.ink)'
 new = '{"note": p.muted}.get(role, p.ink)'
 
@@ -43,7 +43,7 @@ new = "page.text_face(None)"
 
 [[mutant]]
 name = "a display is no longer placed as a display"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = '"display" if role == "display" else "text"'
 new = '"text"'
 
@@ -63,19 +63,19 @@ new = "tone = None"
 
 [[mutant]]
 name = "a tone is not a colour of the words"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = 'colour = self.tone_ink(tone, size, bold) if tone else {"note"'
 new = 'colour = None if tone else {"note"'
 
 [[mutant]]
 name = "a pale tone colours the words"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "        return tone not in LIGHT and (tone in TONES or not self.ground(tone, points, bold)[2])"
 new = "        return tone in TONES or not self.ground(tone, points, bold)[2]"
 
 [[mutant]]
 name = "a pale ground the project named colours the words"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "        return tone not in LIGHT and (tone in TONES or not self.ground(tone, points, bold)[2])"
 new = "        return tone not in LIGHT"
 
@@ -121,7 +121,7 @@ new = "page.line(points[0], points[-1], arrow=True, corners=points[1:-1]"
 
 [[mutant]]
 name = "a line takes no colour of its own"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = "self.tone_ink(tone) if tone else self.theme.palette.muted, arrow=arrow,"
 new = "self.theme.palette.muted, arrow=arrow,"
 
@@ -217,13 +217,13 @@ new = "return not str(read[\"text\"]).strip()"
 
 [[mutant]]
 name = "the heading of an outlined card takes a colour of its own, not the tone's"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "head = self.tone_ink(style.tone, points, bold)"
 new = "head = self.theme.palette.ink"
 
 [[mutant]]
 name = "a ground the project named is deep whatever the size of the words on it"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "return tone not in LIGHT and (tone in TONES or not self.ground(tone, points, bold)[2])"
 new = "return tone not in LIGHT and (tone in TONES or not self.ground(tone)[2])"
 

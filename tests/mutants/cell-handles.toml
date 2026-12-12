@@ -62,13 +62,13 @@ new = "    if False:"
 
 [[mutant]]
 name = "the shapes of a tagged element keep the names python-pptx gave them"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_deck.py"
 old = "                shape.name = shape_name(element.tag, number)"
 new = "                pass"
 
 [[mutant]]
 name = "the place of a tagged element on its page is counted from 0"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_deck.py"
 old = "    for number, element in enumerate(elements, start=1):"
 new = "    for number, element in enumerate(elements):"
 

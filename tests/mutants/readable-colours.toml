@@ -69,37 +69,37 @@ new = "reading_floor(points, False)"
 
 [[mutant]]
 name = "a table's heading row is counted as normal weight"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "            ink = theme.palette.words_on(ground, theme.type.body, heading)\n"
 new = "            ink = theme.palette.words_on(ground, theme.type.body)\n"
 
 [[mutant]]
 name = "a table's words are counted as having no size"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "            ink = theme.palette.words_on(ground, theme.type.body, heading)\n"
 new = "            ink = theme.palette.words_on(ground, None, heading)\n"
 
 [[mutant]]
 name = "a timeline's period is counted as normal weight"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = "p.words_on(p.accent, size, True),"
 new = "p.words_on(p.accent, size),"
 
 [[mutant]]
 name = "a bar takes the colour of words of no size"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = "else self.look(style, size)\n"
 new = "else self.look(style)\n"
 
 [[mutant]]
 name = "an arrowhead is counted as normal weight"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = "        look = self.look(style, size, True)\n"
 new = "        look = self.look(style, size)\n"
 
 [[mutant]]
 name = "a box takes the colour of its heading, not of its body"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "size = (t.body, False) if body else (t.heading, True)"
 new = "size = (t.heading, True)"
 
