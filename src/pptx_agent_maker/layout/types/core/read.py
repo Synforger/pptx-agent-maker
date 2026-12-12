@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import csv
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from numbers import Real
 from pathlib import Path
 from typing import Callable
@@ -32,6 +32,8 @@ class Spec:
     aspect: Callable[[Path], float]
     #: 頁の見た目 (= 案件が名前を付けた地を、`tone` として読むため)
     theme: Theme = DEFAULT
+    #: 宣言の木の中の表と並びの `id` から、その道への表 (= `core/where.py` が初めて引く時に作る。頁を組む間は変わらない)
+    paths: dict[int, str] = field(default_factory=dict, init=False, repr=False, compare=False)
 
     def get(self, key: str, default=None):
         return self.data.get(key, default)

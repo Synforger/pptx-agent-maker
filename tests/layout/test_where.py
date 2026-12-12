@@ -18,7 +18,7 @@ sys.path.insert(0, str(REPO / "tests"))
 from support.pages import build  # noqa: E402
 
 from pptx_agent_maker.layout.parts.elements import name_tag, shape_name  # noqa: E402
-from pptx_agent_maker.layout.types.core.rows import cell_path  # noqa: E402
+from pptx_agent_maker.layout.types.core.where import cell_path  # noqa: E402
 from pptx_agent_maker.layout.types.core.read import Spec  # noqa: E402
 from pptx_agent_maker.layout.tokens import DEFAULT  # noqa: E402
 
@@ -90,7 +90,42 @@ class WhereAnElementStands(unittest.TestCase):
         self.assertTrue(all(":" not in element.where for element in elements))
 
 
+class WhereATypeWrittenInACellStands(unittest.TestCase):
+    """型をマスに書いた物 (= `flow = { stages = … }`) は自分の木で組まれる ― 中の図形は、書いた人が宣言した所 (= 外のマスの道) を持つ。"""
+
+    FLOW = {"flow": {"stages": [{"name": "Start", "nodes": [["Measure", "three sizes"], ["Sort", "keep or fix"]]},
+                                {"name": "End", "nodes": [["Send", "in order"]]}]}}
+
+    def test_everything_the_type_draws_carries_the_path_of_the_cell_it_was_written_in(self) -> None:
+        elements = compose({"cells": [{"card": {"heading": "Beside", "body": "words"}}, self.FLOW]})
+        inside = [element for element in elements if getattr(element, "text", None) in ("Start", "Measure", "keep or fix", "Send")]
+        self.assertEqual(4, len(inside))
+        self.assertEqual({"rows.0.cells.1"}, {element.where for element in inside})
+        self.assertEqual({"rows.0.cells.1"}, {element.where for element in elements if element.kind == "marker"})
+
+    def test_a_type_inside_a_panel_carries_the_path_of_its_cell_in_the_panel(self) -> None:
+        panel = {"panel": {"heading": "Box", "rows": [{"cells": [self.FLOW]}]}}
+        elements = compose({"cells": [{"text": "beside"}, panel]})
+        self.assertEqual({"rows.0.cells.1.panel.rows.0.cells.0"},
+                         {element.where for element in elements if getattr(element, "text", None) in ("Start", "Measure")})
+        self.assertEqual("rows.0.cells.1", where_of(elements, "Box"))
+
+    def test_the_cell_after_it_stands_where_it_is_written(self) -> None:
+        elements = compose({"cells": [self.FLOW, {"card": {"heading": "After", "body": "words"}}]})
+        self.assertEqual("rows.0.cells.1", where_of(elements, "After"))
+
+
 class ThePathOfACell(unittest.TestCase):
+    def test_the_table_of_paths_belongs_to_its_spec(self) -> None:
+        one = Spec({"rows": [{"cells": [{"text": "a"}]}]}, None, None, DEFAULT)
+        other = Spec({"rows": [{"cells": [{"text": "a"}, {"text": "b"}]}]}, None, None, DEFAULT)
+        self.assertEqual({}, one.paths)
+        cell_path(one, one.data["rows"][0]["cells"][0])
+        self.assertTrue(one.paths)
+        self.assertEqual({}, other.paths)
+        self.assertEqual("rows.0.cells.1", cell_path(other, other.data["rows"][0]["cells"][1]))
+        self.assertEqual("", cell_path(one, other.data["rows"][0]["cells"][1]))
+
     def test_a_cell_that_is_not_in_the_declaration_has_no_path(self) -> None:
         spec = Spec({"rows": [{"cells": [{"text": "a"}]}]}, None, None, DEFAULT)
         self.assertEqual("rows.0.cells.0", cell_path(spec, spec.data["rows"][0]["cells"][0]))

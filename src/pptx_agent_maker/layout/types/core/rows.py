@@ -13,7 +13,7 @@
 **段の外で 1 マスの部品を扱う物** (= 表のセルの部品・重ねる部品) は、`cell_part` (読む)・`cell_height` (測る)・
 `cell_fit` (幅から決まる高さ)・`place_cell` (矩形に置く) を呼ぶ。どれも止める文の前置きと型の変換をここで付ける。
 後から描く部品は、描いた枠を `drawn_frame` で id から引き、自分の描く要素に `tagged` で印を付ける (= 書き出しが図形の名前に書き、検査が読む)。
-**位置を付けるのは `place_cell` の 1 か所**: 部品が描いた要素全部に、その部品の名前と、マスの宣言の木の道 (= `cell_path`。
+**位置を付けるのは `place_cell` の 1 か所**: 部品が描いた要素全部に、その部品の名前と、マスの宣言の木の道 (= `core/where.py`。
 `rows.0.cells.1.panel.rows.0.cells.0` の形) を付ける。中の部品が先に付けた要素は、中の物のまま残る。
 
 **マスは部品の上に別の部品を重ねられる (= `layers`)。**重ねる部品は、下の部品が描いた枠 (= 描いた枠が無い部品は
@@ -49,6 +49,7 @@ from .registry import PageTypeError
 from .row_keys import (CONTENT, ROW_KEYS, lay_columns, matched, read_snug, row_gap, row_gaps)
 from .shrink import bring_down
 from .stack import card_height, spread
+from .where import drawn_at
 
 #: 部品がマスより低い時に、マスの中で縦に置く位置 (= `valign`。書かなければ上端)
 VALIGNS = ("top", "middle", "bottom")
@@ -397,48 +398,9 @@ def place_cell(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | No
             "give the row a larger `weight`, or take something off the page; nothing will shrink"
             + (f" ({hint})" if hint else ""))
     fitted = rect if natural is None else standing(rect, min(natural, rect.height), cell.get("valign", "top"))
-    with said_from(what, typed=True), tagged(page, part=part.name, where=cell_path(spec, cell)):
+    with said_from(what, typed=True), drawn_at(spec, cell) as where, tagged(page, part=part.name, where=where):
         return part.draw(page, spec, part.read(spec, cell, what), rect, what,
                          Room(own_row, by_panel, seen, fitted, rect.bottom if floor is None else floor))
-
-
-def cell_path(spec: Spec, cell: dict) -> str:
-    """Where in the page's declaration the cell stands: the keys and numbers from the top to it, joined by `.` (= `rows.0.cells.1.panel.rows.0.cells.0`).
-
-    頁が展開で組まれる型 (= `compose` の短縮形) では、展開した後の木の道。宣言の木に無いマス (= 部品が自分で作った物) は空。
-    道は `:` を含まない (= 図形の名前の区切りが `:` なので)。
-    """
-    return _paths_in(spec.data).get(id(cell), "")
-
-
-#: 宣言の木ごとの、マスの `id` から道への表 (= 木は頁ごとに 1 つ。組む間に何度も引くので、頁を替える時だけ作り直す)
-_PATH_TABLES: dict[int, tuple[dict, dict[int, str]]] = {}
-#: 同時に持つ表の数 (= 試し置きの頁と本番の頁が同じ木を引く。木が替わるごとに古い物から捨てる)
-_PATH_TABLES_KEPT = 8
-
-
-def _paths_in(data: dict) -> dict[int, str]:
-    """The path of every table and list inside `data`, by `id` (= built once for each tree)."""
-    held_table = _PATH_TABLES.get(id(data))
-    if held_table is not None and held_table[0] is data:
-        return held_table[1]
-    found: dict[int, str] = {}
-
-    def walk(node, path: str) -> None:
-        if isinstance(node, dict):
-            found.setdefault(id(node), path)
-            for key, value in node.items():
-                walk(value, f"{path}.{key}" if path else str(key))
-        elif isinstance(node, list):
-            found.setdefault(id(node), path)
-            for number, value in enumerate(node):
-                walk(value, f"{path}.{number}" if path else str(number))
-
-    walk(data, "")
-    if len(_PATH_TABLES) >= _PATH_TABLES_KEPT:
-        _PATH_TABLES.pop(next(iter(_PATH_TABLES)))
-    _PATH_TABLES[id(data)] = (data, found)
-    return found
 
 
 def drawn_frame(seen: list[LaidCell], cell_id: str) -> Rect | None:
