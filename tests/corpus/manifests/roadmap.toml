@@ -1,0 +1,102 @@
+# A roadmap as a page of its own (= every way its stages are written: nodes or none, weights, a goal, the four looks,
+# a row of nodes that lines up, and the extras a page carries), then the arrowheads of a road set cell by cell.
+#
+# A road alone has no figure, so each page of it says the words of the person who asked for it (= `no_figure`).
+
+specimen = "specimen.pptx"
+out = "roadmap.pptx"
+
+[[pages]]
+kind = "declare"
+type = "roadmap"
+title = "The road to 1.0, four stages and the goal"
+no_figure = "asked for the road alone"
+stages = [
+  { name = "Nov | 0.4.0", nodes = [["Core", "reads every input"], ["Docs", "how to start"]] },
+  { name = "Dec | 0.5.0", nodes = [["Core", "writes every output"]] },
+  { name = "Jan | 0.6.0", nodes = [["Parts", "charts of every kind"], ["Checks", "inside every box"], ["Docs", "a tour"]] },
+  { name = "Feb | 1.0", goal = true, nodes = [["Release", "the first stable version"]] },
+]
+
+[[pages]]
+kind = "declare"
+type = "roadmap"
+title = "A road of arrowheads alone"
+no_figure = "asked for the road alone"
+stages = [
+  { name = "Plan" },
+  { name = "Build" },
+  { name = "Test" },
+  { name = "Ship", goal = true },
+]
+
+[[pages]]
+kind = "declare"
+type = "roadmap"
+title = "Stages of different widths, and only some of them with nodes"
+no_figure = "asked for the road alone"
+stages = [
+  { name = "Early | 0.4", weight = 2, nodes = [["Core", "reads every input"], ["Docs", "how to start"], ["Checks", "the first five"]] },
+  { name = "Mid", weight = 1 },
+  { name = "A stage whose name runs long enough to break over a second line", weight = 2, nodes = [["Parts", "charts"]] },
+  { name = "Done", weight = 1, goal = true },
+]
+
+[[pages]]
+kind = "declare"
+type = "roadmap"
+title = "Nodes that line up row by row across the stages"
+no_figure = "asked for the road alone"
+align_rows = true
+stages = [
+  { name = "Draft", nodes = [["Scope", "what is in"], ["Owner", "who decides"], ["Date", "when it lands"]] },
+  { name = "Review", nodes = [["Scope", "cut by half"], ["Owner", "agreed"]] },
+  { name = "Release", goal = true, nodes = [["Scope", "as shipped"], ["Owner", "named"], ["Date", "kept"]] },
+]
+
+[[pages]]
+kind = "declare"
+type = "roadmap"
+title = "The four looks on the arrowheads and the nodes under them"
+no_figure = "asked for the road alone"
+stages = [
+  { name = "Now", icon = "circle.png", tone = "band", nodes = [["Draft", "a first version"]] },
+  { name = "Next", tone = "tint", strong = true, nodes = [{ heading = "Review", body = "by partners", tone = "accent" }] },
+  { name = "Maybe", tentative = true, nodes = [{ heading = "Extras", tentative = true }] },
+  { name = "Goal", goal = true, icon = "ring.png", nodes = [{ heading = "Release", strong = true, icon = "square.png" }] },
+]
+
+[[pages]]
+kind = "declare"
+type = "roadmap"
+title = "A road with the cards, the table and the reading a page carries"
+no_figure = "asked for the road and its numbers"
+cards = [["Done", "what shipped"], ["Open", "what is undecided"]]
+table = [["Stage", "Owner", "State"], ["0.4", "Core", "shipped"], ["0.5", "Docs", "in review"]]
+note = "A stage is shipped when its tag is pushed"
+stages = [
+  { name = "0.4", nodes = [["Core", "shipped"]] },
+  { name = "0.5", nodes = [["Docs", "in review"]] },
+  { name = "1.0", goal = true, nodes = [["Release", "planned"]] },
+]
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "The same road, set as arrowheads in cells under a picture"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+chevron = { name = "Nov | 0.4.0", first = true, reach = true }
+[[pages.rows.cells]]
+chevron = { name = "Dec | 0.5.0", reach = true, tone = "tint", icon = "circle.png" }
+[[pages.rows.cells]]
+weight = 2
+chevron = { name = "A stage whose name runs long enough to break over a second line", reach = "l", tentative = true }
+[[pages.rows.cells]]
+chevron = { name = "1.0", goal = true }
+
+[[pages.rows]]
+weight = 1
+[[pages.rows.cells]]
+figure = "wide.png"
