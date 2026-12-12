@@ -12,7 +12,7 @@ from .....parts.page import Page
 from ....core.read import Spec, only_keys
 from ....core.registry import PageTypeError
 from ..numbers import (decimal_places, highlight_tone, read_file, read_unit, read_written, standing_colour)
-from ..slices import _between as mix
+from ..slices import mix
 
 #: 図形で描くグラフが、どの種類でも読むキー
 COMMON_KEYS = ("kind", "categories", "series", "data", "unit", "labels")
