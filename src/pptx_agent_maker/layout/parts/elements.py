@@ -152,6 +152,19 @@ class Ellipse(Element):
 
 
 @dataclass(frozen=True)
+class Polygon(Element):
+    """A filled shape of straight edges through `points`, in order (= a curve is drawn as many short edges).
+
+    `rect` is the box round the points. 点は頁の上の位置 (= 最後の点から最初の点へは自動で閉じる)。
+    """
+
+    points: tuple[tuple[int, int], ...]
+    colour: str
+    #: 枠の色。空なら枠を引かない
+    outline: str = ""
+
+
+@dataclass(frozen=True)
 class Figure(Element):
     source: Path
     aspect: float
