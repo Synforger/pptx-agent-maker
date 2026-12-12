@@ -17,14 +17,14 @@ new = "INSETS = 0"
 [[mutant]]
 name = "the marks of a level are as wide as the last one, not the widest"
 file = "src/pptx_agent_maker/layout/types/cells/outline.py"
-old = "widest[line.indent] = max(widest.get(line.indent, 0), theme.width(f\"{line.mark} \", size))"
-new = "widest[line.indent] = theme.width(f\"{line.mark} \", size)"
+old = "widest[line.indent] = max(widest.get(line.indent, 0), theme.width(f\"{line.bullet} \", size))"
+new = "widest[line.indent] = theme.width(f\"{line.bullet} \", size)"
 
 [[mutant]]
 name = "every level takes the widest mark of the outline"
 file = "src/pptx_agent_maker/layout/types/cells/outline.py"
-old = "mark_width = widest.get(line.indent, 0)"
-new = "mark_width = max(widest.values(), default=0)"
+old = "bullet_width = widest.get(line.indent, 0)"
+new = "bullet_width = max(widest.values(), default=0)"
 
 [[mutant]]
 name = "the first line leaves the gap its `above` names"
@@ -47,7 +47,7 @@ new = "left = room.stood.left + each.indent"
 [[mutant]]
 name = "a line with no mark gets a mark of no words"
 file = "src/pptx_agent_maker/layout/types/cells/outline.py"
-old = "            if line.mark:\n"
+old = "            if line.bullet:\n"
 new = "            if True:\n"
 
 [[mutant]]
@@ -137,5 +137,5 @@ new = "if not isinstance(written, list):"
 [[mutant]]
 name = "a mark's own tone is not read"
 file = "src/pptx_agent_maker/layout/types/cells/outline.py"
-old = "mark_tone = read_tone(spec, {\"tone\": item[\"mark_tone\"]}, f\"{where}: mark_tone\", \"ink\", also=INKS) \\\n        if \"mark_tone\" in item else tone"
-new = "mark_tone = tone"
+old = "bullet_tone = read_tone(spec, {\"tone\": item[\"bullet_tone\"]}, f\"{where}: bullet_tone\", \"ink\", also=INKS) \\\n        if \"bullet_tone\" in item else tone"
+new = "bullet_tone = tone"

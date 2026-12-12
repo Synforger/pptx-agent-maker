@@ -52,16 +52,16 @@ def as_parts(theme=EVEN, *, highlight=0, highlight_item=None, highlight_tone=Non
     for number, (title, items) in enumerate(BUCKETS, start=1):
         name, _, summary = title.partition(SUMMARY)
         marked = number in here
-        lines.append({"text": name, "mark": str(number) if numbered else "•", "size": "stage",
+        lines.append({"text": name, "bullet": str(number) if numbered else "•", "size": "stage",
                       "tone": "accent" if marked else "ink", "bold": marked, "above": "s"})
         for index, item in enumerate(items, start=1):
             entry, under = (item, []) if isinstance(item, str) else item
             picked = marked and index == highlight_item
-            lines.append({"text": entry, "mark": f"({index})" if numbered else "–", "indent": 1,
-                          "tone": "accent" if picked else "ink", "mark_tone": "accent" if picked else "muted",
+            lines.append({"text": entry, "bullet": f"({index})" if numbered else "–", "indent": 1,
+                          "tone": "accent" if picked else "ink", "bullet_tone": "accent" if picked else "muted",
                           "bold": picked})
             if not here or marked:
-                lines.extend({"text": each, "mark": "" if numbered else "–", "indent": 2, "mark_tone": "muted"}
+                lines.extend({"text": each, "bullet": "" if numbered else "–", "indent": 2, "bullet_tone": "muted"}
                              for each in under)
         if number not in list_only:
             card = {"number": number, "name": name, **({"summary": summary} if summary else {})}
@@ -160,21 +160,21 @@ class AnOutline(unittest.TestCase):
         self.assertEqual((step, 2 * step), (b.rect.left - a.rect.left, c.rect.left - a.rect.left))
 
     def test_the_words_of_a_level_start_after_the_widest_mark_of_the_level(self):
-        page = self.page({"text": "a", "mark": "(1)"}, {"text": "b", "mark": "(10)"}, {"text": "c", "mark": "x"})
+        page = self.page({"text": "a", "bullet": "(1)"}, {"text": "b", "bullet": "(10)"}, {"text": "c", "bullet": "x"})
         marks = self.of(page, "agenda_mark")
         widest = DEFAULT.width("(10) ", DEFAULT.type.body)
         self.assertEqual({marks[0].rect.left + widest}, {e.rect.left for e in self.of(page, "agenda_item")})
 
     def test_a_level_without_marks_takes_no_room_for_one_beside_levels_that_have_them(self):
-        page = self.page({"text": "a", "mark": "(10)"}, {"text": "b", "indent": 1})
+        page = self.page({"text": "a", "bullet": "(10)"}, {"text": "b", "indent": 1})
         a, b = self.of(page, "agenda_item")
         self.assertEqual(DEFAULT.width("(10) ", DEFAULT.type.body), a.rect.left - self.of(page, "agenda_mark")[0].rect.left)
         self.assertEqual(DEFAULT.spacing.gap_l + DEFAULT.spacing.gap_m, b.rect.left - self.of(page, "agenda_mark")[0].rect.left)
 
     def test_a_mark_has_the_colour_of_its_words_unless_it_is_told_another(self):
         palette = DEFAULT.palette
-        page = self.page({"text": "a", "mark": "•", "tone": "accent"},
-                         {"text": "b", "mark": "•", "tone": "accent", "mark_tone": "muted"})
+        page = self.page({"text": "a", "bullet": "•", "tone": "accent"},
+                         {"text": "b", "bullet": "•", "tone": "accent", "bullet_tone": "muted"})
         self.assertEqual([palette.accent, palette.muted], [e.colour for e in self.of(page, "agenda_mark")])
         self.assertEqual([palette.accent, palette.accent], [e.colour for e in self.of(page, "agenda_item")])
 
@@ -186,7 +186,7 @@ class AnOutline(unittest.TestCase):
 
     def test_a_long_line_folds_at_the_width_left_after_its_indent_and_mark(self):
         words = "words that run on and on until they have to fold " * 4
-        plain, indented = (self.page({"text": words, **more}) for more in ({}, {"indent": 2, "mark": "•"}))
+        plain, indented = (self.page({"text": words, **more}) for more in ({}, {"indent": 2, "bullet": "•"}))
         self.assertLess(self.of(plain, "agenda_item")[0].rect.height, self.of(indented, "agenda_item")[0].rect.height)
 
     def test_a_line_is_as_tall_as_it_folds_in_the_room_its_words_are_set_in(self):
@@ -194,7 +194,7 @@ class AnOutline(unittest.TestCase):
         for bold, share, length in itertools.product((False, True), (1, 2, 3), range(1, 30)):
             words = "words " * length
             with self.subTest(bold=bold, share=share, length=length):
-                page = self.page({"text": words, "bold": bold, "mark": "\u2022", "indent": 1}, share=share)
+                page = self.page({"text": words, "bold": bold, "bullet": "\u2022", "indent": 1}, share=share)
                 (item,) = self.of(page, "agenda_item")
                 room = item.rect.width - 2 * DEFAULT.spacing.text_inset
                 self.assertEqual(DEFAULT.wrapped_height(words, room, DEFAULT.type.body, bold=bold), item.rect.height)
@@ -204,11 +204,11 @@ class AnOutline(unittest.TestCase):
             self.page(*({"text": f"line {n}"} for n in range(80))).build()
 
     def test_what_it_refuses(self):
-        for line, words in [({"mark": "x"}, "has no `text`"), ({"text": "a", "indent": -1}, "`indent`"),
+        for line, words in [({"bullet": "x"}, "has no `text`"), ({"text": "a", "indent": -1}, "`indent`"),
                             ({"text": "a", "indent": True}, "`indent`"), ({"text": "a", "size": "huge"}, "`size` is one of"),
                             ({"text": "a", "above": "xl"}, "`above` is one of"), ({"text": "a", "bold": "yes"}, "`bold`"),
                             ({"text": "a", "tone": "mauve"}, "tone 'mauve'"),
-                            ({"text": "a", "mark_tone": "mauve"}, "tone 'mauve'"), ({"text": "a", "colour": "red"}, "colour")]:
+                            ({"text": "a", "bullet_tone": "mauve"}, "tone 'mauve'"), ({"text": "a", "colour": "red"}, "colour")]:
             with self.subTest(line=line), self.assertRaises(PageTypeError) as raised:
                 self.page(line).build()
             self.assertIn(words, str(raised.exception))
