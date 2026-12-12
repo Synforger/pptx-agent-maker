@@ -65,10 +65,11 @@ from ....parts.elements import Chart
 from ....parts.page import Page
 from ....parts.scales import MOST_TICKS
 from ...core.read import Spec
-from ...core.registry import register
+from ...core.registry import PageTypeError, register
 from .aligned import place_aligned
 from .bands import held_bands
 from .bars import KEYS, KINDS, plain, read_plan, readable, waterfall
+from .drawn import DRAWN_KINDS
 from .numbers import SERIES_KEYS
 from .pointing import CALLOUT_KEYS, place_pointed
 from .slices import MOST_SLICES, SLICED, slices
@@ -95,6 +96,13 @@ def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str, *,
     theme, palette = page.theme, page.theme.palette
     # どのグラフも同じ: 字は本文の大きさと色、軸の線は区切りの線の色
     look = dict(size=theme.type.body, colour=palette.ink, line=palette.rule)
+    kind = written.get("kind") if isinstance(written, dict) else None
+    if isinstance(kind, str) and kind in DRAWN_KINDS:
+        if aligned is not None:
+            raise PageTypeError(f"{what}: `align_to` takes a column or a line chart, and this is a {kind}")
+        DRAWN_KINDS[kind](page, spec, written, rect, what, look)
+        page.drew_a_diagram()  # 数字を形で見せているので、グラフと同じに図解に数える
+        return
     if aligned is not None:
         place_aligned(page, spec, written, rect, aligned, what, look)
         return

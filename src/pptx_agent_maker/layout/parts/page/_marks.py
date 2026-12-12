@@ -1,4 +1,4 @@
-"""The marks of a diagram on a page: markers, bars, spans, lines, circles, ticks, rules, labels, lanes (= the `Page` methods a timeline or a flow draws with).
+"""The marks of a diagram on a page: markers, bars, spans, lines, circles, polygons, ticks, rules, labels, lanes (= the `Page` methods a timeline, a flow or a drawn chart draws with).
 
 `Page` が継ぐ。
 """
@@ -9,7 +9,7 @@ from typing import Sequence
 
 from ...geometry import Rect
 from ...tokens import divides
-from ..elements import Bar, Diamond, Ellipse, Fill, Line, Text, Tick
+from ..elements import Bar, Diamond, Ellipse, Fill, Line, Polygon, Text, Tick
 from ..look import Style, TONES
 
 
@@ -129,6 +129,19 @@ class _Marks:
         """A circle on the ground of a tone, with that ground's edge."""
         fill, _words, edge = self.ground(tone)
         self.elements.append(Ellipse("circle", rect, fill, edge, clear))
+
+    def polygon(self, points: Sequence[tuple[int, int]], colour: str, *, outline: str = "") -> None:
+        """A shape of straight edges through the points (= on the page, in order), filled with a colour.
+
+        曲がりのある形 (= 帯・弧) は、短い辺を多く並べて近似する。点は 3 つ以上で、全部が 1 つの線の上に並ぶ形は描けない。
+        """
+        if len(points) < 3:
+            raise ValueError(f"a polygon has at least three points, and {len(points)} were given")
+        across, down = [x for x, _ in points], [y for _, y in points]
+        box = Rect(min(across), min(down), max(across) - min(across), max(down) - min(down))
+        if not box.width or not box.height:
+            raise ValueError("a polygon whose points all lie on one line has no area to fill")
+        self.elements.append(Polygon("polygon", box, tuple((int(x), int(y)) for x, y in points), colour, outline))
 
     def diamond(self, rect: Rect, *, role: str = "accent") -> None:
         """A point in time, drawn in the square given, in the colour of a role (= `ink` / `muted` / `accent`)."""
