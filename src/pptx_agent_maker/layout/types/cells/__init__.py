@@ -9,6 +9,7 @@ from .board import Board
 from .body import Body
 from .card import Card
 from .chart import Chart
+from .chevron import Chevron
 from .figure import Figure
 from .grid import Grid
 from .legend import Legend
@@ -35,6 +36,7 @@ register(Ring())
 register(Tree())
 register(Overlap())
 register(Legend())
+register(Chevron())
 register(Body("figures"))
 register(Body("figure_grid"))
 register(Body("flow"))
