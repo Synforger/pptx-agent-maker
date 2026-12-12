@@ -39,7 +39,7 @@ from ..._common.archive import Archive
 from ..._common.xml_part import load_part_text
 from ...deck.pages.swap import NS, pictures
 from ...project.files.manifest import Manifest, ManifestError
-from ...project.files.recipes import TABLE_HEAD, dump, toml_key
+from ...project.files.recipes import dump, page_block_end, toml_key
 from .fold import keep_safe
 from ..diff.compare import page_changes
 from ..history import record
@@ -296,10 +296,8 @@ def _rewrite(text: str, pages: list[dict | int]) -> str:
     lines = text.splitlines(keepends=True)
     heads = [n for n, line in enumerate(lines) if line.strip() == "[[pages]]"]
     blocks = []
-    for index, start in enumerate(heads):
-        end = next((n for n in range(start + 1, len(lines)) if TABLE_HEAD.match(lines[n])),
-                   len(lines))
-        blocks.append("".join(lines[start:end]))
+    for start in heads:
+        blocks.append("".join(lines[start:page_block_end(lines, start)]))
     head = "".join(lines[:heads[0]]) if heads else text
     body = []
     for page in pages:

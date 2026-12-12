@@ -65,6 +65,30 @@ title = "まとめ"
 cards = [["一", "いち"], ["二", "に"]]
 '''
 
+#: 頁を `[[pages.rows]]` の副の表で書いた頁 (= 入れ子の見本はこの書き方) と、インラインで書いた頁
+W2 = '''specimen = "specimen.pptx"
+out = "w2.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "副の表で書いた頁"
+conclusion = "c"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+card = { heading = "いち", body = "ほんぶん" }
+[[pages.rows.cells]]
+figure = "wide.png"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "インラインで書いた頁"
+conclusion = "d"
+rows = [ { cells = [ { card = { heading = "に", body = "ほん" } }, { figure = "wide.png" } ] } ]
+'''
+
 
 class TakingAnEditIn(unittest.TestCase):
 
@@ -87,11 +111,11 @@ class TakingAnEditIn(unittest.TestCase):
             code = main(list(argv))
         return code, out.getvalue() + err.getvalue()
 
-    def _apply(self) -> tuple[int, str]:
-        return self._run("review", str(self.root), "w1.pptx", "--apply")
+    def _apply(self, deck: str = "w1") -> tuple[int, str]:
+        return self._run("review", str(self.root), f"{deck}.pptx", "--apply")
 
-    def _pages(self) -> list[dict]:
-        return tomllib.loads((self.root / "w1.toml").read_text(encoding="utf-8"))["pages"]
+    def _pages(self, manifest: str = "w1") -> list[dict]:
+        return tomllib.loads((self.root / f"{manifest}.toml").read_text(encoding="utf-8"))["pages"]
 
     def _edit(self, change) -> None:
         deck = Presentation(str(self.deck))
@@ -271,6 +295,22 @@ class TakingAnEditIn(unittest.TestCase):
         self.assertEqual(self._apply()[0], 0)
         self.assertEqual([["手法 A の結果", "手法 A の結果 (改)"], ["まとめ", "まとめ (改)"]],
                          [row["words"][0] for row in self._record()])
+
+    def test_a_page_written_as_sub_tables_stays_as_written_when_another_page_is_edited(self) -> None:
+        """`[[pages.rows]]` は頁の中の表で、頁の区切りではない ― 変わらない頁の塊は最後まで残る。"""
+        (self.root / "w2.toml").write_text(W2, encoding="utf-8")
+        self.assertEqual(self._run("build", str(self.root), "w2", "--skip-checks")[0], 0)
+        deck = Presentation(str(self.root / "w2.pptx"))
+        self._retext(deck, "ほん", "ホン")
+        deck.save(str(self.root / "w2.pptx"))
+        code, said = self._apply("w2")
+        self.assertEqual(code, 0, said)
+        written = (self.root / "w2.toml").read_text(encoding="utf-8")
+        self.assertIn("[[pages.rows.cells]]", written, "the page written as sub-tables was cut or rewritten")
+        pages = self._pages("w2")
+        self.assertEqual(2, len(pages))
+        self.assertEqual("ほんぶん", pages[0]["rows"][0]["cells"][0]["card"]["body"])
+        self.assertEqual("ホン", pages[1]["rows"][0]["cells"][0]["card"]["body"])
 
     def test_nothing_changed_is_said(self) -> None:
         code, said = self._apply()
