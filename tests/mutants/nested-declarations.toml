@@ -1,0 +1,70 @@
+# Every check reads every depth: a part in a panel, under `layers`, in a table cell, in a grid in a grid, in a ring and in a
+# tree is told as one on the page. Each mutant takes a check's reading of the nested part away.
+
+tests = ["tests/checks/test_nested_declarations.py"]
+
+[[mutant]]
+name = "untoned_cards does not read the boxes of a ring"
+file = "src/pptx_agent_maker/checks/declared/untoned_cards.py"
+old = 'if key in ("cards", "ring") and isinstance(value, list):'
+new = 'if key in ("cards",) and isinstance(value, list):'
+
+[[mutant]]
+name = "untoned_cards does not read the boxes of a tree"
+file = "src/pptx_agent_maker/checks/declared/untoned_cards.py"
+old = 'elif key in ("card", "tree"):'
+new = 'elif key in ("card",):'
+
+[[mutant]]
+name = "untoned_cards does not read the rows a box holds"
+file = "src/pptx_agent_maker/checks/declared/untoned_cards.py"
+old = 'elif key in box and key != TONE:'
+new = 'elif False:'
+
+[[mutant]]
+name = "near_alignment compares no two shapes"
+file = "src/pptx_agent_maker/checks/rules/near_alignment.py"
+old = '                if not _siblings(lineage[id(one)], lineage[id(other)]):'
+new = '                if True:'
+
+[[mutant]]
+name = "internal_names does not read a chart"
+file = "src/pptx_agent_maker/checks/rules/internal_names.py"
+old = '[*page.texts(), *page.chart_lines()]'
+new = 'page.texts()'
+
+[[mutant]]
+name = "unreplaced does not read a chart"
+file = "src/pptx_agent_maker/checks/rules/unreplaced.py"
+old = '[*page.texts(), *page.chart_lines()]'
+new = 'page.texts()'
+
+[[mutant]]
+name = "type_floor does not read a chart"
+file = "src/pptx_agent_maker/checks/rules/type_floor.py"
+old = 'for size in page.chart_sizes() if size < floor)'
+new = 'for size in [] if size < floor)'
+
+[[mutant]]
+name = "broken_words does not read a chart"
+file = "src/pptx_agent_maker/checks/rules/broken_words.py"
+old = '        for chart, frame in zip(page.charts, page.chart_frames):'
+new = '        for chart, frame in ():'
+
+[[mutant]]
+name = "off_page reads the first shape of a page only"
+file = "src/pptx_agent_maker/checks/rules/off_page.py"
+old = 'for shape in page.shapes()'
+new = 'for shape in page.shapes()[:1]'
+
+[[mutant]]
+name = "type_floor reads the first shape of a page only"
+file = "src/pptx_agent_maker/checks/rules/type_floor.py"
+old = '        for shape in page.shapes():'
+new = '        for shape in page.shapes()[:1]:'
+
+[[mutant]]
+name = "stretched reads the first picture only"
+file = "src/pptx_agent_maker/checks/_internal/picture.py"
+old = 'for shape in page.shapes():'
+new = 'for shape in page.shapes()[:1]:'
