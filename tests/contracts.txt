@@ -68,6 +68,8 @@ src/pptx_agent_maker/layout   | tests/layout/test_cell_parts.py                |
 src/pptx_agent_maker/layout   | tests/layout/test_cell_handles.py              | A part outside the rows is read, measured (by its words or its width) and placed as a cell is, finds the frame a cell drew by its id (a cell of a row below before it is drawn), and names its shapes by a tag.
 src/pptx_agent_maker/layout   | tests/layout/test_chevron_cell.py              | A `chevron` cell sets the arrowheads `roadmap` sets, its tip runs on by the gap it names, and it refuses what it cannot read.
 src/pptx_agent_maker/layout   | tests/layout/test_chart.py                     | A chart drawn from its numbers, which a person can still edit.
+src/pptx_agent_maker/layout   | tests/layout/test_chart_kinds.py                | A radar, a bubble chart and a histogram are drawn from their numbers, and a stack to 100%, error bars, a trendline and a target line stand on a chart of categories without PowerPoint repairing the file.
+src/pptx_agent_maker/layout   | tests/layout/test_chart_marks.py               | A histogram counts every number once into bins of one width, a target, error and trend are read and refused where they mean nothing, and the elements python-pptx has no door for stand where a series holds them.
 src/pptx_agent_maker/layout   | tests/layout/test_chart_legend.py              | A bar, column, line, stacked or waterfall chart's legend comes with a second series, and `legend` turns it off or on.
 src/pptx_agent_maker/layout   | tests/layout/test_chart_axes.py                | The axes of a chart of categories: their names, and where the names of the categories stand below zero.
 src/pptx_agent_maker/layout   | tests/layout/test_chart_combined.py            | Columns and a line on two value axes: each amount has a named axis, and the file holds both groups on one table of numbers.
@@ -78,6 +80,13 @@ src/pptx_agent_maker/layout   | tests/layout/test_compose_rows.py              |
 src/pptx_agent_maker/layout   | tests/layout/test_types_as_rows.py             | The page types are written as compose rows: each builds the page its rows would build, and keeps its keys.
 src/pptx_agent_maker/layout   | tests/layout/test_corpus.py                    | The corpus has to use everything a page can be written with.
 src/pptx_agent_maker/layout   | tests/layout/test_drawn_polygon.py             | A polygon is drawn on a page and written as one freeform, and a chart of a kind drawn with shapes is handed to what draws it and counted as a diagram.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_funnel.py              | A funnel: stages under one another, each as wide as its value, with each stage's share of the first.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_sankey.py              | A sankey: nodes in columns joined by ribbons as thick as the flow, from the same table of numbers as a chart.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_stock.py               | A stock chart: a candle for each period, its body from the opening to the closing price and its wick from the low to the high.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_boxplot.py             | A box plot: a box from the first to the third quartile, a median line and whiskers, on an axis with round ticks.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_gauge.py               | A gauge: a half-ring for each category, filled from the left to its value between a smallest and a largest.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_heatmap.py             | A heatmap: a grid of cells, each as deep as its value over the whole table, with a key that names its ends.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_treemap.py             | A treemap: one rectangle for each category, its area the category's share, as near squares as the shares allow.
 src/pptx_agent_maker/layout   | tests/layout/test_figure_floor.py              | A picture squeezed by height stops below a floor; a use may lower the floor for line drawings that read small.
 src/pptx_agent_maker/layout   | tests/layout/test_figure_rule.py               | The rule "every page carries a figure": what counts as one, what does not, and what the refusal says.
 src/pptx_agent_maker/layout   | tests/layout/test_flow.py                      | The flow: stages left to right, nodes under each, and how tall a node is for its words.

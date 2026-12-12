@@ -1,0 +1,118 @@
+# A box plot: where the box, the median and the whiskers stand on the axis, the colours, the words, and what is refused.
+# The mutants of the value axis (`draw.py`) are here too: the box plot was the first kind to draw one.
+
+tests = ["tests/layout/test_drawn_boxplot.py"]
+
+[[mutant]]
+name = "the box runs from the median instead of the first quartile"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "least, first, median, third, most = (place(value) for value in five)"
+new = "least, first, median, third, most = (place(value) for value in (five[0], five[2], five[2], five[3], five[4]))"
+
+[[mutant]]
+name = "the whiskers are measured from the middle of the box"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "for end, edge in ((most, top), (least, bottom)):"
+new = "for end, edge in ((most, top + 5), (least, bottom - 5)):"
+
+[[mutant]]
+name = "the box is as wide as its whole slot"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "box = min(round(slot * BOX_SHARE), BOX_LIMIT)"
+new = "box = slot"
+
+[[mutant]]
+name = "the caps of the whiskers are left off"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "        tile(page, Rect(middle - round(box * CAP_SHARE / 2), end - thin // 2, round(box * CAP_SHARE), thin), palette.muted)"
+new = "        pass"
+
+[[mutant]]
+name = "a whisker of no length is drawn as a degenerate shape"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "        if abs(end - edge) > 0:"
+new = "        if True:"
+
+[[mutant]]
+name = "a box of no height has no height at all"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "top, bottom = third, max(first, third + 1)"
+new = "top, bottom = third, first"
+
+[[mutant]]
+name = "the median line is not drawn"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "    tile(page, Rect(middle - box // 2, median - theme.strong_line // 2, box, theme.strong_line),\n         palette.words_on(fill, theme.type.body))"
+new = "    pass"
+
+[[mutant]]
+name = "the median line is always the ink"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "         palette.words_on(fill, theme.type.body))"
+new = "         palette.ink)"
+
+[[mutant]]
+name = "the box named stands in the rule's grey and the rest in the accent"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "fill = standing_colour(page, numbers.highlight_tone) if index == standing else palette.rule"
+new = "fill = palette.rule if index == standing else standing_colour(page, numbers.highlight_tone)"
+
+[[mutant]]
+name = "a category's numbers that do not go up are let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "        if column != sorted(column):"
+new = "        if False:"
+
+[[mutant]]
+name = "a box plot may be drawn from any number of series"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "series_count=len(ORDER),"
+new = "series_count=None,"
+
+[[mutant]]
+name = "the median is written when labels are off"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "    if numbers.labels:\n        text ="
+new = "    if True:\n        text ="
+
+[[mutant]]
+name = "a median with no room beside its box is written anyway"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "        if room.right > plot.right or room.right > middle + plot.width // len(numbers.categories) // 2:"
+new = "        if False:"
+
+[[mutant]]
+name = "names with no room are written anyway"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "        if not holds(page, name, slot, line + 2 * TEXT_INSET_Y):"
+new = "        if False:"
+
+[[mutant]]
+name = "the names stand above the plot"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "words(page, Rect(plot.left + slot * index, plot.bottom + s.gap_s, slot, line), name, palette.ink, bold=True)"
+new = "words(page, Rect(plot.left + slot * index, rect.top, slot, line), name, palette.ink, bold=True)"
+
+[[mutant]]
+name = "the axis runs from the data's smallest and largest instead of round numbers"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/boxplot.py"
+old = "low, high, step = axis_ends(min(rows[0]), max(rows[4]))"
+new = "low, high, step = min(rows[0]), max(rows[4]), (max(rows[4]) - min(rows[0])) / 5"
+
+[[mutant]]
+name = "a value stands the wrong way up on the axis"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/draw.py"
+old = "place = lambda value: round(plot.bottom - (value - low) / (high - low) * plot.height)"
+new = "place = lambda value: round(plot.top + (value - low) / (high - low) * plot.height)"
+
+[[mutant]]
+name = "the axis has no line at its last tick"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/draw.py"
+old = "    for index in range(count + 1):"
+new = "    for index in range(count):"
+
+[[mutant]]
+name = "the axis numbers stand at the left of the axis' room instead of its right"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/draw.py"
+old = "                 palette.muted, align=\"right\")"
+new = "                 palette.muted, align=\"left\")"

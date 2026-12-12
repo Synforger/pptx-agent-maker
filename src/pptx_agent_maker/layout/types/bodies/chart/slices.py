@@ -61,13 +61,13 @@ def slices(page: Page, plan: Plan, what: str) -> tuple[Series, ...]:
     standing = plan.categories.index(plan.highlight) if plan.highlight else 0
     rest = [index for index in range(len(plan.categories)) if index != standing]
     steps = max(len(rest) - 1, 1)
-    painted = {index: _between(palette.muted, palette.rule, number / steps) for number, index in enumerate(rest)}
+    painted = {index: mix(palette.muted, palette.rule, number / steps) for number, index in enumerate(rest)}
     painted[standing] = standing_colour(page, plan.highlight_tone)
     return (Series(name, values, palette.muted, points=tuple(sorted(painted.items())), number_format=SHARE_FORMAT,
                    outline=palette.paper),)
 
 
-def _between(dark: str, light: str, share: float) -> str:
+def mix(dark: str, light: str, share: float) -> str:
     """A grey `share` of the way from `dark` to `light` (= 0 is `dark`, 1 is `light`)."""
     ends = ([int(colour[index:index + 2], 16) for index in (0, 2, 4)] for colour in (dark, light))
     return "".join(f"{round(low + (high - low) * share):02X}" for low, high in zip(*ends))

@@ -22,8 +22,8 @@ from .pointing import GAP, tops, value_ends
 
 #: 表の列に揃えられるグラフの種類 (= 項目が横に並ぶ物)
 KINDS = ("column", "line")
-#: 揃えたグラフと一緒に書けないキー (= 値の軸の名前・注記・説明・軸の範囲と形・第 2 の軸。表が数を言う)
-REFUSED = ("y", "callouts", "notes", "scale", "axis", "ticks", "y2")
+#: 揃えたグラフと一緒に書けないキー (= 値の軸の名前・注記・説明・軸の範囲と形・第 2 の軸・目標の線。表が数を言う)
+REFUSED = ("y", "callouts", "notes", "scale", "axis", "ticks", "y2", "target")
 
 
 def place_aligned(page: Page, spec: Spec, written: object, rect: Rect, columns: list[tuple[int, int]], what: str,

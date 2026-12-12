@@ -56,6 +56,17 @@
 ドーナツは輪の上)、凡例は出さない。`highlight` の 1 つ (= 書かなければ最初の切れ目) が差し色で、ほかは灰の濃淡。
 切れ目は 6 つまで (= 7 つ目からは小さい物を「その他」に畳む)。面 (= `area`) は折れ線と同じ書き方で、積んだ面は
 `kind = "stacked_area"`。
+
+**棒と線に足せる物。**積み上げ (= `stacked`・`stacked_area`) は `percent = true` で 100% に揃う (= 数字は書いた値のまま、
+長さが割合。値の軸は必ず出る)。系列の `error` は誤差棒 (= 全部の点の ± の幅 1 つか、項目ごとの並び。横棒・縦棒・折れ線)、
+`trend` は近似線 (= `"linear"`・`"exponential"`・`"logarithmic"`・`"polynomial"`・`"power"`・`"moving_average"`。縦棒と折れ線)。
+グラフの `target` は値の軸に引く破線 (= 数 1 つか `{ value, name }` の並び。凡例に名前が出る。縦棒・折れ線・面・積み上げ)。
+
+**pptx の種類。**`radar` は項目ごとに 1 本の軸を持つ放射状のグラフ (= 輪が値の軸。項目は 3 つ以上。数字は
+`labels = true` を書いた時だけ付く。`scale` で輪の範囲を書ける)。`bubble` は点のグラフの点が大きさを持つ形 (= 系列は
+`points = [[x, y, 大きさ], …]`。軸の名前 `x`・`y` は点のグラフと同じに必須)。`histogram` は 1 つの系列の生の数
+(= `series = [{ name, values }]`) を `bins` 個の同じ幅の区間 (= 書かなければ数の平方根を切り上げ。2 から 24) に数えた、
+棒が接する縦棒。数は区間ごとの度数が表に入る。
 """
 
 from __future__ import annotations
@@ -109,13 +120,13 @@ def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str, *,
     if isinstance(written, dict) and written.get("kind") == "strip":
         place_strip(page, spec, written, rect, what, look)
         return
-    if isinstance(written, dict) and written.get("kind") == "scatter":
-        points = read_points(page, spec, written, what)
+    if isinstance(written, dict) and written.get("kind") in ("scatter", "bubble"):
+        points = read_points(page, spec, written, what, sized=written["kind"] == "bubble")
         series = points.series
         plane = hold_plane(page, rect, points, what) if points.named else None
         if plane:
             series = label_points(series, points, plane, page, rect, what)
-        page.chart(Chart("chart", rect, "scatter", (), series, legend=len(series) > 1, axis=True,
+        page.chart(Chart("chart", rect, written["kind"], (), series, legend=len(series) > 1, axis=True,
                          x_title=points.titles[0], y_title=points.titles[1],
                          grid=page.theme.palette.rule if points.grid else "", plane=plane, **look))
         return
@@ -132,4 +143,5 @@ def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str, *,
     page.chart(Chart(
         "chart", rect, "stacked" if plan.kind == "waterfall" else plan.kind, plan.categories, series,
         legend=legend, axis=plan.axis, frame=frame, pinned=pinned, callouts=callouts, scale=plan.scale,
-        x_title=plan.titles[0], y_title=plan.titles[1], y2_title=plan.y2_title, bands=held_bands(plan), **look))
+        x_title=plan.titles[0], y_title=plan.titles[1], y2_title=plan.y2_title, bands=held_bands(plan),
+        percent=plan.percent, **look))

@@ -76,6 +76,18 @@ old = "\"bar\": (\"x\", \"y\")"
 new = "\"bar\": (\"y\", \"x\")"
 
 [[mutant]]
+name = "the check does not read a histogram"
+file = "src/pptx_agent_maker/checks/declared/unnamed_axis.py"
+old = ", \"histogram\": (\"y\", \"x\")}"
+new = "}"
+
+[[mutant]]
+name = "the check reads the value axis of a histogram across"
+file = "src/pptx_agent_maker/checks/declared/unnamed_axis.py"
+old = "\"histogram\": (\"y\", \"x\")"
+new = "\"histogram\": (\"x\", \"y\")"
+
+[[mutant]]
 name = "the check does not read the category axis"
 file = "src/pptx_agent_maker/checks/declared/unnamed_axis.py"
 old = "for axis, key in ((\"value\", value), (\"category\", category))"

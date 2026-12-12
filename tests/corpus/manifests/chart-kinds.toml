@@ -1,0 +1,202 @@
+# What PowerPoint's own charts carry beyond bars and lines: the kinds radar, bubble and histogram, a 100% stack,
+# error bars, a trendline and a target line.
+
+specimen = "specimen.pptx"
+out = "chart-kinds.pptx"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A radar: how two products compare on five criteria, the rings read from 0 to 5"
+footer = "made up for the corpus"
+why = "a radar with a range written, so the rings fall at the whole steps"
+
+[pages.chart]
+kind = "radar"
+categories = ["Speed", "Price", "Support", "Reach", "Safety"]
+scale = { from = 0, to = 5, step = 1 }
+series = [
+  { name = "Ours", values = [4, 3, 5, 3.5, 4.5] },
+  { name = "Theirs", values = [3, 4.5, 2.5, 4, 3] },
+]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A radar that prints its numbers when it is told to"
+footer = "made up for the corpus"
+why = "a radar of one series with its numbers on the points"
+
+[pages.chart]
+kind = "radar"
+categories = ["Plan", "Build", "Test", "Ship"]
+labels = true
+unit = " pt"
+highlight = "Now"
+series = [{ name = "Now", values = [8, 6, 9, 7] }]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "Bubbles: the area of each is how many people it stands for"
+footer = "made up for the corpus"
+why = "a chart of bubbles, with both axes named"
+
+[pages.chart]
+kind = "bubble"
+x = "Hours spent"
+y = "Score"
+highlight = "With the guide"
+series = [
+  { name = "With the guide", points = [[1, 2.5, 40], [2, 3.5, 90], [3.5, 5, 25]] },
+  { name = "Without", points = [[1.5, 1, 60], [4, 2, 15], [5, 2.5, 30]] },
+]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A histogram: ages counted into six bins that touch"
+footer = "made up for the corpus"
+why = "raw numbers counted into bins of one width, with the number of bins written"
+
+[pages.chart]
+kind = "histogram"
+x = "Age (years)"
+y = "People"
+bins = 6
+series = [{ name = "People", values = [
+  21, 23, 24, 24, 25, 26, 27, 27, 27, 28, 29, 29, 30, 31, 31, 32, 33, 34, 34, 35,
+  36, 38, 39, 41, 42, 44, 47, 52, 58, 63,
+] }]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A histogram with the bins left to the square root of the count"
+footer = "made up for the corpus"
+why = "a histogram that counts its bins itself"
+
+[pages.chart]
+kind = "histogram"
+x = "Minutes"
+y = "Orders"
+labels = false
+series = [{ name = "Orders", values = [3, 4, 4, 5, 5, 5, 6, 6, 7, 7, 8, 9, 9, 10, 12, 14, 15, 18, 21, 25] }]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "Stacked to 100%: each column is a whole, and the numbers are what was counted"
+footer = "made up for the corpus"
+why = "a stacked column scaled to 100%, the value axis showing the shares"
+
+[pages.chart]
+kind = "stacked"
+percent = true
+x = "Year"
+y = "Share of orders"
+categories = ["2023", "2024", "2025"]
+series = [
+  { name = "Core", values = [40, 45, 52], tone = "accent" },
+  { name = "Demo", values = [20, 28, 30], tone = "Outside" },
+  { name = "Late", values = [5, 12, 4], tone = "Late" },
+]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "Areas stacked to 100%: how the mix changes over the year"
+footer = "made up for the corpus"
+why = "a stacked area scaled to 100%"
+
+[pages.chart]
+kind = "stacked_area"
+percent = true
+labels = false
+x = "Quarter"
+y = "Share of revenue"
+categories = ["Q1", "Q2", "Q3", "Q4"]
+series = [
+  { name = "Product", values = [50, 46, 41, 38] },
+  { name = "Service", values = [30, 34, 37, 40] },
+  { name = "Other", values = [20, 20, 22, 22] },
+]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "Error bars and a trend: the spread of each month, and the line the months follow"
+footer = "made up for the corpus"
+why = "columns with one error written for the whole series and a linear trendline"
+
+[pages.chart]
+kind = "column"
+x = "Month"
+y = "Orders (count)"
+unit = " pcs"
+categories = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+series = [{ name = "Orders", values = [120, 135, 150, 148, 170, 190], error = 12, trend = "linear" }]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "Error bars of each point, and a moving average through a line"
+footer = "made up for the corpus"
+why = "a line with an error for every category and a moving-average trendline"
+
+[pages.chart]
+kind = "line"
+labels = false
+x = "Month"
+y = "Orders (count)"
+categories = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+series = [{ name = "Orders", values = [120, 135, 150, 148, 170, 190], error = [5, 8, 12, 9, 14, 20], trend = "moving_average" }]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A target across the columns: which months reached it"
+footer = "made up for the corpus"
+why = "columns with one target line, named"
+
+[pages.chart]
+kind = "column"
+x = "Month"
+y = "Orders (count)"
+unit = " pcs"
+categories = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+target = [{ value = 150, name = "Goal" }]
+series = [{ name = "Orders", values = [120, 135, 150, 148, 170, 190] }]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "Two targets on a line: the floor and the aim"
+footer = "made up for the corpus"
+why = "a line with two target lines, one named and one left to its number"
+
+[pages.chart]
+kind = "line"
+labels = false
+x = "Month"
+y = "Error rate (%)"
+unit = "%"
+categories = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+target = [{ value = 5, name = "Limit" }, 2]
+series = [{ name = "Rate", values = [4.5, 3.8, 5.2, 3.1, 2.6, 2.9] }]
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "Areas with a target: the line the total has to clear"
+footer = "made up for the corpus"
+why = "an area chart with a target line over it"
+
+[pages.chart]
+kind = "area"
+labels = false
+x = "Quarter"
+y = "Revenue (M)"
+categories = ["Q1", "Q2", "Q3", "Q4"]
+target = 40
+series = [{ name = "Revenue", values = [28, 35, 42, 47] }]
