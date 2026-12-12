@@ -7,10 +7,14 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from ...parts.page import Page
 from .read import Spec
-from .rows import Box, fitted_box_height
 from .stack import stood
+
+if TYPE_CHECKING:
+    from .rows import Box
 
 
 def capped_columns(page: Page, spec: Spec, stacks: list, stack: int, room: int, wide: int) -> tuple[list, int]:
@@ -61,6 +65,7 @@ def bring_down(heights: list[int], floors: list[int], over: int) -> list[int] | 
     return [tall - cut for tall, cut in zip(heights, cuts)]
 
 
-def lowest(page: Page, spec: Spec, node: Box, width: int) -> int:
+def lowest(page: Page, spec: Spec, node: "Box", width: int) -> int:
     """How low a node may be brought (= its words and the rows of their own height, the rows a picture takes at none)."""
+    from .rows import fitted_box_height          # (= `rows.py` が `bring_down` を読むので、ここは呼ぶ時に引く)
     return fitted_box_height(page, spec, node, width, least=True)

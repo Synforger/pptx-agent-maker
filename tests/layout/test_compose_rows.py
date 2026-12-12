@@ -414,6 +414,47 @@ class RowsThatDoNotAllFit(Refusing):
         self.assertIsNone(bring_down([10, 20], [9, 19], 3))
 
 
+class ACardAsTallAsWhatItHolds(Refusing):
+    """A card with `fit = true` stands as tall as its rows by what they fit, and its pictures come down when the rows do not fit."""
+
+    @staticmethod
+    def with_picture(heading, **more):
+        return {**card(heading, "words", **more), "card": {"heading": heading, "body": "words", "rows": [row(PICTURE)]}}
+
+    def stack_of(self, count):
+        cards = [{"card": {"heading": f"Node {n}", "body": "words", "rows": [row(PICTURE)]}, "fit": True}
+                 for n in range(1, count + 1)]
+        return compose([row({"rows": [row(each) for each in cards], "weight": 1}, {"rows": [row(each) for each in cards]})])
+
+    def test_it_is_as_tall_as_its_words_and_the_picture_by_its_width(self) -> None:
+        built = compose([row({"card": {"heading": "Node", "body": "words", "rows": [row(PICTURE)]}, "fit": True}, text("x"))])
+        (frame,) = [e for e in built.build() if e.kind == "box"]
+        (picture,) = of_kind(built, "figure")
+        self.assertLess(picture.rect.bottom, frame.rect.bottom)
+        self.assertGreater(picture.rect.height, DEFAULT.spacing.icon)
+
+    def test_stacks_that_do_not_fit_come_down_with_their_pictures_and_do_not_stop_the_page(self) -> None:
+        few, many = self.stack_of(1), self.stack_of(3)
+        pictures = lambda page: [e.rect.height for e in of_kind(page, "figure")]
+        self.assertLess(max(pictures(many)), max(pictures(few)))
+        self.assertLessEqual(max(e.rect.bottom for e in many.build()), many.body.bottom)
+
+    def test_stacks_that_do_not_fit_even_brought_down_stop_the_page(self) -> None:
+        with self.assertRaises(PageFullError) as stopped:
+            self.stack_of(8).build()
+        self.assertIn("before any picture or diagram gets room", str(stopped.exception))
+
+    def test_it_is_written_true_or_false_and_only_on_a_card(self) -> None:
+        self.refused([row({**card("A", "a"), "fit": "yes"}), row(PICTURE)], "`fit` is true or false")
+        self.refused([row({"text": "x", "fit": True}), row(PICTURE)], "`fit` belongs to a card, and this cell holds text")
+
+    def test_the_cells_inside_it_name_no_arrow_and_hold_no_legend(self) -> None:
+        inside = {"card": {"heading": "A", "rows": [row({**PICTURE, "id": "p"})]}, "fit": True}
+        self.refused([row(inside), row(PICTURE)], "an arrow can reach")
+        legend = {"card": {"heading": "A", "rows": [row({"legend": True})]}, "fit": True}
+        self.refused([row(legend), row(PICTURE)], "a legend cell inside")
+
+
 class ATypeWrittenAsRows(unittest.TestCase):
     """`expansion` registers a type as a short way to write a compose page; the type keeps its own rule of figures."""
 

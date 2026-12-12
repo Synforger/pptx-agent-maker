@@ -26,12 +26,12 @@ from ...geometry import Rect, cm
 from ...tokens import Theme
 from ...parts.look import Style, TONES
 from ...parts.page import Page, PageFullError
+from ..core.frame import no_legend
 from ..core.read import LOOK_KEYS, Spec, only_keys, read_style, read_tone
 from ..core.registry import DRAWERS, PageTypeError, drawer
 from ..core.rows import cell_part, rows_height, stack
 from . import arrange
 from .compose import expansion
-from .flow import no_legend
 
 
 #: 余った高さを棒へ配る上限 (= 棒 1 段の高さに対する比)。頁の下に空きを残さないために配るが、

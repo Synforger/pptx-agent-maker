@@ -72,6 +72,16 @@ def legend_cells(spec: Spec) -> int:
     return (_legend_cells([{"cells": spec.get("cells")}]) + _legend_cells(spec.get("rows")))
 
 
+def no_legend(spec: Spec, rows: list, where: str, box: str) -> None:
+    """Stop a legend cell in the rows a box of a page type holds (= `box` names it: a node, a bar).
+
+    ⚠ **型の箱の中に凡例のマスを置かない。**頁の凡例の数え方は型の中まで歩かないので、頁の下にも同じ凡例が出て
+    2 度並ぶ。呼ぶのは流れ図のノードと線表の棒。
+    """
+    if rows and legend_cells(Spec({"rows": rows}, spec.asset, spec.aspect, spec.theme)):
+        raise PageTypeError(f"{where}: a legend cell inside a {box} would list the grounds a second time, under the page "
+                            "too — the legend stands under the page, or in a cell of a compose page")
+
 def _legend_cells(lines) -> int:
     """The cells that hold the legend under these rows (a row is `{ cells = [ … ] }`), however deep they nest.
 

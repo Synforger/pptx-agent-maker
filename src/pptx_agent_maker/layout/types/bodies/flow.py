@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from ...geometry import Rect
 from ...parts.page import Page, PageFullError
-from ..core.frame import legend_cells
+from ..core.frame import no_legend
 from ..core.read import Spec, read_box
 from ..core.registry import PageTypeError, register
 from ..core.rows import Box, fitted_box_height, place_box
@@ -185,17 +185,6 @@ def _node(spec: Spec, item, where: str) -> Box:
     card, rows = read_box(spec, item, where, holds_rows=True)
     no_legend(spec, rows, where, "node")
     return Box(card, rows, where)
-
-
-def no_legend(spec: Spec, rows: list, where: str, box: str) -> None:
-    """Stop a legend cell in the rows a box of a page type holds (= `box` names it: a node, a bar).
-
-    ⚠ **型の箱の中に凡例のマスを置かない。**頁の凡例の数え方は型の中まで歩かないので、頁の下にも同じ凡例が出て
-    2 度並ぶ。呼ぶのは流れ図のノードと線表の棒。
-    """
-    if rows and legend_cells(Spec({"rows": rows}, spec.asset, spec.aspect, spec.theme)):
-        raise PageTypeError(f"{where}: a legend cell inside a {box} would list the grounds a second time, under the page "
-                            "too — the legend stands under the page, or in a cell of a compose page")
 
 
 def _node_height(page: Page, spec: Spec, node: Box, width: int) -> int:

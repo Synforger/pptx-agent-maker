@@ -1,7 +1,7 @@
 # What a row of a compose page can say about how it is set: a table that stands under the picture, not at the foot of the
 # page (`snug`); the cells of a row and the rows themselves set apart by the deck's three gaps (`gap`, `above`); the cards of
 # several rows as tall as the tallest (`match`); the name of a stage as wide as its words (`weight = "content"`) with a mark
-# between two stages (`role = "marker"`); a reading under a picture (`role = "reading"`); a grid whose rows are as tall as
+# between two stages (`role = "marker"`); a reading under a picture (`role = "reading"`); a heading over a column and a line under it (`role = "stage"`, `"remark"`); a grid whose rows are as tall as
 # the cells that stand in them (`rows = "content"`); and pictures that do not all fit coming down by one share.
 
 specimen = "specimen.pptx"
@@ -83,4 +83,15 @@ condition = "Each is brought down by the same share of the height it fits, so th
 rows = [
   { cells = [ { figure = "wide.png" } ] },
   { cells = [ { figure = "square.png" } ] },
+]
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "A heading over each column and a line under it, each in the whole height of its cell (`role = \"stage\"`, `\"remark\"`)"
+condition = "Each heading stands as tall as the longest of them, centred; each remark stands as tall as the longest of them, in the grey of a note"
+rows = [
+  { gap = "m", cells = [ { text = "Plan", role = "stage" }, { text = "Build and check what the plan asked for", role = "stage" }, { text = "Ship", role = "stage" } ] },
+  { weight = 1, above = "s", gap = "m", cells = [ { figure = "wide.png" }, { figure = "wide.png" }, { figure = "wide.png" } ] },
+  { gap = "m", above = "s", cells = [ { text = "Agreed on Monday", role = "remark" }, { text = "Two weeks, then a review that may add a third week if the checks are not green by then", role = "remark" }, { text = "In June", role = "remark" } ] },
 ]

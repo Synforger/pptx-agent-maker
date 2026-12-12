@@ -90,6 +90,6 @@ new = "        return False"
 
 [[mutant]]
 name = "a legend cell inside a node is let through"
-file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+file = "src/pptx_agent_maker/layout/types/core/frame.py"
 old = "    if rows and legend_cells(Spec("
 new = "    if False and legend_cells(Spec("

@@ -47,6 +47,7 @@ from .grid_squares import (cell_inset, frame_of, mark_cover, read_pair, span_of,
 from .read import Spec, only_keys, read_tone, read_weight
 from .registry import PageTypeError
 from .row_keys import (CONTENT, ROW_KEYS, lay_columns, matched, read_snug, row_gap, row_gaps)
+from .shrink import bring_down
 from .stack import card_height, spread
 
 #: 部品がマスより低い時に、マスの中で縦に置く位置 (= `valign`。書かなければ上端)
@@ -100,6 +101,8 @@ class Box:
     rows: list
     #: 止める文の前置き (= 中の段の場所もここから言う)
     where: str
+    #: 自分の高さは中の段を `fit` で数えた高さか (= 流れ図のノード。書かなければ、中の段が残りを取る箱)
+    fit: bool = False
 
 
 def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list[LaidCell], *, fitting: bool = False,
@@ -123,6 +126,7 @@ def stack(page: Page, spec: Spec, rows, area: Rect, where: str, seen: list[LaidC
     if bands and any(snug):
         raise PageTypeError(f"{where}: a page with `backdrops` over its rows has no `snug` row — a backdrop is set where "
                             "the rows stand before they are drawn, and a row that moves up would leave it behind")
+    laid = _brought_down(page, spec, laid, sum(gaps) + 2 * by * len(bands) - area.height, where)
     fixed = sum(height for _row, _cells, height, _weight, _g in laid if height is not None) + 2 * by * len(bands)
     laid = _by_fit(page, spec, laid, area.height - fixed - sum(gaps), fitting, where)
     shares = sum(weight for _row, _cells, height, weight, _g in laid if height is None)
@@ -208,6 +212,62 @@ def rows_height(page: Page, spec: Spec, rows, width: int, where: str, *, fitting
     if any(height is None for _row, _cells, height, _weight, _g in laid):
         return None
     return sum(height for _r, _c, height, _w, _g in laid) + sum(row_gaps(page, rows, page.theme.spacing.gap_y, where))
+
+
+def rows_least(page: Page, spec: Spec, rows, width: int, where: str) -> int | None:
+    """How low rows of their own height can be brought, each at its floor; None when no cell of them can be brought down.
+
+    `fit` のカードが中の絵を詰めた高さで数える。`stack` は入らない時に、この下限まで縮める。残りを分け合う段を持つ並びは
+    言えない (= None)。
+    """
+    laid = _measure(page, spec, rows, width, where)
+    if any(height is None for _r, _c, height, _w, _g in laid):
+        return None
+    floors, brings = [], False
+    for number, entry in enumerate(laid, start=1):
+        brings = brings or any(cell_least(page, spec, cell, column.width, f"{where}: row {number}, cell {index}") is not None
+                               for index, (cell, column, _natural) in enumerate(entry[1], start=1))
+        floors.append(_floor(page, spec, entry, number, where))
+    return sum(floors) + sum(row_gaps(page, rows, page.theme.spacing.gap_y, where)) if brings else None
+
+
+def _floor(page: Page, spec: Spec, entry: tuple, number: int, where: str) -> int:
+    """The lowest a laid row stands: its tallest cell at its floor (= a cell with no floor at its own height, by `fit` when it has none)."""
+    _row, cells, _height, _weight, _grows = entry
+    lows = []
+    for index, (cell, column, natural) in enumerate(cells, start=1):
+        what = f"{where}: row {number}, cell {index}"
+        low = cell_least(page, spec, cell, column.width, what)
+        if low is None:
+            low = natural if natural is not None else cell_fit(page, spec, cell, column.width, what)
+        lows.append(low or 0)
+    return max(lows)
+
+
+def _brought_down(page: Page, spec: Spec, laid: list, over: int, where: str) -> list:
+    """The rows of their own height brought down by `over` in all, as far as their cells can (= each by its share of what it can give).
+
+    縮めるのは、自分の高さを詰められる部品 (= `fit` のカード、それを持つ入れ子の段) を持つ段だけ。縮めきっても `over` に
+    足りなければ、何も変えない (= 呼ぶ側が止める)。縮めた段のその部品は、縮めた高さで立つ。
+    """
+    own = [number for number, entry in enumerate(laid, start=1) if entry[2] is not None]
+    over += sum(laid[number - 1][2] for number in own)
+    if over <= 0:
+        return laid
+    lows = {number: [cell_least(page, spec, cell, column.width, f"{where}: row {number}, cell {index}")
+                     for index, (cell, column, _natural) in enumerate(laid[number - 1][1], start=1)] for number in own}
+    if not any(low is not None for each in lows.values() for low in each):
+        return laid
+    floors = [_floor(page, spec, laid[number - 1], number, where) for number in own]
+    cut = bring_down([laid[number - 1][2] for number in own], floors, over)
+    if cut is None:
+        return laid
+    brought = list(laid)
+    for number, height in zip(own, cut):
+        row, cells, _own, weight, grows = laid[number - 1]
+        brought[number - 1] = (row, [(cell, column, height if low is not None else natural)
+                                     for (cell, column, natural), low in zip(cells, lows[number])], height, weight, grows)
+    return brought
 
 
 def box_height(page: Page, spec: Spec, box: Box, width: int) -> int | None:
@@ -312,6 +372,13 @@ def cell_height(page: Page, spec: Spec, cell: dict, width: int, what: str) -> in
     part = cell_part(cell, what)
     with _said(what, typed=False):
         return part.measure(page, spec, part.read(spec, cell, what), width, what)
+
+
+def cell_least(page: Page, spec: Spec, cell: dict, width: int, what: str) -> int | None:
+    """The lowest a cell can be brought when its row does not fit; None for a part that is not brought down."""
+    part = cell_part(cell, what)
+    with _said(what, typed=False):
+        return part.least(page, spec, part.read(spec, cell, what), width, what)
 
 
 def cell_fit(page: Page, spec: Spec, cell: dict, width: int, what: str) -> int | None:
