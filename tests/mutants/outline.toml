@@ -1,0 +1,141 @@
+# An outline in a cell: the room each line takes, the marks and the colours it sets, and what it refuses.
+
+tests = ["tests/layout/test_agenda_parts.py"]
+
+[[mutant]]
+name = "a step of indent is one gap, not two"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "step = s.gap_l + s.gap_m"
+new = "step = s.gap_l"
+
+[[mutant]]
+name = "the room for the words forgets the three insets"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "INSETS = 3"
+new = "INSETS = 0"
+
+[[mutant]]
+name = "the marks of a level are as wide as the last one, not the widest"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "widest[line.indent] = max(widest.get(line.indent, 0), theme.width(f\"{line.mark} \", size))"
+new = "widest[line.indent] = theme.width(f\"{line.mark} \", size)"
+
+[[mutant]]
+name = "every level takes the widest mark of the outline"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "mark_width = widest.get(line.indent, 0)"
+new = "mark_width = max(widest.values(), default=0)"
+
+[[mutant]]
+name = "the first line leaves the gap its `above` names"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "_gap(page, line.above) if number else 0"
+new = "_gap(page, line.above)"
+
+[[mutant]]
+name = "every gap above a line is the gap between rows"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "return s.row_gap if name == \"row\" else getattr(s, f\"gap_{name}\")"
+new = "return s.row_gap"
+
+[[mutant]]
+name = "the words stand at the edge of the list, not inside its inset"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "left = room.stood.left + each.indent + s.text_inset"
+new = "left = room.stood.left + each.indent"
+
+[[mutant]]
+name = "a line with no mark gets a mark of no words"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "            if line.mark:\n"
+new = "            if True:\n"
+
+[[mutant]]
+name = "a mark has the ink whatever its words are"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "else tone\n    return Line"
+new = "else \"ink\"\n    return Line"
+
+[[mutant]]
+name = "the grey is the ink"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "return palette.muted if tone == \"muted\" else page.tone_ink(tone, size, bold)"
+new = "return palette.ink if tone == \"muted\" else page.tone_ink(tone, size, bold)"
+
+[[mutant]]
+name = "a tone is never read as the colour it carries"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "else page.tone_ink(tone, size, bold)"
+new = "else palette.ink"
+
+[[mutant]]
+name = "every line is set in the body's size"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "sizes = [getattr(theme.type, line.size) for line in lines]"
+new = "sizes = [theme.type.body for line in lines]"
+
+[[mutant]]
+name = "a bold line is counted in the weight of a plain one"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "theme.wrapped_height(line.text, room, size, bold=line.bold)"
+new = "theme.wrapped_height(line.text, room, size, bold=False)"
+
+[[mutant]]
+name = "a bold line is drawn plain"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "line.text,\n                                      each.size, _colour(page, line.tone, each.size, line.bold), bold=line.bold)"
+new = "line.text,\n                                      each.size, _colour(page, line.tone, each.size, line.bold), bold=False)"
+
+[[mutant]]
+name = "a line written as a string is refused"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "    if isinstance(item, str):\n"
+new = "    if False:\n"
+
+[[mutant]]
+name = "a line with no words is let through"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "if not str(item.get(\"text\", \"\")).strip():"
+new = "if False:"
+
+[[mutant]]
+name = "a negative indent is let through"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "or indent < 0:"
+new = "or indent < -9:"
+
+[[mutant]]
+name = "a bool is an indent"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "if isinstance(indent, bool) or not isinstance(indent, int) or indent < 0:"
+new = "if not isinstance(indent, int) or indent < 0:"
+
+[[mutant]]
+name = "a size nobody named is let through"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "if item.get(key, unsaid) not in names:"
+new = "if False:"
+
+[[mutant]]
+name = "a bold that is not true or false is let through"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "if not isinstance(item.get(\"bold\", False), bool):"
+new = "if False:"
+
+[[mutant]]
+name = "a key nobody reads is let through"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "only_keys(item, LINE_KEYS, where)"
+new = "pass"
+
+[[mutant]]
+name = "an outline that is empty is let through"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "if not isinstance(written, list) or not written:"
+new = "if not isinstance(written, list):"
+
+[[mutant]]
+name = "a mark's own tone is not read"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "mark_tone = read_tone(spec, {\"tone\": item[\"mark_tone\"]}, f\"{where}: mark_tone\", \"ink\", also=INKS) \\\n        if \"mark_tone\" in item else tone"
+new = "mark_tone = tone"

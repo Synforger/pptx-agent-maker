@@ -13,6 +13,7 @@ from .chevron import Chevron
 from .figure import Figure
 from .grid import Grid
 from .legend import Legend
+from .outline import Outline
 from .overlap import Overlap
 from .panel import Panel
 from .points import Points
@@ -37,6 +38,7 @@ register(Tree())
 register(Overlap())
 register(Legend())
 register(Chevron())
+register(Outline())
 register(Body("figures"))
 register(Body("figure_grid"))
 register(Body("flow"))
