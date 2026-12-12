@@ -10,7 +10,7 @@
 <p:grpSpPr/>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="2" name="TextBox 1"/>
+<p:cNvPr id="2" name="pam:title::1"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -45,7 +45,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="3" name="Rectangle 2"/>
+<p:cNvPr id="3" name="pam:rule::2"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -75,7 +75,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="4" name="Rectangle 3"/>
+<p:cNvPr id="4" name="pam:box::3"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -108,7 +108,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="5" name="TextBox 4"/>
+<p:cNvPr id="5" name="pam:box_body::4"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -143,7 +143,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="6" name="TextBox 5"/>
+<p:cNvPr id="6" name="pam:box_heading::5"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -178,7 +178,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="7" name="Rectangle 6"/>
+<p:cNvPr id="7" name="pam:box::6"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -211,7 +211,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="8" name="TextBox 7"/>
+<p:cNvPr id="8" name="pam:box_body::7"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -246,7 +246,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="9" name="TextBox 8"/>
+<p:cNvPr id="9" name="pam:box_heading::8"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -281,7 +281,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="10" name="Rectangle 9"/>
+<p:cNvPr id="10" name="pam:box::9"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -314,7 +314,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="11" name="TextBox 10"/>
+<p:cNvPr id="11" name="pam:box_body::10"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -349,7 +349,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="12" name="TextBox 11"/>
+<p:cNvPr id="12" name="pam:box_heading::11"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -384,7 +384,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="13" name="Rectangle 12"/>
+<p:cNvPr id="13" name="pam:box::12"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -417,7 +417,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="14" name="TextBox 13"/>
+<p:cNvPr id="14" name="pam:box_body::13"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -452,7 +452,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="15" name="TextBox 14"/>
+<p:cNvPr id="15" name="pam:box_heading::14"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -487,7 +487,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="16" name="Rectangle 15"/>
+<p:cNvPr id="16" name="pam:box::15"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -520,7 +520,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="17" name="TextBox 16"/>
+<p:cNvPr id="17" name="pam:box_body::16"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -555,7 +555,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="18" name="TextBox 17"/>
+<p:cNvPr id="18" name="pam:box_heading::17"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -590,7 +590,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="19" name="Rectangle 18"/>
+<p:cNvPr id="19" name="pam:box::18"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -623,7 +623,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="20" name="TextBox 19"/>
+<p:cNvPr id="20" name="pam:box_body::19"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -658,7 +658,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="21" name="TextBox 20"/>
+<p:cNvPr id="21" name="pam:box_heading::20"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -693,7 +693,7 @@
 </p:sp>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="22" name="Picture 21"/>
+<p:cNvPr id="22" name="pam:figure:rows.0.cells.0:21"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
@@ -717,7 +717,7 @@
 </p:pic>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="23" name="Rectangle 22"/>
+<p:cNvPr id="23" name="pam:swatch::22"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -749,7 +749,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="24" name="TextBox 23"/>
+<p:cNvPr id="24" name="pam:label::23"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -784,7 +784,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="25" name="Rectangle 24"/>
+<p:cNvPr id="25" name="pam:swatch::24"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -814,7 +814,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="26" name="TextBox 25"/>
+<p:cNvPr id="26" name="pam:label::25"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -849,7 +849,7 @@
 </p:sp>
 <p:graphicFrame>
 <p:nvGraphicFramePr>
-<p:cNvPr id="27" name="Table 26"/>
+<p:cNvPr id="27" name="pam:table::26"/>
 <p:cNvGraphicFramePr>
 <a:graphicFrameLocks noGrp="1"/>
 </p:cNvGraphicFramePr>

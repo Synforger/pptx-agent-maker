@@ -10,7 +10,7 @@
 <p:grpSpPr/>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="2" name="TextBox 1"/>
+<p:cNvPr id="2" name="pam:title::1"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -45,7 +45,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="3" name="Rectangle 2"/>
+<p:cNvPr id="3" name="pam:rule::2"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -75,7 +75,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="4" name="Rectangle 3"/>
+<p:cNvPr id="4" name="pam:band::3"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -105,7 +105,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="5" name="TextBox 4"/>
+<p:cNvPr id="5" name="pam:band_text::4"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -140,7 +140,7 @@
 </p:sp>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="6" name="Picture 5"/>
+<p:cNvPr id="6" name="pam:figure:rows.0.cells.0:5"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
@@ -164,7 +164,7 @@
 </p:pic>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="7" name="pam:layer:6"/>
+<p:cNvPr id="7" name="pam:card:rows.0.cells.0.layers.0:6"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -196,7 +196,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="8" name="pam:layer:7"/>
+<p:cNvPr id="8" name="pam:card:rows.0.cells.0.layers.0:7"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -231,7 +231,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="9" name="pam:layer:8"/>
+<p:cNvPr id="9" name="pam:card:rows.0.cells.0.layers.0:8"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -266,7 +266,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="10" name="Rectangle 9"/>
+<p:cNvPr id="10" name="pam:card:rows.0.cells.1:9"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -298,7 +298,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="11" name="TextBox 10"/>
+<p:cNvPr id="11" name="pam:card:rows.0.cells.1:10"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -333,7 +333,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="12" name="TextBox 11"/>
+<p:cNvPr id="12" name="pam:card:rows.0.cells.1:11"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -368,7 +368,7 @@
 </p:sp>
 <p:cxnSp>
 <p:nvCxnSpPr>
-<p:cNvPr id="13" name="Connector 12"/>
+<p:cNvPr id="13" name="pam:line::12"/>
 <p:cNvCxnSpPr/>
 <p:nvPr/>
 </p:nvCxnSpPr>

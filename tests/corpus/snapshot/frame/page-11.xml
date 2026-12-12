@@ -10,7 +10,7 @@
 <p:grpSpPr/>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="2" name="TextBox 1"/>
+<p:cNvPr id="2" name="pam:kicker::1"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -45,7 +45,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="3" name="TextBox 2"/>
+<p:cNvPr id="3" name="pam:title::2"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -80,7 +80,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="4" name="Rectangle 3"/>
+<p:cNvPr id="4" name="pam:rule::3"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -110,7 +110,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="5" name="Rectangle 4"/>
+<p:cNvPr id="5" name="pam:sticker::4"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -149,7 +149,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="6" name="Rectangle 5"/>
+<p:cNvPr id="6" name="pam:card:rows.0.cells.0:5"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -181,7 +181,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="7" name="TextBox 6"/>
+<p:cNvPr id="7" name="pam:card:rows.0.cells.0:6"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -216,7 +216,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="8" name="TextBox 7"/>
+<p:cNvPr id="8" name="pam:card:rows.0.cells.0:7"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -251,7 +251,7 @@
 </p:sp>
 <p:graphicFrame>
 <p:nvGraphicFramePr>
-<p:cNvPr id="9" name="Table 8"/>
+<p:cNvPr id="9" name="pam:table:rows.0.cells.1:8"/>
 <p:cNvGraphicFramePr>
 <a:graphicFrameLocks noGrp="1"/>
 </p:cNvGraphicFramePr>
@@ -425,7 +425,7 @@
 </p:graphicFrame>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="10" name="Picture 9"/>
+<p:cNvPr id="10" name="pam:figure:rows.1.cells.0:9"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>

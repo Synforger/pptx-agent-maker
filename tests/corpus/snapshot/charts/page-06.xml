@@ -10,7 +10,7 @@
 <p:grpSpPr/>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="2" name="TextBox 1"/>
+<p:cNvPr id="2" name="pam:title::1"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -45,7 +45,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="3" name="Rectangle 2"/>
+<p:cNvPr id="3" name="pam:rule::2"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -75,7 +75,7 @@
 </p:sp>
 <p:graphicFrame>
 <p:nvGraphicFramePr>
-<p:cNvPr id="4" name="Chart 3"/>
+<p:cNvPr id="4" name="pam:chart:rows.0.cells.0:3"/>
 <p:cNvGraphicFramePr>
 <a:graphicFrameLocks noGrp="1"/>
 </p:cNvGraphicFramePr>
@@ -93,7 +93,7 @@
 </p:graphicFrame>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="5" name="Rectangle 4"/>
+<p:cNvPr id="5" name="pam:card:rows.0.cells.1:4"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -125,7 +125,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="6" name="TextBox 5"/>
+<p:cNvPr id="6" name="pam:card:rows.0.cells.1:5"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -160,7 +160,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="7" name="TextBox 6"/>
+<p:cNvPr id="7" name="pam:card:rows.0.cells.1:6"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
