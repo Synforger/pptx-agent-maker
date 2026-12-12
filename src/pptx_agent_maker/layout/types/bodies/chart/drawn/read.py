@@ -43,13 +43,17 @@ class Numbers:
 
 
 def read_numbers(spec: Spec, written: dict, what: str, *, kind: str, also: tuple[str, ...] = (),
-                 series_count: int | None = None, hint: str = "", highlights: bool = True) -> Numbers:
+                 series_count: int | None = None, hint: str = "", highlights: bool = True,
+                 labels: bool = True) -> Numbers:
     """The table of numbers of a drawn chart, refusing what no kind of them reads.
 
     `also` は、その種類だけが読むキー。`series_count` を言えば、系列はその数だけ (= 箱ひげ図は 5 つ)。`highlights` が
-    偽なら、目立たせる 1 つを言うキーは無い (= 色が値で決まる図)。
+    偽なら、目立たせる 1 つを言うキーは無い (= 色が値で決まる図)。`labels` が偽なら、数字を付ける・外すキーが無い
+    (= 数字を軸で読む図。`labels` を書くと止まる)。
     """
     allowed = {*COMMON_KEYS, *also, *(("highlight", "highlight_tone") if highlights else ())}
+    if not labels:
+        allowed.discard("labels")
     only_keys(written, allowed, what, f" A {kind} is drawn from its numbers and holds nothing else.{hint}")
     if "data" in written:
         if "categories" in written or "series" in written:
@@ -75,13 +79,13 @@ def read_numbers(spec: Spec, written: dict, what: str, *, kind: str, also: tuple
     highlight = written.get("highlight", "")
     if not isinstance(highlight, str):
         raise PageTypeError(f"{what}: `highlight` is the name of the one that stands out, not {highlight!r}")
-    labels = written.get("labels", True)
-    if not isinstance(labels, bool):
-        raise PageTypeError(f"{what}: `labels` is true or false, not {labels!r}")
+    shown = written.get("labels", True)
+    if not isinstance(shown, bool):
+        raise PageTypeError(f"{what}: `labels` is true or false, not {shown!r}")
     values = [value for _name, numbers, _tone in listed for value in numbers]
     return Numbers(tuple(categories), tuple((name, numbers) for name, numbers, _tone in listed), highlight,
                    highlight_tone(spec, written, highlight, what) if highlights else "", read_unit(written, what),
-                   labels, decimal_places(values))
+                   shown, decimal_places(values))
 
 
 def name_the_highlight(highlight: str, allowed: tuple[str, ...], what: str, *, of: str) -> None:

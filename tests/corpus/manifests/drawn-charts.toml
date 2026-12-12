@@ -94,3 +94,20 @@ series = [
 ]
 unit = "k"
 highlight = "Sign-ups"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A stock chart: a candle for each day, its body from the open to the close"
+footer = "Source: the four prices written for each day"
+
+[pages.chart]
+kind = "stock"
+categories = ["Dec 1", "Dec 2", "Dec 3", "Dec 4", "Dec 5", "Dec 8", "Dec 9", "Dec 10"]
+series = [
+  { name = "Open", values = [100, 108, 112, 104, 107, 111, 109, 114] },
+  { name = "High", values = [110, 115, 118, 112, 116, 118, 117, 121] },
+  { name = "Low", values = [96, 105, 103, 98, 104, 107, 106, 111] },
+  { name = "Close", values = [108, 112, 105, 110, 113, 109, 115, 119] },
+]
+unit = " yen"

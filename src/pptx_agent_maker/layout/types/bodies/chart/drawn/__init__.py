@@ -19,12 +19,13 @@ from .funnel import place_funnel
 from .gauge import place_gauge
 from .heatmap import place_heatmap
 from .sankey import place_sankey
+from .stock import place_stock
 from .treemap import place_treemap
 
 #: 1 つの図形で描くグラフを頁に置く関数。引数は (頁・頁の宣言・書かれたグラフ・置く矩形・エラー文の頭・字と線の見た目)
 DrawnPlacer = Callable[[Page, Spec, dict, Rect, str, dict], None]
 
 #: 図形で描くグラフの種類の名前 → 置く関数
-DRAWN_KINDS: dict[str, DrawnPlacer] = {"treemap": place_treemap, "funnel": place_funnel, "heatmap": place_heatmap, "gauge": place_gauge, "boxplot": place_boxplot, "sankey": place_sankey}
+DRAWN_KINDS: dict[str, DrawnPlacer] = {"treemap": place_treemap, "funnel": place_funnel, "heatmap": place_heatmap, "gauge": place_gauge, "boxplot": place_boxplot, "sankey": place_sankey, "stock": place_stock}
 
 __all__ = ("DRAWN_KINDS", "DrawnPlacer")

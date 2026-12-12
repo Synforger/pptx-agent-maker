@@ -1,0 +1,129 @@
+# A stock chart: where the wick and the body stand on the axis, the colours and the key, and what is refused.
+
+tests = ["tests/layout/test_drawn_stock.py"]
+
+[[mutant]]
+name = "the wick runs from the opening to the closing price"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "top, bottom = place(high[index]), place(low[index])"
+new = "top, bottom = place(opening[index]), place(closing[index])"
+
+[[mutant]]
+name = "the wick reaches only to the top of the body"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "top, bottom = place(high[index]), place(low[index])"
+new = "top, bottom = place(high[index]), place(min(opening[index], closing[index]))"
+
+[[mutant]]
+name = "the body runs from the high to the low"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "upper, lower = sorted((place(opening[index]), place(closing[index])))"
+new = "upper, lower = sorted((place(high[index]), place(low[index])))"
+
+[[mutant]]
+name = "a body of no height has no height at all"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "max(lower - upper, 1)"
+new = "lower - upper"
+
+[[mutant]]
+name = "a wick of no height has no height at all"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "max(bottom - top, 1)"
+new = "bottom - top"
+
+[[mutant]]
+name = "a period that closed where it opened counts as down"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "rose = closing[index] >= opening[index]"
+new = "rose = closing[index] > opening[index]"
+
+[[mutant]]
+name = "up and down have each other's colour"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "palette.good if rose else palette.bad)"
+new = "palette.bad if rose else palette.good)"
+
+[[mutant]]
+name = "the wick is the ink"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "tile(page, Rect(middle - thin // 2, top, thin, max(bottom - top, 1)), palette.muted)"
+new = "tile(page, Rect(middle - thin // 2, top, thin, max(bottom - top, 1)), palette.ink)"
+
+[[mutant]]
+name = "the key names the colours by the opening and the closing the wrong way round"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "(palette.good, f\"{closing} ≥ {opening}\"), (palette.bad, f\"{closing} < {opening}\")"
+new = "(palette.good, f\"{opening} ≥ {closing}\"), (palette.bad, f\"{opening} < {closing}\")"
+
+[[mutant]]
+name = "the key has no swatches"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "        tile(page, Rect(x, room.top + (room.height - s.swatch) // 2, s.swatch, s.swatch), colour)"
+new = "        pass"
+
+[[mutant]]
+name = "a period whose prices are not between its low and its high is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "        if not low[index] <= min(opening[index], closing[index]) <= max(opening[index], closing[index]) <= high[index]:"
+new = "        if False:"
+
+[[mutant]]
+name = "only the closing price is checked against the high"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "<= max(opening[index], closing[index]) <= high[index]:"
+new = "<= closing[index] <= high[index]:"
+
+[[mutant]]
+name = "only the opening price is checked against the low"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "if not low[index] <= min(opening[index], closing[index]) <="
+new = "if not low[index] <= opening[index] <="
+
+[[mutant]]
+name = "a stock chart may be drawn from any number of series"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "series_count=len(ORDER), highlights=False, labels=False,"
+new = "series_count=None, highlights=False, labels=False,"
+
+[[mutant]]
+name = "a stock chart may be given a highlight"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "highlights=False, labels=False,"
+new = "highlights=True, labels=False,"
+
+[[mutant]]
+name = "a stock chart may be given labels"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "highlights=False, labels=False,"
+new = "highlights=False, labels=True,"
+
+[[mutant]]
+name = "periods with no room for their names are drawn anyway"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "        if not holds(page, name, slot, line + 2 * TEXT_INSET_Y):"
+new = "        if False:"
+
+[[mutant]]
+name = "the names stand above the plot"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "words(page, Rect(plot.left + slot * index, plot.bottom + s.gap_s, slot, line), name, palette.ink, bold=True)"
+new = "words(page, Rect(plot.left + slot * index, rect.top, slot, line), name, palette.ink, bold=True)"
+
+[[mutant]]
+name = "the axis runs from 0 instead of from round numbers round the prices"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "axis_low, axis_high, step = axis_ends(min(low), max(high))"
+new = "axis_low, axis_high, step = axis_ends(0, max(high))"
+
+[[mutant]]
+name = "a series that is not drawn for its labels may still carry the labels key"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/read.py"
+old = "    if not labels:\n        allowed.discard(\"labels\")"
+new = "    if False:\n        allowed.discard(\"labels\")"
+
+[[mutant]]
+name = "a series name's line break is kept in the one-line key"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/stock.py"
+old = "    closing, opening = \" \".join(closing.split()), \" \".join(opening.split())"
+new = "    pass"
