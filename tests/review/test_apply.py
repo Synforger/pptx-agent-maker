@@ -110,6 +110,18 @@ conclusion = "d"
 rows = [ { cells = [ { card = { heading = "に", body = "ほん" } }, { figure = "wide.png" } ] } ]
 '''
 
+#: 同じ語が 2 つの箱に在る頁
+W4 = '''specimen = "specimen.pptx"
+out = "w4.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "同じ語の頁"
+conclusion = "c"
+rows = [ { cells = [ { card = { heading = "同じ", body = "ひとつめ" } }, { card = { heading = "同じ", body = "ふたつめ" } }, { figure = "wide.png" } ] } ]
+'''
+
 
 class TakingAnEditIn(unittest.TestCase):
 
@@ -370,6 +382,25 @@ class TakingAnEditIn(unittest.TestCase):
         code, said = self._apply("w3")
         self.assertEqual(code, 0, said)
         self.assertEqual(["declare", "declare"], [p["kind"] for p in self._pages("w3")])
+
+    def test_a_word_that_stands_twice_and_was_edited_in_its_second_place_says_what_cannot_be_placed(self) -> None:
+        """置き換えは先に出る方にしか効かない ― 取り込めない時は、どの語が宣言のどこと結べなかったかを言う。"""
+        (self.root / "w4.toml").write_text(W4, encoding="utf-8")
+        code, said = self._run("build", str(self.root), "w4", "--skip-checks")
+        self.assertEqual(code, 0, said)
+        before = (self.root / "w4.toml").read_bytes()
+        deck = Presentation(str(self.root / "w4.pptx"))
+        same = [run for slide in deck.slides for shape in slide.shapes if shape.has_text_frame
+                for paragraph in shape.text_frame.paragraphs for run in paragraph.runs if run.text == "同じ"]
+        same[1].text = "違う"
+        deck.save(str(self.root / "w4.pptx"))
+        code, said = self._apply("w4")
+        self.assertEqual(1, code, said)
+        self.assertNotIn("missing: []", said)
+        self.assertIn("違う", said)
+        self.assertIn("同じ", said)
+        self.assertIn("nothing was written", said)
+        self.assertEqual(before, (self.root / "w4.toml").read_bytes())
 
     def test_nothing_changed_is_said(self) -> None:
         code, said = self._apply()

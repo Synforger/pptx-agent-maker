@@ -358,12 +358,32 @@ def _verify(workspace, staged: Path, edited: Path, *, assets: str, first_number:
         for number, (a, b) in enumerate(zip(mine, theirs), start=1):
             where = page_label(number, first_number)
             if a.texts != b.texts:
-                missing = [t for t in b.texts if t not in a.texts][:3]
-                raise ApplyError(f"{where} would not read as it was edited (missing: {missing}); "
-                                 "nothing was written")
+                raise ApplyError(_texts_apart(where, a.texts, b.texts))
             if a.pictures != b.pictures:
                 raise ApplyError(f"{where} would not show the pictures it was edited to; "
                                  "nothing was written")
             if a.charts != b.charts:
                 raise ApplyError(f"{where} would not show the charts it was edited to; "
                                  "nothing was written")
+
+
+#: 食い違う文言を何本まで名指しするか (= 全部並べると長い頁で読めない)
+_APART_SHOWN = 3
+
+
+def _texts_apart(where: str, built: tuple[str, ...], edited: tuple[str, ...]) -> str:
+    """Why the manifest, taken in, would not read as the edited page: what is missing, or what stands in the wrong place.
+
+    ⚠ 語が足りない時と、語は揃っていて順が違う時で原因が違う。後者は同じ語が頁に 2 か所以上在り、
+    置き換えが先に出る方にしか効かない形で、足りない語の一覧は空になる。
+    """
+    missing = [t for t in edited if t not in built][:_APART_SHOWN]
+    if missing:
+        return f"{where} would not read as it was edited (missing: {missing}); nothing was written"
+    apart = [(number, was, now) for number, (was, now) in enumerate(zip(built, edited), start=1) if was != now]
+    shown = "; ".join(f"text {number}: edited {now!r}, the manifest would build {was!r}"
+                      for number, was, now in apart[:_APART_SHOWN])
+    return (f"{where} would not read as it was edited: every word is there, but not in the same place "
+            f"({shown}). The same words stand in more than one place and the manifest cannot tell them "
+            "apart by where they stand, so an edit to a later one cannot be written; "
+            "nothing was written")
