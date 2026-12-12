@@ -18,7 +18,7 @@ from ..core.read import Spec, read_box
 from ..core.registry import PageTypeError, register
 from ..core.rows import Box, fitted_box_height, place_box
 from ..core.shrink import bring_down, capped_columns, capped_rows, lowest
-from ..core.stack import aligned_rows, card_height, fill_stacks, place_stack, spread, stage_stacks, stood
+from ..core.stack import aligned_rows, card_height, fill_stacks, place_stack, spread, stage_stacks
 
 #: 流れの向き。`right` は段を左から右 (= 既定)、`down` は段を上から下
 DIRECTIONS = ("right", "down")
