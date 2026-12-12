@@ -234,6 +234,31 @@ class ExpandingAPart(unittest.TestCase):
         self.assertEqual({"rows": [{"cells": [{"text": "1", "role": "display"}]}, {"cells": [{"text": "m"}]}]},
                          cell["panel"]["rows"][0]["cells"][0])
 
+    def test_the_cells_of_a_grid_page_are_written_out_too(self) -> None:
+        page = {"type": "compose", "grid": {"columns": [1, 1], "rows": [1]},
+                "cells": [{"part": "big_number", "fill": {"figure": "98%", "meaning": "own a phone"}, "at": [1, 1]},
+                          {"text": "kept", "at": [1, 2]}]}
+        cells = expand_parts("p", page, PARTS)["cells"]
+        self.assertEqual({"rows": [{"cells": [{"text": "98%", "role": "display"}]},
+                                   {"cells": [{"text": "own a phone"}]}], "at": [1, 1]}, cells[0])
+        self.assertEqual({"text": "kept", "at": [1, 2]}, cells[1])
+
+    def test_a_part_named_in_a_layer_is_written_out_and_the_layer_keeps_where_it_stands(self) -> None:
+        base = {"text": "under", "layers": [{"at": [0.1, 0.2], "width": 0.4, "part": "big_number",
+                                             "fill": {"figure": "1", "meaning": "m"}}]}
+        (cell,) = expand_parts("p", _composed(base), PARTS)["rows"][0]["cells"]
+        (layer,) = cell["layers"]
+        self.assertEqual({"rows": [{"cells": [{"text": "1", "role": "display"}]}, {"cells": [{"text": "m"}]}],
+                          "at": [0.1, 0.2], "width": 0.4}, layer)
+
+    def test_a_part_that_fails_in_a_layer_or_a_grid_cell_is_named_where_it_stands(self) -> None:
+        with self.assertRaises(RecipeError) as in_layer:
+            expand_parts("p", _composed({"text": "u", "layers": [{"at": [0, 0], "part": "nope"}]}), PARTS)
+        self.assertIn("layer 1", str(in_layer.exception))
+        with self.assertRaises(RecipeError) as in_grid:
+            expand_parts("p", {"grid": {}, "cells": [{"text": "a", "at": [1, 1]}, {"part": "nope", "at": [1, 2]}]}, PARTS)
+        self.assertIn("cell 2", str(in_grid.exception))
+
     def test_a_panel_with_no_part_inside_is_left_as_written(self) -> None:
         page = _composed({"panel": {"rows": [{"cells": [{"text": "x"}]}]}})
         self.assertEqual(page, expand_parts("p", page, PARTS))

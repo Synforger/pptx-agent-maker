@@ -117,10 +117,13 @@ def load_parts(root: Path | str) -> dict[str, dict]:
 
 
 def expand_parts(where: str, page: dict, parts: dict[str, dict]) -> dict:
-    """The page with every cell that names a part written out (= in the rows inside cells and parts too)."""
-    if "rows" not in page:
-        return page
-    return {**page, "rows": _rows(where, page["rows"], parts, ())}
+    """The page with every cell that names a part written out (= in the rows or grid cells, and inside cells and parts too)."""
+    expanded = dict(page)
+    if "rows" in page:
+        expanded["rows"] = _rows(where, page["rows"], parts, ())
+    if "cells" in page:
+        expanded["cells"] = _cells(where, page["cells"], parts, ())
+    return expanded
 
 
 def _rows(where: str, rows, parts: dict[str, dict], calling: tuple[str, ...]):
@@ -131,10 +134,15 @@ def _rows(where: str, rows, parts: dict[str, dict], calling: tuple[str, ...]):
         if not isinstance(row, dict) or not isinstance(row.get("cells"), list):
             out.append(row)
             continue
-        cells = [_cell(f"{where}, row {number}, cell {index}", cell, parts, calling)
-                 for index, cell in enumerate(row["cells"], start=1)]
-        out.append({**row, "cells": cells})
+        out.append({**row, "cells": _cells(f"{where}, row {number}", row["cells"], parts, calling)})
     return out
+
+
+def _cells(where: str, cells: list, parts: dict[str, dict], calling: tuple[str, ...]):
+    """The cells of one row, or of a grid page, each written out."""
+    if not isinstance(cells, list):
+        return cells
+    return [_cell(f"{where}, cell {index}", cell, parts, calling) for index, cell in enumerate(cells, start=1)]
 
 
 def _cell(where: str, cell, parts: dict[str, dict], calling: tuple[str, ...]):
@@ -167,11 +175,14 @@ def _cell(where: str, cell, parts: dict[str, dict], calling: tuple[str, ...]):
 
 
 def _inside(where: str, cell: dict, parts: dict[str, dict], calling: tuple[str, ...]) -> dict:
-    """The cell with every cell in the rows it holds inside (= nested rows, a panel's rows), box by box, written out."""
+    """The cell with every cell in the rows it holds inside (= nested rows, a panel's rows), box by box, and every part laid over it, written out."""
     for holder in holding(cell):
         boxes = holder.inner_rows(cell)
         if boxes:
             cell = holder.with_inner_rows(cell, [_rows(where, rows, parts, calling) for rows in boxes])
+    if isinstance(cell.get("layers"), list):
+        cell = {**cell, "layers": [_cell(f"{where}, layer {number}", layer, parts, calling)
+                                   for number, layer in enumerate(cell["layers"], start=1)]}
     return cell
 
 
