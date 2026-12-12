@@ -15,6 +15,7 @@ from .....geometry import Rect
 from .....parts.page import Page
 from ....core.read import Spec
 from .funnel import place_funnel
+from .gauge import place_gauge
 from .heatmap import place_heatmap
 from .treemap import place_treemap
 
@@ -22,6 +23,6 @@ from .treemap import place_treemap
 DrawnPlacer = Callable[[Page, Spec, dict, Rect, str, dict], None]
 
 #: 図形で描くグラフの種類の名前 → 置く関数
-DRAWN_KINDS: dict[str, DrawnPlacer] = {"treemap": place_treemap, "funnel": place_funnel, "heatmap": place_heatmap}
+DRAWN_KINDS: dict[str, DrawnPlacer] = {"treemap": place_treemap, "funnel": place_funnel, "heatmap": place_heatmap, "gauge": place_gauge}
 
 __all__ = ("DRAWN_KINDS", "DrawnPlacer")

@@ -45,3 +45,16 @@ series = [
   { name = "Night", values = [6, 5, 7, 9, 18, 26, 15] },
 ]
 unit = " calls"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A gauge: each dial is filled from the left up to its value between 0 and 100"
+footer = "Source: the numbers written on this page"
+
+[pages.chart]
+kind = "gauge"
+categories = ["Delivered on time", "Customer score", "Uptime"]
+series = [{ name = "Now", values = [72, 88, 99.5] }]
+unit = " %"
+highlight = "Customer score"
