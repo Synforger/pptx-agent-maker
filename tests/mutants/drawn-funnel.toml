@@ -1,0 +1,93 @@
+# A funnel: the widths of the stages, how they join, and what is refused.
+
+tests = ["tests/layout/test_drawn_funnel.py"]
+
+[[mutant]]
+name = "a stage is as wide as its value against the largest instead of the first"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "across, narrow = reach * value / values[0], reach * below / values[0]"
+new = "across, narrow = reach * value / max(values) / 2, reach * below / max(values) / 2"
+
+[[mutant]]
+name = "a stage ends as wide as it began, so the sides step instead of sloping"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "below = values[index + 1] if index + 1 < len(values) else value"
+new = "below = value"
+
+[[mutant]]
+name = "the last stage narrows to a point"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "else value\n"
+new = "else 0\n"
+
+[[mutant]]
+name = "the stages are drawn from the left edge instead of the middle line"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "middle, reach = (left + right) / 2, (right - left) / 2"
+new = "middle, reach = left + (right - left) / 4, (right - left) / 4"
+
+[[mutant]]
+name = "a stage of nothing is drawn as a degenerate shape"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "        if across or narrow:"
+new = "        if True:"
+
+[[mutant]]
+name = "a stage larger than the one above it is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "if value > before]"
+new = "if value > before * 1000]"
+
+[[mutant]]
+name = "a first stage of nothing is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "if values[0] <= 0 or min(values) < 0:"
+new = "if min(values) < 0:"
+
+[[mutant]]
+name = "a stage below nothing is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "if values[0] <= 0 or min(values) < 0:"
+new = "if values[0] <= 0:"
+
+[[mutant]]
+name = "the share is worked out against the stage above, not the first"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "{values[index] / values[0]:.0%}"
+new = "{values[index] / values[index - 1]:.0%}"
+
+[[mutant]]
+name = "the first stage carries a share too"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "return figure if index == 0 else"
+new = "return figure if False else"
+
+[[mutant]]
+name = "the figures are written when labels are off"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "if numbers.labels else \"\" for index"
+new = "if True else \"\" for index"
+
+[[mutant]]
+name = "the names stand at the right of the funnel"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "words(page, Rect(rect.left, top, names_width, band), name, palette.ink, align=\"right\")"
+new = "words(page, Rect(rect.right - names_width, top, names_width, band), name, palette.ink, align=\"right\")"
+
+[[mutant]]
+name = "stages with no room for their names are drawn anyway"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "        if not holds(page, name, names_width, band):"
+new = "        if False:"
+
+[[mutant]]
+name = "a funnel may be drawn from several series"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "series_count=1)"
+new = "series_count=None)"
+
+[[mutant]]
+name = "a highlight that names no stage is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/funnel.py"
+old = "    name_the_highlight(numbers.highlight, numbers.categories, what, of=\"stage\")\n"
+new = ""

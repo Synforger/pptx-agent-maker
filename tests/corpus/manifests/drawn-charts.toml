@@ -16,3 +16,15 @@ categories = ["Kanto", "Kansai", "Chubu", "Kyushu", "Tohoku", "Hokkaido", "Shiko
 series = [{ name = "Sales", values = [420, 260, 180, 120, 90, 60, 30] }]
 unit = " M"
 highlight = "Kansai"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A funnel: each stage is as wide as its value, and each shows its share of the first"
+footer = "Source: the numbers written on this page"
+
+[pages.chart]
+kind = "funnel"
+categories = ["Visits", "Sign-ups", "Trials", "Paying", "Renewed"]
+series = [{ name = "People", values = [12000, 4800, 2100, 840, 610] }]
+highlight = "Paying"
