@@ -12,11 +12,11 @@ from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Emu
 
-from ...layout.parts.elements import (Bar, Chart, Diamond, Element, Ellipse, Figure, Fill, Line, shape_name, Table,
-                                      Text, Tick)
+from ...layout.parts.elements import (Bar, Chart, Diamond, Element, Ellipse, Figure, Fill, Line, Polygon, shape_name,
+                                      Table, Text, Tick)
 from ...layout.tokens import DEFAULT, Theme
 from ..lines import write_line
-from ._shapes import _bar, _diamond, _ellipse, _figure, _fill, _tick
+from ._shapes import _bar, _diamond, _ellipse, _figure, _fill, _polygon, _tick
 from ._words import _text
 from ._chart import _chart
 from ._table import _table
@@ -54,6 +54,8 @@ def add_page(deck: Presentation, elements: list[Element], theme: Theme = DEFAULT
             write_line(slide, element, theme)
         elif isinstance(element, Ellipse):
             _ellipse(slide, element, theme)
+        elif isinstance(element, Polygon):
+            _polygon(slide, element, theme)
         elif isinstance(element, Text):
             _text(slide, element, theme)
         elif isinstance(element, Figure):
