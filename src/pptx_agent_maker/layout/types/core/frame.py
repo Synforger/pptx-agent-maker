@@ -122,13 +122,14 @@ def reserve_legend(page: Page, spec: Spec, area: Rect) -> tuple[Rect, Legend | N
     return body, legend
 
 
-def used_bottom(page: Page, area: Rect) -> int:
+def used_bottom(page: Page, area: Rect, since: int = 0) -> int:
     """How far down the things placed in an area reach (= its top, when nothing is in it).
 
     本体は渡された枠を使い切るとは限らない。下に続く物 (= 凡例、表、読み方) は、取っておいた場所の
-    頭ではなく、本体が実際に使った所のすぐ下から置く。
+    頭ではなく、本体が実際に使った所のすぐ下から置く。`since` は、数え始める要素の番号 (= 頁の `elements` の
+    並びのここから後だけ。段の `snug` が、前の段が置いた物だけを数える)。
     """
-    return max((element.rect.bottom for element in page.elements
+    return max((element.rect.bottom for element in page.elements[since:]
                 if area.top <= element.rect.top <= area.bottom), default=area.top)
 
 

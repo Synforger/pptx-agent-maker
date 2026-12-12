@@ -1,0 +1,51 @@
+# A picture alone in a bar of a timeline stays an icon's size: when it is held, where it stands, and when it is left as written.
+
+tests = ["tests/layout/test_timeline_bar_picture.py"]
+
+[[mutant]]
+name = "a picture whose inset was written is held to an icon as well"
+file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
+old = 'if "figure" not in cell or "inset" in cell:'
+new = 'if "figure" not in cell:'
+
+[[mutant]]
+name = "the floor is not read, only the icon's side"
+file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
+old = "max(s.icon, s.figure_floor) * aspect"
+new = "s.icon * aspect"
+
+[[mutant]]
+name = "the picture is held to its shape's width exactly, and rounding drops it under the floor"
+file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
+old = "ICON_MARGIN = 2"
+new = "ICON_MARGIN = -4"
+
+[[mutant]]
+name = "a bar already narrower than an icon gets a negative inset"
+file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
+old = "    if wanted >= width:\n        return rows\n"
+new = "    if False:\n        return rows\n"
+
+[[mutant]]
+name = "the picture is pushed to one side, not centred"
+file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
+old = '"inset": (width - wanted) / 2 / cm(1)'
+new = '"inset": (width - wanted) / cm(1)'
+
+[[mutant]]
+name = "a row of several pictures is held to an icon too"
+file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
+old = "isinstance(cells, list) and len(cells) == 1"
+new = "isinstance(cells, list) and len(cells) >= 1"
+
+[[mutant]]
+name = "the bar is drawn with the picture as wide as the bar"
+file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
+old = "    stack(page, spec, _alone_at_icon_height(page, spec, list(piece.rows), inner.width),\n"
+new = "    stack(page, spec, list(piece.rows),\n"
+
+[[mutant]]
+name = "the bar is measured with the picture as wide as the bar"
+file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
+old = "held = rows_height(page, spec, _alone_at_icon_height(page, spec, list(written.rows), width), width, where,"
+new = "held = rows_height(page, spec, list(written.rows), width, where,"

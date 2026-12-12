@@ -20,6 +20,7 @@ sys.path.insert(0, str(REPO / "src"))
 from pptx_agent_maker.checks import DECLARED  # noqa: E402
 from pptx_agent_maker.checks.declared import untoned_cards  # noqa: E402
 from pptx_agent_maker.layout.tokens import DEFAULT, theme_from  # noqa: E402
+from pptx_agent_maker.layout.types.bodies.arrange import TREE_KEYS  # noqa: E402
 
 NAMED = theme_from({"grounds": {"Single": "FCE4CC", "Shared": "EEEEEE"}})
 
@@ -60,6 +61,44 @@ class ACardWithNoTone(unittest.TestCase):
 
     def test_a_project_may_switch_it_off(self) -> None:
         self.assertEqual([], said(declared(cards=[["A", "a"]]), config={"untoned_cards": False}))
+
+
+def in_a_cell(**cell) -> SimpleNamespace:
+    return declared(type="compose", rows=[{"cells": [cell]}])
+
+
+class TheBoxesOfARingAndATree(unittest.TestCase):
+    """A ring and a tree write their boxes like cards, so a box with no `tone` is a card with no `tone`."""
+
+    def test_the_keys_it_reads_are_the_keys_a_box_of_a_tree_has(self) -> None:
+        self.assertIn(untoned_cards.TONE, TREE_KEYS)
+        self.assertIn(untoned_cards.CHILDREN, TREE_KEYS)
+
+    def test_the_boxes_of_a_ring_without_a_tone_are_counted_and_a_toned_box_is_not(self) -> None:
+        ring = [{"heading": "Plan", "tone": "Single"}, {"heading": "Do"}, ["Check", "c"], {"heading": "Act"}]
+        self.assertIn("3 cards", said(in_a_cell(ring=ring))[0][1])
+        self.assertEqual([], said(in_a_cell(ring=[{"heading": h, "tone": "box"} for h in "abc"])))
+
+    def test_the_root_and_every_child_of_a_tree_are_counted_at_every_depth(self) -> None:
+        tree = {"heading": "Root", "tone": "Single", "children": [
+            {"heading": "Left", "children": [{"heading": "Leaf", "tone": "box"}, {"heading": "Leaf 2"}]},
+            {"heading": "Right", "tone": "Shared"}]}
+        self.assertIn("2 cards", said(in_a_cell(tree=tree))[0][1])
+        self.assertIn("1 card with", said(in_a_cell(tree={"heading": "Root"}))[0][1])
+        self.assertEqual([], said(in_a_cell(tree={"heading": "Root", "tone": "box",
+                                                  "children": [{"heading": "Kid", "tone": "box"}]})))
+
+    def test_a_card_in_the_rows_a_box_of_a_ring_or_a_tree_holds_is_counted_once(self) -> None:
+        held = [{"cells": [{"card": {"heading": "Held"}}]}]
+        self.assertIn("2 cards", said(in_a_cell(ring=[{"heading": "A", "tone": "box", "rows": held}, {"heading": "B"},
+                                                      {"heading": "C", "tone": "box"}]))[0][1])
+        tree = {"heading": "Root", "tone": "box", "children": [{"heading": "Kid", "tone": "box", "rows": held}]}
+        self.assertIn("1 card with", said(in_a_cell(tree=tree))[0][1])
+
+    def test_a_ring_and_a_tree_in_a_panel_in_a_cell_are_read(self) -> None:
+        ring = [{"heading": h} for h in "abc"]
+        panel = {"panel": {"heading": "P", "rows": [{"cells": [{"ring": ring}, {"tree": {"heading": "Root"}}]}]}}
+        self.assertIn("4 cards", said(in_a_cell(**panel))[0][1])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,95 @@
+# The agenda `look = "cards"`, the same page set with its parts (an `outline` whose lines each carry their own bullet, indent and
+# colour, and `numbered` cards with a disc), and the colours those parts take.
+
+specimen = "specimen.pptx"
+out = "agenda-cards.pptx"
+
+[[pages]]
+kind = "declare"
+type = "agenda"
+look = "cards"
+title = "The agenda the type sets"
+highlight = 2
+buckets = [
+  ["Background ― why it was made", ["the problem", "what exists"]],
+  ["Method ― how it works", ["the parts", ["the checks", ["inside a box", "across a page"]]]],
+  ["Results", ["what moved"]],
+  ["Appendix ― the details", ["the numbers"]],
+]
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "The same agenda, set with an outline and numbered cards"
+no_figure = "asked for the agenda alone"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+weight = 11
+outline = [
+  { text = "Background", bullet = "•", size = "stage" },
+  { text = "the problem", bullet = "–", indent = 1, bullet_tone = "muted" },
+  { text = "what exists", bullet = "–", indent = 1, bullet_tone = "muted" },
+  { text = "Method", bullet = "•", size = "stage", tone = "accent", bold = true, above = "s" },
+  { text = "the parts", bullet = "–", indent = 1, bullet_tone = "muted" },
+  { text = "the checks", bullet = "–", indent = 1, bullet_tone = "muted" },
+  { text = "inside a box", bullet = "–", indent = 2, bullet_tone = "muted" },
+  { text = "across a page", bullet = "–", indent = 2, bullet_tone = "muted" },
+  { text = "Results", bullet = "•", size = "stage", above = "s" },
+  { text = "what moved", bullet = "–", indent = 1, bullet_tone = "muted" },
+  { text = "Appendix", bullet = "•", size = "stage", above = "s" },
+  { text = "the numbers", bullet = "–", indent = 1, bullet_tone = "muted" },
+]
+[[pages.rows.cells]]
+weight = 10
+[[pages.rows.cells.rows]]
+[[pages.rows.cells.rows.cells]]
+text = "Agenda"
+role = "label"
+[[pages.rows.cells.rows]]
+weight = 1
+[[pages.rows.cells.rows.cells]]
+numbered = { number = 1, name = "Background", summary = "why it was made" }
+[[pages.rows.cells.rows]]
+weight = 1
+[[pages.rows.cells.rows.cells]]
+numbered = { number = 2, name = "Method", summary = "how it works", marked = true }
+[[pages.rows.cells.rows]]
+weight = 1
+[[pages.rows.cells.rows.cells]]
+numbered = { number = 3, name = "Results" }
+[[pages.rows.cells.rows]]
+weight = 1
+[[pages.rows.cells.rows.cells]]
+numbered = { number = 4, name = "Appendix", summary = "the details" }
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "The colours the parts take: a marked card, a card in a tone, in a pale tone, and an accented item"
+no_figure = "asked for the agenda alone"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+weight = 11
+outline = [
+  { text = "Marked", bullet = "•", size = "stage", tone = "accent", bold = true },
+  { text = "an item in the accent", bullet = "–", indent = 1, tone = "accent", bullet_tone = "accent", bold = true, above = "s" },
+  { text = "an item in the grey", bullet = "–", indent = 1, tone = "muted", bullet_tone = "muted" },
+  { text = "A card in a tone", bullet = "•", size = "stage", above = "s" },
+  { text = "A card in a pale tone", bullet = "•", size = "stage", above = "s" },
+]
+[[pages.rows.cells]]
+weight = 10
+[[pages.rows.cells.rows]]
+weight = 1
+[[pages.rows.cells.rows.cells]]
+numbered = { number = 1, name = "Marked", summary = "the accent", marked = true }
+[[pages.rows.cells.rows]]
+weight = 1
+[[pages.rows.cells.rows.cells]]
+numbered = { number = 2, name = "A card in a tone", summary = "tone = good", marked = true, tone = "good" }
+[[pages.rows.cells.rows]]
+weight = 1
+[[pages.rows.cells.rows.cells]]
+numbered = { number = 3, name = "A card in a pale tone", summary = "tone = band", marked = true, tone = "band" }

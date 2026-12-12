@@ -9,9 +9,12 @@ from .board import Board
 from .body import Body
 from .card import Card
 from .chart import Chart
+from .chevron import Chevron
 from .figure import Figure
 from .grid import Grid
 from .legend import Legend
+from .numbered import Numbered
+from .outline import Outline
 from .overlap import Overlap
 from .panel import Panel
 from .points import Points
@@ -35,6 +38,9 @@ register(Ring())
 register(Tree())
 register(Overlap())
 register(Legend())
+register(Chevron())
+register(Outline())
+register(Numbered())
 register(Body("figures"))
 register(Body("figure_grid"))
 register(Body("flow"))

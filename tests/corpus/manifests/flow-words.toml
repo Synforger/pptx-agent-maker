@@ -1,0 +1,70 @@
+# A flow of words alone, in the three ways it runs: left to right, lined up row by row, and down. The pages that already
+# carry pictures in a flow are in boxes.toml and arranged-boxes.toml.
+#
+# A flow of words has no figure, so each page says the words of the person who asked for it (= `no_figure`).
+
+specimen = "specimen.pptx"
+out = "flow-words.pptx"
+
+[[pages]]
+kind = "declare"
+type = "flow"
+title = "A flow of words, left to right, with what each stage settles"
+no_figure = "asked for the steps alone"
+conclusion = "Every stage ends in one thing that is decided"
+
+[[pages.stages]]
+name = "Collect"
+nodes = [["Inputs", "every file the client sent"], ["Questions", "what is not clear yet"]]
+settled = "one list of what is missing"
+
+[[pages.stages]]
+name = "Draft"
+nodes = [["Outline", "the pages and the order they come in"]]
+
+[[pages.stages]]
+name = "A stage whose name runs long enough to break over a second line"
+nodes = [["Review", "with the client"], ["Fix", "what they ask for"], ["Approve", "in writing"]]
+settled = "the signed-off deck"
+
+[[pages]]
+kind = "declare"
+type = "flow"
+title = "A flow of words whose rows line up across the stages"
+no_figure = "asked for the steps alone"
+conclusion = "A row is the same kind of node in every stage"
+align_rows = true
+
+[[pages.stages]]
+name = "Draft"
+nodes = [["Scope", "what is in"], ["Owner", "who decides"], ["Date", "when it lands"]]
+
+[[pages.stages]]
+name = "Review"
+nodes = [["Scope", "cut by half, and the reasons written down in a few more words"], ["Owner", "agreed"]]
+
+[[pages.stages]]
+name = "Release"
+nodes = [["Scope", "as shipped"], ["Owner", "named"], ["Date", "kept"]]
+settled = "the version that went out"
+
+[[pages]]
+kind = "declare"
+type = "flow"
+title = "A flow of words that runs down the page"
+no_figure = "asked for the steps alone"
+conclusion = "The names stand in a column as wide as the longest"
+direction = "down"
+
+[[pages.stages]]
+name = "Arrive"
+nodes = [["The part", "as it comes in"]]
+
+[[pages.stages]]
+name = "Check and sort"
+nodes = [["Measure", "the three sizes that matter"], ["Sort", "keep, fix, or send back"]]
+settled = "one list a day"
+
+[[pages.stages]]
+name = "Ship"
+nodes = [["Pack", "in the order the list says"], ["File", "with the part's number"]]

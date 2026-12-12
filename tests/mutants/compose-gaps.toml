@@ -32,8 +32,8 @@ new = "    gap = page.theme.spacing.gap_m\n    laid = []"
 [[mutant]]
 name = "rows inside a cell or a panel are counted with the gap across between them"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "return sum(height for _r, _c, height, _w, _g in laid) + page.theme.spacing.gap_y * (len(laid) - 1)"
-new = "return sum(height for _r, _c, height, _w, _g in laid) + page.theme.spacing.gap_x * (len(laid) - 1)"
+old = "return sum(height for _r, _c, height, _w, _g in laid) + sum(row_gaps(page, rows, page.theme.spacing.gap_y, where))"
+new = "return sum(height for _r, _c, height, _w, _g in laid) + sum(row_gaps(page, rows, page.theme.spacing.gap_x, where))"
 
 [[mutant]]
 name = "a cell of no words takes a line of height"
@@ -116,7 +116,7 @@ new = "if False and \"guides\" in cell and \"marks\" in cell:"
 [[mutant]]
 name = "the cells of a row are cut equally whatever they weigh"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "weights = [read_weight(cell, f\"{what}, cell {index}\") for index, cell in enumerate(cells, start=1)]"
+old = "weights = [read_weight(cell, f\"{what}, cell {index}\") if width_taken is None else 1.0\n                   for index, (cell, width_taken) in enumerate(zip(cells, taken), start=1)]"
 new = "weights = [1.0 for index, cell in enumerate(cells, start=1)]"
 
 [[mutant]]

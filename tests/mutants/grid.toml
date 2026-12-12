@@ -8,8 +8,8 @@ tests = ["tests/layout/test_grid.py", "tests/layout/test_corpus.py"]
 [[mutant]]
 name = "what stands in a cell touches the edge of the squares it covers"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "            rect = _frame(across, down, first, last).inset(inset)"
-new = "            rect = _frame(across, down, first, last)"
+old = "            rect = frame_of(across, down, first, last).inset(inset)"
+new = "            rect = frame_of(across, down, first, last)"
 
 [[mutant]]
 name = "the room kept round a cell is the small gap, not half the gap between boxes"
@@ -20,8 +20,8 @@ new = "    inset = round(page.theme.spacing.gap_s * GRID_INSET)\n    lay_cells("
 [[mutant]]
 name = "the room kept is taken off the left and the right only"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "            rect = _frame(across, down, first, last).inset(inset)"
-new = "            rect = _frame(across, down, first, last).inset(x=inset)"
+old = "            rect = frame_of(across, down, first, last).inset(inset)"
+new = "            rect = frame_of(across, down, first, last).inset(x=inset)"
 
 [[mutant]]
 name = "squares too small to keep the room are drawn anyway"
@@ -32,8 +32,8 @@ new = "        except TypeError as reason:\n            raise PageFullError(f\"{
 [[mutant]]
 name = "a backdrop keeps the room a cell keeps"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "        rects.append((_frame(across, down, first, last), read_tone(spec, backdrop, what, BACKDROP_TONE)))"
-new = "        rects.append((_frame(across, down, first, last).inset(inset), read_tone(spec, backdrop, what, BACKDROP_TONE)))"
+old = "        rects.append((frame_of(across, down, first, last), read_tone(spec, backdrop, what, BACKDROP_TONE)))"
+new = "        rects.append((frame_of(across, down, first, last).inset(inset), read_tone(spec, backdrop, what, BACKDROP_TONE)))"
 
 # -- what may be written --
 
@@ -46,8 +46,8 @@ new = "across = area.columns(widths, gap=s.gap_y)"
 [[mutant]]
 name = "the rows of a grid are set apart by the gap across"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "down = area.rows(heights, gap=s.gap_y)"
-new = "down = area.rows(heights, gap=s.gap_x)"
+old = "down = [] if heights == CONTENT else area.rows(heights, gap=s.gap_y)"
+new = "down = [] if heights == CONTENT else area.rows(heights, gap=s.gap_x)"
 
 [[mutant]]
 name = "the columns and the rows of a grid are read the wrong way round"
@@ -57,25 +57,25 @@ new = '    heights, widths = _read_grid(grid, where)'
 
 [[mutant]]
 name = "a cell that spans covers only its first square"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
+file = "src/pptx_agent_maker/layout/types/core/grid_squares.py"
 old = "return Rect(left, top, across[last[1]].right - left, down[last[0]].bottom - top)"
 new = "return Rect(left, top, across[first[1]].width, down[first[0]].height)"
 
 [[mutant]]
 name = "the first row and column of a grid are 0, not 1"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
+file = "src/pptx_agent_maker/layout/types/core/grid_squares.py"
 old = "return (at[0] - 1, at[1] - 1), last"
 new = "return (at[0], at[1]), last"
 
 [[mutant]]
 name = "a cell that says no span covers two rows"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = 'span = _pair(item, "span", (1, 1), what,'
-new = 'span = _pair(item, "span", (2, 1), what,'
+file = "src/pptx_agent_maker/layout/types/core/grid_squares.py"
+old = 'span = read_pair(item, "span", (1, 1), what,'
+new = 'span = read_pair(item, "span", (2, 1), what,'
 
 [[mutant]]
 name = "a span covers one square too few"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
+file = "src/pptx_agent_maker/layout/types/core/grid_squares.py"
 old = "last = (at[0] + span[0] - 2, at[1] + span[1] - 2)"
 new = "last = (at[0] + span[0] - 3, at[1] + span[1] - 3)"
 
@@ -128,13 +128,13 @@ new = 'BACKDROP_TONE = "tint"'
 [[mutant]]
 name = "a backdrop does not read its tone"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "_frame(across, down, first, last), read_tone(spec, backdrop, what, BACKDROP_TONE)))"
-new = "_frame(across, down, first, last), BACKDROP_TONE))"
+old = "frame_of(across, down, first, last), read_tone(spec, backdrop, what, BACKDROP_TONE)))"
+new = "frame_of(across, down, first, last), BACKDROP_TONE))"
 
 [[mutant]]
 name = "two backdrops may cover the same square"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = """        _cover(covered, first, last, what, where)
+old = """        mark_cover(covered, first, last, what, where)
         rects.append("""
 new = "        rects.append("
 
@@ -184,13 +184,13 @@ new = "shares.append([float(share) for share in written])"
 
 [[mutant]]
 name = "a cell may reach out of the grid"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
+file = "src/pptx_agent_maker/layout/types/core/grid_squares.py"
 old = "        if last[number] >= bound:"
 new = "        if False:"
 
 [[mutant]]
 name = "cells may cover the same square"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
+file = "src/pptx_agent_maker/layout/types/core/grid_squares.py"
 old = "            if (row, column) in covered:"
 new = "            if False:"
 
@@ -347,8 +347,8 @@ new = '''    for margin in GRID_SEARCH_MARGINS[:1]:'''
 [[mutant]]
 name = "the search starts from equal columns, not the ratio written"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = '''        widths = _widths_near(base, ['''
-new = '''        widths = _widths_near([total // len(base)] * len(base), ['''
+old = '''        widths = widths_near(base, ['''
+new = '''        widths = widths_near([total // len(base)] * len(base), ['''
 
 [[mutant]]
 name = "a cell over several columns asks only its first column to be wider"
@@ -396,13 +396,13 @@ new = '''        except TypeError:
 
 [[mutant]]
 name = "the columns that are short are not raised to what they need"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
+file = "src/pptx_agent_maker/layout/types/core/grid_squares.py"
 old = '''                floors[column] = max(floors[column], widths[column] + lack * widths[column] / held)'''
 new = '''                floors[column] = floors[column]'''
 
 [[mutant]]
 name = "a column raised to what it needs is paid for by columns that have nothing to spare"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
+file = "src/pptx_agent_maker/layout/types/core/grid_squares.py"
 old = '''    if raised > sum(slack) + 1e-6:
         return None'''
 new = '''    if False:

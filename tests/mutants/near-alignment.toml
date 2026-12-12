@@ -1,19 +1,19 @@
 # Siblings that miss by a hair: words in a card and words on the page are not siblings, a miss that
-# shows as 0.00 mm is no miss, and two sizes set by their middle (= a legend's swatch and its words) are no miss.
+# shows as 0.00 mm is no miss, a line in a card of a panel and a line on the panel are not siblings, and two sizes set by their middle (= a legend's swatch and its words) are no miss.
 
 tests = ["tests/checks/test_checks.py", "tests/layout/test_grid.py"]
 
 [[mutant]]
 name = "words in a card and words on the page are compared as siblings"
 file = "src/pptx_agent_maker/checks/rules/near_alignment.py"
-old = "                if boxed[id(one)] != boxed[id(other)]:\n                    continue\n"
+old = "                if not _siblings(lineage[id(one)], lineage[id(other)]):\n                    continue\n"
 new = ""
 
 [[mutant]]
 name = "every shape is taken to sit in a box"
 file = "src/pptx_agent_maker/checks/rules/near_alignment.py"
-old = "        boxed = {id(shape): _boxed(shape, boxes) for shape in shapes}"
-new = "        boxed = {id(shape): True for shape in shapes}"
+old = "        lineage = {id(shape): _lineage(shape, boxes) for shape in shapes}"
+new = "        lineage = {id(shape): (0,) for shape in shapes}"
 
 [[mutant]]
 name = "a miss that shows as 0.00 mm is reported"
@@ -32,3 +32,21 @@ name = "a swatch set by its middle is compared at its top edge"
 file = "src/pptx_agent_maker/checks/rules/near_alignment.py"
 old = " and not _centred(a.top, a.height, b.top, b.height)):"
 new = "):"
+
+[[mutant]]
+name = "boxes of two depths are compared as siblings"
+file = "src/pptx_agent_maker/checks/rules/near_alignment.py"
+old = '    return len(one) == len(other) and one[:-1] == other[:-1]'
+new = '    return one[:-1] == other[:-1]'
+
+[[mutant]]
+name = "boxes side by side in one box are not siblings"
+file = "src/pptx_agent_maker/checks/rules/near_alignment.py"
+old = '    return len(one) == len(other) and one[:-1] == other[:-1]'
+new = '    return one == other'
+
+[[mutant]]
+name = "the boxes around a shape are taken from the innermost out"
+file = "src/pptx_agent_maker/checks/rules/near_alignment.py"
+old = 'key=lambda held: (-held[1].width * held[1].height, held[0])'
+new = 'key=lambda held: (held[1].width * held[1].height, held[0])'

@@ -11,16 +11,18 @@
 棒は名前の下に **1 行のマスの並び** (= `rows = [ { cells = [ { figure = … }, … ] } ]`) を持てる。置けるのは絵と
 アイコン (= `figure`) だけ (= 線表は頁に入るまで字を小さくして選び直すので、字の部品は大きさが揃わない)。中の段は
 幅から決まる高さ (= `fitting`) で数え、名前の段数と同じに棒の高さへ入れる (= その行だけ高くなる)。名前は中の段の
-上に置き、隣へ出さない。
+上に置き、隣へ出さない。絵が 1 つだけの棒は、絵の高さをアイコンの一辺までに留める (= 幅いっぱいにすると、棒が
+幅と同じだけ高くなる)。`inset` を書いた絵は書いた通り、2 つ以上並べた絵は並べた幅のまま。
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from numbers import Real
 
-from ...geometry import Rect
+from ...geometry import Rect, cm
 from ...tokens import Theme
 from ...parts.look import Style, TONES
 from ...parts.page import Page, PageFullError
@@ -37,6 +39,9 @@ ROOMY = 1.5
 #: 棒に知らないキーを書いた時に、棒が言葉と絵のアイコンしか持たないことと、グラフや表を置ける所を言う文
 BAR_HINT = (" A bar holds words, an icon, and a row of pictures under its words: a chart or a table goes in a cell "
             "beside the timeline in a `compose` page.")
+#: 絵 1 つの棒の絵を、アイコンの一辺に収める時に足す幅 (= EMU。左右の余白を cm で書くので、丸めで絵が一辺を
+#: 下回って `figure_floor` に止められないように)
+ICON_MARGIN = 2
 #: 棒の中の段に置ける部品 (= 絵とアイコン。字の部品は、線表が選び直す字の大きさと揃わない)
 BAR_PARTS = ("figure",)
 
@@ -257,6 +262,25 @@ def _bar_rows(spec: Spec, bar: dict, reach: int, what: str) -> tuple:
             if key in cell:
                 raise PageTypeError(f"{here}: a picture in a bar takes no `{key}` — {says}")
     return tuple(rows)
+
+
+def _alone_at_icon_height(page: Page, spec: Spec, rows: list, width: int) -> list:
+    """The row of a bar, a picture that stands alone in it held to the height of an icon (= the row as written for any other).
+
+    絵の高さは幅 ÷ 縦横比なので、1 つだけだと棒の幅いっぱいの大きな絵になる。左右の余白 (`inset`) を足して、幅を
+    `max(icon, figure_floor) × 縦横比` に狭める (= アイコンの一辺の正方形に縦横比を保って収める。`figure_floor` を
+    下回ると止まるので、それ未満にはしない)。幅が既にそれより狭い絵と、`inset` を書いた絵は、そのまま。
+    """
+    cells = rows[0].get("cells")
+    cell = cells[0] if isinstance(cells, list) and len(cells) == 1 else {}
+    if "figure" not in cell or "inset" in cell:
+        return rows
+    _source, aspect = Spec({"figure": cell["figure"]}, spec.asset, spec.aspect, spec.theme).figure()
+    s = page.theme.spacing
+    wanted = math.ceil(max(s.icon, s.figure_floor) * aspect) + ICON_MARGIN
+    if wanted >= width:
+        return rows
+    return [{**rows[0], "cells": [{**cell, "inset": (width - wanted) / 2 / cm(1)}]}]
 
 
 def _rows(pieces: list[_Piece], gap: int) -> int:
@@ -586,7 +610,9 @@ def _held(page: Page, spec: Spec, written: _Written, left: int, right: int, line
         lines = _written_lines(text) if theme.width(text, size) <= inner else theme.wraps(text, max(inner, 1), size)
         words = lines * line
     where = f"timeline: {written.what}"
-    held = rows_height(page, spec, list(written.rows), max(right - left - 2 * s.bar_pad_x, 1), where, fitting=True)
+    width = max(right - left - 2 * s.bar_pad_x, 1)
+    held = rows_height(page, spec, _alone_at_icon_height(page, spec, list(written.rows), width), width, where,
+                       fitting=True)
     return _Piece(left, right, text, "in", words + (s.gap_s if words else 0) + held + 2 * s.bar_pad_y,
                   theme.width(text, size), style=written.style, ident=written.ident, rows=list(written.rows),
                   words=words, what=where)
@@ -598,8 +624,8 @@ def _place_held(page: Page, spec: Spec, piece: _Piece, shape: Rect, style: Style
     page.bar(shape, piece.text, style, size=size, words=piece.words)
     inner = shape.inset(x=s.bar_pad_x, y=s.bar_pad_y)
     under = piece.words + (s.gap_s if piece.words else 0)
-    stack(page, spec, piece.rows, Rect(inner.left, inner.top + under, inner.width, inner.height - under), piece.what,
-          [], fitting=True)
+    stack(page, spec, _alone_at_icon_height(page, spec, list(piece.rows), inner.width),
+          Rect(inner.left, inner.top + under, inner.width, inner.height - under), piece.what, [], fitting=True)
 
 
 def _place(page: Page, spec: Spec, plot: _Plot, plan: _Plan, layout: _Layout) -> None:
