@@ -31,3 +31,51 @@ name = "a board forgets the shares of its columns"
 file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
 old = "        table[\"table_columns\"] = spec.get(\"table_columns\")"
 new = "        pass"
+
+[[mutant]]
+name = "a picture of a body stands at the top of its cell"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "    cell: dict = {\"figure\": source, \"valign\": \"middle\"}"
+new = "    cell: dict = {\"figure\": source, \"valign\": \"top\"}"
+
+[[mutant]]
+name = "the caption of a picture is dropped"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "        cell[\"caption\"] = caption"
+new = "        pass"
+
+[[mutant]]
+name = "figures stand a small gap apart, not a medium one"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "{\"gap\": \"m\", \"cells\": [_picture(source, caption) for source, caption in items]}"
+new = "{\"gap\": \"s\", \"cells\": [_picture(source, caption) for source, caption in items]}"
+
+[[mutant]]
+name = "figures may be one"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "    if len(items) < 2:"
+new = "    if False:"
+
+[[mutant]]
+name = "the short last row of a grid loses the width of its column"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "        band += [{\"text\": \"\"}] * (columns - len(band))"
+new = "        pass"
+
+[[mutant]]
+name = "the rows of a grid stand a medium gap apart"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "rows.append({\"gap\": \"s\", \"above\": \"s\", \"weight\": 1, \"cells\": band})"
+new = "rows.append({\"gap\": \"s\", \"above\": \"m\", \"weight\": 1, \"cells\": band})"
+
+[[mutant]]
+name = "a grid may have no column"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "    if columns < 1:"
+new = "    if False:"
+
+[[mutant]]
+name = "a pair of figures is read one caption at a time wrongly"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "(item[0], str(item[1]) if len(item) > 1 else \"\")"
+new = "(item[0], \"\")"

@@ -16,6 +16,7 @@ sys.path.insert(0, str(REPO / "tests"))
 from support.pages import build, named  # noqa: E402
 
 from pptx_agent_maker import DEFAULT  # noqa: E402
+from pptx_agent_maker.layout.types.core.registry import PageTypeError  # noqa: E402
 
 TABLE = [["Part", "Is"], ["board", "a table"]]
 
@@ -52,6 +53,47 @@ class ABoardIsAnEmptyRowThenItsTable(unittest.TestCase):
         shares = self.board(table_columns=[1, 3])
         even = self.board()
         self.assertNotEqual(of_kind(shares, "table")[0], of_kind(even, "table")[0])
+
+
+class PicturesAsRows(unittest.TestCase):
+    """`figure`, `figures`, `figure_grid`: rows of `figure` cells, each standing in the middle of its cell."""
+
+    def composed(self, rows):
+        return build({"type": "compose", "title": "A page", "rows": rows})
+
+    def test_a_figure_is_one_picture_in_the_middle_of_a_row_that_takes_the_body(self) -> None:
+        written = self.composed([{"cells": [{"figure": "wide.png", "caption": "Seen", "valign": "middle"}]}])
+        page = build({"type": "figure", "title": "A page", "figure": "wide.png", "caption": "Seen"})
+        self.assertEqual(written.build(), page.build())
+
+    def test_figures_stand_side_by_side_a_gap_apart_and_each_keeps_its_name(self) -> None:
+        cells = [{"figure": "wide.png", "valign": "middle", "caption": "One"},
+                 {"figure": "dot.png", "valign": "middle"}]
+        written = self.composed([{"gap": "m", "cells": cells}])
+        page = build({"type": "figures", "title": "A page", "figures": [["wide.png", "One"], "dot.png"]})
+        self.assertEqual(written.build(), page.build())
+
+    def test_one_picture_is_not_figures(self) -> None:
+        with self.assertRaises(PageTypeError) as stopped:
+            build({"type": "figures", "title": "A page", "figures": ["wide.png"]})
+        self.assertIn("at least two images", str(stopped.exception))
+
+    def test_a_grid_keeps_the_width_of_a_column_in_a_row_that_is_short(self) -> None:
+        page = build({"type": "figure_grid", "title": "A page", "columns": 2, "figures": ["dot.png"] * 3})
+        pictures = of_kind(page, "figure")
+        self.assertEqual(3, len(pictures))
+        self.assertEqual(pictures[0].rect.width, pictures[2].rect.width)
+
+    def test_a_grid_is_rows_a_small_gap_apart_each_row_a_share_of_the_body(self) -> None:
+        cells = [[{"figure": "dot.png", "valign": "middle"}] * 2, [{"figure": "dot.png", "valign": "middle"}, {"text": ""}]]
+        written = self.composed([{"gap": "s", "above": "s", "weight": 1, "cells": row} for row in cells])
+        page = build({"type": "figure_grid", "title": "A page", "columns": 2, "figures": ["dot.png"] * 3})
+        self.assertEqual(written.build(), page.build())
+
+    def test_no_column_is_refused(self) -> None:
+        with self.assertRaises(PageTypeError) as stopped:
+            build({"type": "figure_grid", "title": "A page", "columns": 0, "figures": ["dot.png"]})
+        self.assertIn("`columns` must be at least 1", str(stopped.exception))
 
 
 if __name__ == "__main__":
