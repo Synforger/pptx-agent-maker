@@ -17,17 +17,22 @@ from ...core.read import Spec, only_keys
 from ...core.registry import PageTypeError
 from .combined import read_combined
 from .drawn import DRAWN_KINDS
+from .histogram import read_histogram
 from .numbers import (highlight_tone, plain_number, read_file, read_scale, read_unit, read_units, read_written,
                       series_colour, standing_colour, value_format)
+from .overlays import check_targets, read_marks, read_percent, read_targets
 from .plan import Plan
 from .pointing import read_callouts, read_notes
+from .radar import UNLABELLED, check_spokes, read_radar
 from .slices import SLICED, read_slices
 
 #: グラフの種類。`bar` は横棒、`column` は縦棒、`line` は折れ線、`area` は面、`stacked_area` は積んだ面、
 #: `stacked` は積み上げた縦棒、`waterfall` は滝グラフ、`pie` と `donut` は内訳の割合、`scatter` は点
-#: (= 2 つの量の関係)、`strip` は行ごとの点の列 (= 1 件 1 点を、対数の軸に並べる)、
+#: (= 2 つの量の関係)、`strip` は行ごとの点の列 (= 1 件 1 点を、対数の軸に並べる)、`radar` は項目ごとの軸を持つ
+#: 放射状のグラフ、`bubble` は大きさを持つ点、`histogram` は生の数を区間に数えた縦棒、
 #: そのあとは図形で描く種類 (= `drawn/`)
-KINDS = ("bar", "column", "line", "area", "stacked_area", "stacked", "waterfall", "pie", "donut", "scatter", "strip",
+KINDS = ("bar", "column", "line", "area", "stacked_area", "stacked", "waterfall", "pie", "donut", "radar", "bubble",
+         "histogram", "scatter", "strip",
          *DRAWN_KINDS)
 #: 知らないキーを書いた時に、グラフが絵や文を持たないことと、それを置ける所を言う文
 CHART_HINT = (" A chart draws its numbers and its `callouts` and holds nothing else: a card, a picture or words go in "
@@ -36,7 +41,7 @@ CHART_HINT = (" A chart draws its numbers and its `callouts` and holds nothing e
               "and `y2` names that axis.")
 #: グラフが読むキー
 KEYS = ("kind", "categories", "series", "data", "highlight", "highlight_tone", "unit", "labels", "totals", "callouts", "x", "y",
-        "scale", "bare", "notes", "axis", "ticks", "legend", "y2")
+        "scale", "bare", "notes", "axis", "ticks", "legend", "y2", "percent", "target", "bins")
 #: 数字も値の軸も持たない小さな棒 (= `bare`) が書ける種類
 BARE = ("bar", "column")
 #: `bare` と一緒に書けないキー (= 数字と値の軸に付くもの、どちらも `bare` は出さない)
@@ -50,9 +55,13 @@ def read_plan(spec: Spec, written, what: str) -> Plan:
         raise PageTypeError(f"{what}: `kind` is one of {', '.join(KINDS)}, not {kind!r}")
     if kind in SLICED:
         read_slices(written, kind, what)
+    if kind == "radar":
+        read_radar(written, kind, what)
     series_kinds, on_y2, y2_title = read_combined(written, kind, what)
     titles = tuple(_axis_name(written, axis, what) for axis in ("x", "y"))
-    if "data" in written:
+    if kind == "histogram":
+        categories, series = read_histogram(written, what)
+    elif "data" in written:
         if "categories" in written or "series" in written:
             raise PageTypeError(f"{what}: the numbers come from `data` or from `categories` and `series`, "
                                 "not from both")
@@ -61,6 +70,8 @@ def read_plan(spec: Spec, written, what: str) -> Plan:
         categories, series = read_written(spec, written, what)
     if len(set(categories)) != len(categories):
         raise PageTypeError(f"{what}: a category is written twice — each has a name of its own")
+    if kind == "radar":
+        check_spokes(categories, what)
     names = [name for name, _values, _tone in series]
     if len(set(names)) != len(names):
         raise PageTypeError(f"{what}: a series is written twice — each has a name of its own")
@@ -69,7 +80,7 @@ def read_plan(spec: Spec, written, what: str) -> Plan:
     if not isinstance(highlight, str):
         raise PageTypeError(f"{what}: `highlight` is the name of one series or one category, not {highlight!r}")
     unit = read_unit(written, what)
-    labels = written.get("labels", True)
+    labels = written.get("labels", kind not in UNLABELLED)
     if not isinstance(labels, bool):
         raise PageTypeError(f"{what}: `labels` is true or false, not {labels!r}")
     bare = _bare(written, kind, what)
@@ -82,18 +93,23 @@ def read_plan(spec: Spec, written, what: str) -> Plan:
     if not isinstance(totals, list) or any(str(name) not in categories for name in totals):
         raise PageTypeError(f"{what}: `totals` lists the categories that are totals (= bars that stand on "
                             f"the ground), each by its name; the categories are {', '.join(categories)}")
+    errors, trends = read_marks(written, kind, len(categories), what)
+    percent = read_percent(written, kind, what)
+    targets = read_targets(written, kind, unit, what)
     callouts = read_callouts(written.get("callouts"), kind, categories, names, what)
     notes = read_notes(written.get("notes"), kind, categories, what)
     plan = Plan(kind, tuple(categories), tuple(series), highlight, unit, labels and not bare,
                 tuple(str(name) for name in totals), callouts, bare=bare, notes=notes,
                 highlight_tone=highlight_tone(spec, written, highlight, what), titles=titles, legend=legend,
                 series_kinds=series_kinds, on_y2=on_y2, y2_title=y2_title,
-                units=read_units(written, unit, what))
+                units=read_units(written, unit, what), percent=percent, targets=targets, errors=errors, trends=trends)
     measured = Measured(plan.categories, tuple(names),
                         tuple(Value(index, number, value) for number, (_name, numbers, _tone) in enumerate(series)
                               for index, value in enumerate(numbers)),
                         callouts=bool(callouts), notes=bool(notes))
-    return replace(plan, scale=read_scale(written, kind, measured, what))
+    scale = read_scale(written, kind, measured, what)
+    check_targets(targets, scale, what)
+    return replace(plan, scale=scale)
 
 
 def _axis_name(written: dict, axis: str, what: str) -> str:
@@ -154,7 +170,7 @@ def plain(page: Page, plan: Plan, what: str) -> tuple[tuple[Series, ...], bool]:
     for index, (name, values, tone) in enumerate(plan.series):
         colour, edge = series_colour(page, index, name, tone,
                                       (name == one_series) if plan.highlight else None, what, plan.highlight_tone)
-        stacked = plan.kind in ("stacked", "stacked_area")
+        stacked = plan.kind in ("stacked", "stacked_area", "histogram")
         second = plan.on_y2[index] if plan.on_y2 else False
         number_format = value_format(plan, index=index) if plan.labels else ""
         drawn.append(Series(
@@ -162,10 +178,21 @@ def plain(page: Page, plan: Plan, what: str) -> tuple[tuple[Series, ...], bool]:
             points=((one_category, standing_colour(page, plan.highlight_tone)),) if one_category is not None else (),
             number_format=number_format,
             # 段の中に置く数字は、その段の地の上で読める方の色。段の境は紙の色の細い線で切る
-            label_colour=palette.words_on(colour, page.theme.type.body) if plan.kind == "stacked" else "",
+            label_colour=(palette.words_on(colour, page.theme.type.body)
+                          if plan.kind == "stacked" or _inside(plan, index) else ""),
             outline=edge or (palette.paper if stacked else ""),
-            kind=plan.series_kinds[index] if plan.series_kinds else "", y2=second))
-    return tuple(drawn), len(drawn) > 1
+            kind=plan.series_kinds[index] if plan.series_kinds else "", y2=second,
+            error=plan.errors[index] if plan.errors else (), trend=plan.trends[index] if plan.trends else ""))
+    drawn.extend(Series(target.name, (target.value,) * len(plan.categories), palette.ink, kind="line", target=True)
+                 for target in plan.targets)
+    # 近似線は凡例に出る (= 凡例が無いと、破線が何の線か読めない)
+    return tuple(drawn), len(drawn) > 1 or bool(plan.trends)
+
+
+def _inside(plan: Plan, index: int) -> bool:
+    """Whether the numbers of the series `index` sit inside the foot of its bars (= bars with error bars keep them clear)."""
+    kind = plan.series_kinds[index] if plan.series_kinds else plan.kind
+    return bool(plan.errors and plan.errors[index] and kind in ("bar", "column"))
 
 
 def waterfall(page: Page, plan: Plan, what: str) -> tuple[tuple[Series, ...], bool]:
@@ -241,7 +268,7 @@ def readable(page: Page, plan: Plan, rect: Rect, legend: bool, what: str) -> Non
             raise PageFullError(f"{what}: each of the {len(plan.categories)} bars has {max(slot, 0) / pt(1):.0f} pt, "
                                 f"and its name needs {line / pt(1):.0f} — more room, or fewer bars")
         return
-    if plan.labels and plan.kind in ("column", "line", "area", "stacked_area"):
+    if plan.labels and plan.kind in ("column", "line", "area", "stacked_area", "histogram"):
         plot = rect.height - max(pad, line // 2) - (line + s.gap_s) - below
         if plot <= 0 or (line + s.bar_pad_y) * 2 >= plot:
             raise PageFullError(f"{what}: the numbers on the bars would take half the plot — more room, or "

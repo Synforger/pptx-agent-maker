@@ -241,6 +241,14 @@ class Series:
     kind: str = ""
     #: 右の第 2 の値の軸に載せる (= 軸の名前はグラフの `y2_title`)
     y2: bool = False
+    #: 点ごとの誤差棒の長さ (= ± の幅)。1 つなら全部の点が同じ幅、項目と同じ数なら点ごと。空なら付けない
+    error: tuple[float, ...] = ()
+    #: 近似線の種類 (= `c:trendlineType` の値)。空なら引かない
+    trend: str = ""
+    #: 目標の線 (= 値が全部同じで、点も数字も持たない破線の折れ線。名前は凡例に出る)
+    target: bool = False
+    #: 泡のグラフ (= `bubble`) の、点ごとの大きさ (= 泡の面積。`values` が y、`xs` が x)。ほかのグラフでは空
+    sizes: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -332,7 +340,8 @@ PLOTS = ("bar", "column", "line", "stacked")
 class Chart(Element):
     """A chart a person can edit: its numbers travel inside the deck, and PowerPoint redraws from them."""
 
-    #: 描き方 (= `bar`・`column`・`line`・`area`・`stacked_area`・`stacked`・`pie`・`donut`・`scatter`)。棒と折れ線を
+    #: 描き方 (= `bar`・`column`・`line`・`area`・`stacked_area`・`stacked`・`pie`・`donut`・`scatter`・`bubble`・
+    #: `radar`・`histogram`)。棒と折れ線を
     #: 組み合わせたグラフは、ここが元の描き方で、違う系列は自分の `kind` を持つ
     plot: str = "column"
     categories: tuple[str, ...] = ()
@@ -365,6 +374,8 @@ class Chart(Element):
     #: 表の列に揃えたグラフ (= `align_to`)。項目の名前を出さず、項目を区間の真ん中に置く (= `crossBetween` を
     #: `between` と書く)。描く範囲は `pinned` が持つ
     aligned: bool = False
+    #: 100% に揃えて積む (= 積み上げの縦棒と積んだ面だけ。数字は書いた値のまま、棒の長さが割合)
+    percent: bool = False
 
 
 @dataclass(frozen=True)

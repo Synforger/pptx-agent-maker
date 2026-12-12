@@ -91,7 +91,7 @@ class ALinearScale(unittest.TestCase):
 
     def test_a_waterfall_takes_no_scale_and_a_kind_with_no_such_axis_is_named(self) -> None:
         self.assertIn("it takes no scale", refusal(Linear, FIVE, "waterfall", measured(("n", (1, 2, 3)))))
-        self.assertIn("is for bar, column, line, stacked, and this is a strip",
+        self.assertIn("is for bar, column, line, stacked, radar, and this is a strip",
                       refusal(Linear, FIVE, "strip", measured(("n", (1, 2, 3)))))
 
     def test_a_range_that_is_not_one_is_refused(self) -> None:

@@ -1,0 +1,212 @@
+# The kinds PowerPoint's own charts add (radar, bubble, histogram) and what a chart of categories can carry (a 100% stack,
+# error bars, a trendline, a target line): the numbers counted, the keys refused, the elements written where a series holds them.
+
+tests = ["tests/layout/test_chart_kinds.py", "tests/layout/test_chart_marks.py"]
+
+# -- the histogram ---------------------------------------------------------------------------------------
+
+[[mutant]]
+name = "the highest number falls outside the last bin"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/histogram.py"
+old = "counts[min(int((number - low) / width), bins - 1)] += 1"
+new = "counts[int((number - low) / width) % bins] += 1"
+
+[[mutant]]
+name = "the bins default to the number of values"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/histogram.py"
+old = "return min(max(math.ceil(math.sqrt(count)), 2), MOST_BINS)"
+new = "return min(max(count, 2), MOST_BINS)"
+
+[[mutant]]
+name = "a histogram of one number is counted"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/histogram.py"
+old = "    if min(numbers) == max(numbers):"
+new = "    if False:"
+
+[[mutant]]
+name = "the columns of a histogram stand apart"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
+old = "HISTOGRAM_GAP = 0"
+new = "HISTOGRAM_GAP = 150"
+
+[[mutant]]
+name = "a histogram's columns have no paper between them"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
+old = 'stacked = plan.kind in ("stacked", "stacked_area", "histogram")'
+new = 'stacked = plan.kind in ("stacked", "stacked_area")'
+
+# -- the radar and the bubbles ---------------------------------------------------------------------------
+
+[[mutant]]
+name = "a radar prints its numbers without being told"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
+old = 'labels = written.get("labels", kind not in UNLABELLED)'
+new = 'labels = written.get("labels", True)'
+
+[[mutant]]
+name = "a radar hides its rings behind the numbers on the bars"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/plan.py"
+old = '        if self.kind == "radar" or self.percent:'
+new = "        if self.percent:"
+
+[[mutant]]
+name = "two spokes make a radar"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/radar.py"
+old = "FEWEST_SPOKES = 3"
+new = "FEWEST_SPOKES = 2"
+
+[[mutant]]
+name = "a radar's centre follows the smallest value"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
+old = "        axis.minimum_scale = 0\n    for drawn in chart.plots[0].series:"
+new = "        pass\n    for drawn in chart.plots[0].series:"
+
+[[mutant]]
+name = "a bubble of no size is drawn"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
+old = "        if size <= 0:"
+new = "        if False:"
+
+[[mutant]]
+name = "a bubble chart takes a CSV"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
+old = 'BUBBLE_NOT = ("data",)'
+new = "BUBBLE_NOT = ()"
+
+[[mutant]]
+name = "bubbles are opaque where they overlap"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
+old = "BUBBLE_OPACITY = 70"
+new = "BUBBLE_OPACITY = 100"
+
+[[mutant]]
+name = "a bubble's size is dropped on its way to the chart"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/points.py"
+old = "sizes=tuple(point[2] for point in points) if sized else ()))"
+new = "sizes=()))"
+
+# -- a stack to 100% -------------------------------------------------------------------------------------
+
+[[mutant]]
+name = "a stack to 100% is drawn as an ordinary stack"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
+old = "kind = PERCENT[element.plot] if element.percent else CHART[element.plot][0]"
+new = "kind = CHART[element.plot][0]"
+
+[[mutant]]
+name = "the axis of an area stacked to 100% shows fractions"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
+old = "        primary(chart).tick_labels.number_format = PERCENT_FORMAT\n"
+new = "        pass\n"
+
+[[mutant]]
+name = "a column is scaled to 100%"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/overlays.py"
+old = "    if kind not in PERCENT_KINDS:"
+new = "    if False:"
+
+[[mutant]]
+name = "a 100% stack takes a value axis range of its own"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/overlays.py"
+old = 'PERCENT_NOT = ("scale", "axis", "ticks", "callouts", "target")'
+new = 'PERCENT_NOT = ("axis", "ticks", "callouts", "target")'
+
+# -- error bars and a trendline --------------------------------------------------------------------------
+
+[[mutant]]
+name = "error bars stand after the categories of the series"
+file = "src/pptx_agent_maker/write/pptx/_chart_series.py"
+old = "    _before_numbers(series).addprevious(bars)"
+new = "    _before_numbers(series).addnext(bars)"
+
+[[mutant]]
+name = "a trendline stands after the error bars"
+file = "src/pptx_agent_maker/write/pptx/_chart_series.py"
+old = "    (first if first is not None else _before_numbers(series)).addprevious(trend)"
+new = "    _before_numbers(series).addprevious(trend)"
+
+[[mutant]]
+name = "an error for each point is written as one for all"
+file = "src/pptx_agent_maker/write/pptx/_chart_series.py"
+old = '<c:errValType val="{FIXED if len(errors) == 1 else CUSTOM}"/>'
+new = '<c:errValType val="{FIXED}"/>'
+
+[[mutant]]
+name = "a horizontal bar chart writes an error direction"
+file = "src/pptx_agent_maker/write/pptx/_chart_series.py"
+old = 'NO_DIRECTION = ("bar",)'
+new = "NO_DIRECTION = ()"
+
+[[mutant]]
+name = "the numbers of bars with error bars stay on the end of the bars"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
+old = "    if series.error and plot in (\"bar\", \"column\"):\n        return XL_LABEL_POSITION.INSIDE_BASE"
+new = "    if False:\n        return XL_LABEL_POSITION.INSIDE_BASE"
+
+[[mutant]]
+name = "a trendline is drawn with no legend to name it"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
+old = "return tuple(drawn), len(drawn) > 1 or bool(plan.trends)"
+new = "return tuple(drawn), len(drawn) > 1"
+
+[[mutant]]
+name = "a negative error is accepted"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/overlays.py"
+old = "    if any(error < 0 for error in errors):"
+new = "    if False:"
+
+[[mutant]]
+name = "an error of the wrong count is accepted"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/overlays.py"
+old = "    if len(values) not in (1, count):"
+new = "    if False:"
+
+[[mutant]]
+name = "a series' error is read from a CSV"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/overlays.py"
+old = "    if \"data\" in written:\n        raise PageTypeError(f\"{what}: the numbers come from `data`, and a CSV has no place to say a series"
+new = "    if False:\n        raise PageTypeError(f\"{what}: the numbers come from `data`, and a CSV has no place to say a series"
+
+# -- a target line ---------------------------------------------------------------------------------------
+
+[[mutant]]
+name = "a target line is not drawn dashed"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
+old = "    drawn.format.line.dash_style = MSO_LINE.DASH"
+new = "    pass"
+
+[[mutant]]
+name = "a target line has marks on it"
+file = "src/pptx_agent_maker/write/pptx/_chart.py"
+old = "    drawn.marker.style = XL_MARKER_STYLE.NONE\n    drawn.format.line.color.rgb = _colour(series.colour)\n    drawn.format.line.width = Emu(theme.spacing.hairline * 3 // 2)"
+new = "    drawn.format.line.color.rgb = _colour(series.colour)\n    drawn.format.line.width = Emu(theme.spacing.hairline * 3 // 2)"
+
+[[mutant]]
+name = "a target line has no legend to name it"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
+old = "    return tuple(drawn), len(drawn) > 1 or bool(plan.trends)"
+new = "    return tuple(drawn), len(plan.series) > 1 or bool(plan.trends)"
+
+[[mutant]]
+name = "an area chart's group is put after the line of its target"
+file = "src/pptx_agent_maker/write/combined.py"
+old = "if group[0] in GROUPS else -1,"
+new = "if group[0] in GROUPS else 9,"
+
+[[mutant]]
+name = "a target past the range of the axis is accepted"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/overlays.py"
+old = "    outside = [target.name for target in targets if not scale.low <= target.value <= scale.high]"
+new = "    outside = []"
+
+[[mutant]]
+name = "a target on a second value axis is accepted"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/overlays.py"
+old = 'TARGET_NOT = ("callouts", "y2")'
+new = 'TARGET_NOT = ("callouts",)'
+
+[[mutant]]
+name = "a target on a horizontal bar chart is accepted"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/overlays.py"
+old = 'TARGET_KINDS = ("column", "line", "area", "stacked_area", "stacked")'
+new = 'TARGET_KINDS = ("bar", "column", "line", "area", "stacked_area", "stacked")'
