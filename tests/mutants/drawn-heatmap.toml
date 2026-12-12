@@ -1,0 +1,81 @@
+# A heatmap: the grid, the depth of a cell over the whole table, the key, and what is refused.
+
+tests = ["tests/layout/test_drawn_heatmap.py"]
+
+[[mutant]]
+name = "the depth runs over each row instead of the whole table"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/heatmap.py"
+old = "    low, high = min(values), max(values)\n"
+new = "    low, high = 0, max(values)\n"
+
+[[mutant]]
+name = "the smallest value is the accent and the largest the faint ground"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/heatmap.py"
+old = "return mix(palette.wash, palette.accent, (value - low)"
+new = "return mix(palette.accent, palette.wash, (value - low)"
+
+[[mutant]]
+name = "equal values are drawn as the faint ground"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/heatmap.py"
+old = "if high > low else 1.0)"
+new = "if high > low else 0.0)"
+
+[[mutant]]
+name = "a cell is not cut from its neighbours by a line of the paper"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/heatmap.py"
+old = "            tile(page, cell, colour, outline=palette.paper)"
+new = "            tile(page, cell, colour)"
+
+[[mutant]]
+name = "the figures are written when labels are off"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/heatmap.py"
+old = "            if numbers.labels:\n                words("
+new = "            if True:\n                words("
+
+[[mutant]]
+name = "the figure in a cell is always the ink"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/heatmap.py"
+old = "words(page, cell, numbers.figure(value), palette.words_on(colour, theme.type.body))"
+new = "words(page, cell, numbers.figure(value), palette.ink)"
+
+[[mutant]]
+name = "the columns' names stand under the grid"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/heatmap.py"
+old = "words(page, Rect(left + number * wide, rect.top, wide, head), name, palette.ink, bold=True)"
+new = "words(page, Rect(left + number * wide, rect.bottom - head, wide, head), name, palette.ink, bold=True)"
+
+[[mutant]]
+name = "the rows' names stand at the right of the grid"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/heatmap.py"
+old = "words(page, Rect(rect.left, y, names_width, tall), name, palette.ink, bold=True, align=\"right\")"
+new = "words(page, Rect(rect.right - names_width, y, names_width, tall), name, palette.ink, bold=True, align=\"right\")"
+
+[[mutant]]
+name = "cells too small for their figures are drawn anyway"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/heatmap.py"
+old = "    if tall < line or (sample and not holds(page, sample, wide, tall)):"
+new = "    if False:"
+
+[[mutant]]
+name = "columns too narrow for their names are drawn anyway"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/heatmap.py"
+old = "        if not holds(page, name, wide, head + line):"
+new = "        if False:"
+
+[[mutant]]
+name = "the key has one swatch fewer"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/heatmap.py"
+old = "KEY_STEPS = 5"
+new = "KEY_STEPS = 4"
+
+[[mutant]]
+name = "the key does not say what its ends are"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/heatmap.py"
+old = "    one_line(page, Rect(x + gap, room.top, width_high, room.height), largest, palette.muted)"
+new = "    pass"
+
+[[mutant]]
+name = "a heatmap may name one that stands out"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/read.py"
+old = "*((\"highlight\", \"highlight_tone\") if highlights else ())"
+new = "*((\"highlight\", \"highlight_tone\") if True else ())"
