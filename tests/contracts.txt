@@ -111,6 +111,7 @@ src/pptx_agent_maker/layout   | tests/layout/test_text_links.py                |
 src/pptx_agent_maker/layout   | tests/layout/test_theme.py                     | A project sets its own look, and only its look.
 src/pptx_agent_maker/layout   | tests/layout/test_timeline.py                  | The timeline: periods left to right, lanes top to bottom, bars and marks on the lanes.
 src/pptx_agent_maker/layout   | tests/layout/test_timeline_bars.py             | What a timeline's bars take beyond their own stretch: line breaks in a name, arrows between bars, and a pale look.
+src/pptx_agent_maker/layout   | tests/layout/test_timeline_bar_picture.py      | A picture that stands alone in a bar of a timeline stays an icon's size (= the bar does not grow as tall as it is wide); an `inset` or several pictures are left as written.
 src/pptx_agent_maker/layout   | tests/layout/test_title_gap.py                 | The gap under the title stands apart from the gap between the bands and the body.
 src/pptx_agent_maker/layout   | tests/layout/test_types.py                     | The page types: what they build, and what they refuse.
 src/pptx_agent_maker/layout   | tests/layout/test_types_listing.py             | `types` lists what a manifest may say, read from the code itself.
