@@ -165,6 +165,7 @@ class TheListingOfTypes(unittest.TestCase):
         # 閉じる括弧は書かない (= 図形で描く種類が、この後ろに足されていく)
         self.assertIn("kind (bar | column | line | area | stacked_area | stacked | waterfall | pie | donut | radar | bubble"
                       " | histogram | scatter | strip", said)
+        self.assertIn(f"kind ({' | '.join(chart_body.KINDS)})", said, "every kind a chart can be is listed")
         self.assertIn('on = "y2" (= a line on the second value axis, on the right) }], y2', said)
         self.assertIn('a pie, a donut: kind = "pie" | "donut", categories (= the slices, at most 6)', said)
         self.assertIn('a strip:     kind = "strip", axis = "log", ticks = [1, 10, 100, …]', said)

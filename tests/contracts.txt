@@ -78,6 +78,13 @@ src/pptx_agent_maker/layout   | tests/layout/test_compose_gaps.py              |
 src/pptx_agent_maker/layout   | tests/layout/test_compose_rows.py              | compose rows: a row that stands under what is above it, gaps and heights said per row, the width of words, a grid as tall as its cells, pictures that do not fit brought down by one share.
 src/pptx_agent_maker/layout   | tests/layout/test_corpus.py                    | The corpus has to use everything a page can be written with.
 src/pptx_agent_maker/layout   | tests/layout/test_drawn_polygon.py             | A polygon is drawn on a page and written as one freeform, and a chart of a kind drawn with shapes is handed to what draws it and counted as a diagram.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_funnel.py              | A funnel: stages under one another, each as wide as its value, with each stage's share of the first.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_sankey.py              | A sankey: nodes in columns joined by ribbons as thick as the flow, from the same table of numbers as a chart.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_stock.py               | A stock chart: a candle for each period, its body from the opening to the closing price and its wick from the low to the high.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_boxplot.py             | A box plot: a box from the first to the third quartile, a median line and whiskers, on an axis with round ticks.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_gauge.py               | A gauge: a half-ring for each category, filled from the left to its value between a smallest and a largest.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_heatmap.py             | A heatmap: a grid of cells, each as deep as its value over the whole table, with a key that names its ends.
+src/pptx_agent_maker/layout   | tests/layout/test_drawn_treemap.py             | A treemap: one rectangle for each category, its area the category's share, as near squares as the shares allow.
 src/pptx_agent_maker/layout   | tests/layout/test_figure_floor.py              | A picture squeezed by height stops below a floor; a use may lower the floor for line drawings that read small.
 src/pptx_agent_maker/layout   | tests/layout/test_figure_rule.py               | The rule "every page carries a figure": what counts as one, what does not, and what the refusal says.
 src/pptx_agent_maker/layout   | tests/layout/test_flow.py                      | The flow: stages left to right, nodes under each, and how tall a node is for its words.

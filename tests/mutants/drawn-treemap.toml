@@ -1,0 +1,88 @@
+# A treemap: the squarified layout, the shares, the colours, and the words a tile holds. The mutants of `read.py` and `draw.py`
+# that every drawn kind shares are here, since the treemap was the first to read them.
+
+tests = ["tests/layout/test_drawn_treemap.py"]
+
+[[mutant]]
+name = "a tile joins a row however much worse the row gets"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/treemap.py"
+old = "<= _worst(row, side):"
+new = ">= _worst(row, side):"
+
+[[mutant]]
+name = "a column of tiles is as wide as the room's height allows"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/treemap.py"
+old = "column = total / height"
+new = "column = total / width"
+
+[[mutant]]
+name = "a value of 0 is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/treemap.py"
+old = "if value <= 0]"
+new = "if value < 0]"
+
+[[mutant]]
+name = "the smallest is laid first instead of the largest"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/treemap.py"
+old = "key=lambda index: -values[index])"
+new = "key=lambda index: values[index])"
+
+[[mutant]]
+name = "the tiles are not cut by a line of the paper"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/treemap.py"
+old = "tile(page, tile_rect, paint[index], outline=palette.paper)"
+new = "tile(page, tile_rect, paint[index])"
+
+[[mutant]]
+name = "the figure is written even when labels are off"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/treemap.py"
+old = "text = both if numbers.labels and holds("
+new = "text = both if holds("
+
+[[mutant]]
+name = "a tile with no room for its name is drawn anyway"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/treemap.py"
+old = "    if not holds(page, name, tile_rect.width, tile_rect.height):"
+new = "    if False:"
+
+[[mutant]]
+name = "the words on a tile are always the ink"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/treemap.py"
+old = "page.theme.palette.words_on(colour, page.theme.type.body)"
+new = "page.theme.palette.ink"
+
+[[mutant]]
+name = "a highlight that names nothing is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/treemap.py"
+old = "    name_the_highlight(numbers.highlight, numbers.categories, what, of=\"category\")\n"
+new = ""
+
+[[mutant]]
+name = "a treemap may be drawn from several series"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/treemap.py"
+old = "series_count=1)"
+new = "series_count=None)"
+
+[[mutant]]
+name = "a series may carry a colour of its own"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/read.py"
+old = "    if toned:"
+new = "    if False:"
+
+[[mutant]]
+name = "a key no drawn chart reads is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/read.py"
+old = "    only_keys(written, allowed, what,"
+new = "    only_keys(written, set(written), what,"
+
+[[mutant]]
+name = "a word of Latin letters is let break in a box too narrow for it"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/draw.py"
+old = "or any(theme.width(word, size) > room for word in unbroken)"
+new = "or False"
+
+[[mutant]]
+name = "the first tile is not the one that stands out when no highlight is written"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/treemap.py"
+old = "if numbers.highlight else 0"
+new = "if numbers.highlight else len(values) - 1"

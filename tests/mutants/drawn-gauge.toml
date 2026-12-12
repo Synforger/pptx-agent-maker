@@ -1,0 +1,105 @@
+# A gauge: the arc that is the value, the colours, the words, and what is refused.
+
+tests = ["tests/layout/test_drawn_gauge.py"]
+
+[[mutant]]
+name = "the filled arc runs the whole ring whatever the value"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "_band(page, middle, base, radius, radius - ring, 0.0, share, colour)"
+new = "_band(page, middle, base, radius, radius - ring, 0.0, 1.0, colour)"
+
+[[mutant]]
+name = "the arc is measured from 0 and not from the smallest end"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "share = (value - low) / (high - low)"
+new = "share = value / high"
+
+[[mutant]]
+name = "the ring fills from the right end instead of the left"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "angle = math.pi * (1 - share)"
+new = "angle = math.pi * share"
+
+[[mutant]]
+name = "a dial at its smallest is drawn with an empty arc"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "    if share > 0:"
+new = "    if True:"
+
+[[mutant]]
+name = "the track is the muted grey"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "_band(page, middle, base, radius, radius - ring, 0.0, 1.0, palette.rule)"
+new = "_band(page, middle, base, radius, radius - ring, 0.0, 1.0, palette.muted)"
+
+[[mutant]]
+name = "a dial that does not stand out is as pale as the track"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "else palette.muted\n"
+new = "else palette.rule\n"
+
+[[mutant]]
+name = "the first dial does not stand out when no highlight is written"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "if numbers.highlight else 0"
+new = "if numbers.highlight else 1"
+
+[[mutant]]
+name = "the figure stands under the ring instead of in its hollow"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "Rect(middle - across // 2, base - row, across, row)"
+new = "Rect(middle - across // 2, base + gap, across, row)"
+
+[[mutant]]
+name = "the figure's box is as wide as the whole hollow, so its corners reach the ring"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "    across = _chord(hollow, row)"
+new = "    across = 2 * hollow"
+
+[[mutant]]
+name = "the name stands over the figure"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "words(page, Rect(room.left, base + gap + row + gap, room.width, names), name,"
+new = "words(page, Rect(room.left, base + gap, room.width, names), name,"
+
+[[mutant]]
+name = "the ends' figures are written when labels are off"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "    if numbers.labels:\n        said"
+new = "    if True:\n        said"
+
+[[mutant]]
+name = "the figures of the ends are not the ends written"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "said = [f\"{end:,g}{numbers.unit}\" for end in ends]"
+new = "said = [f\"{end:,g}{numbers.unit}\" for end in (0, 100)]"
+
+[[mutant]]
+name = "a value outside the ends is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "if not low <= value <= high]"
+new = "if not low <= value <= high * 2]"
+
+[[mutant]]
+name = "ends the wrong way round are let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "    if not low < high:"
+new = "    if False:"
+
+[[mutant]]
+name = "a dial with no room for its figure is drawn anyway"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "    if hollow < row or widest > _chord(hollow, row) * FIGURE_SHARE:"
+new = "    if False:"
+
+[[mutant]]
+name = "the dials are drawn at a different height from one another"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "room = Rect(rect.left + number * slot, top, slot, rect.height)"
+new = "room = Rect(rect.left + number * slot, top + number, slot, rect.height)"
+
+[[mutant]]
+name = "a gauge may be drawn from several series"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "series_count=1)"
+new = "series_count=None)"

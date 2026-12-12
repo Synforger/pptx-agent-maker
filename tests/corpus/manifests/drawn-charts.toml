@@ -1,0 +1,113 @@
+# Charts drawn with shapes, because a PowerPoint chart has no such kind: a treemap, a funnel, a heatmap, a gauge, a box
+# plot, a sankey and a stock chart.
+
+specimen = "specimen.pptx"
+out = "drawn-charts.pptx"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A treemap: each region's area is its share of the sales, and one stands out"
+footer = "Source: the numbers written on this page"
+
+[pages.chart]
+kind = "treemap"
+categories = ["Kanto", "Kansai", "Chubu", "Kyushu", "Tohoku", "Hokkaido", "Shikoku"]
+series = [{ name = "Sales", values = [420, 260, 180, 120, 90, 60, 30] }]
+unit = " M"
+highlight = "Kansai"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A funnel: each stage is as wide as its value, and each shows its share of the first"
+footer = "Source: the numbers written on this page"
+
+[pages.chart]
+kind = "funnel"
+categories = ["Visits", "Sign-ups", "Trials", "Paying", "Renewed"]
+series = [{ name = "People", values = [12000, 4800, 2100, 840, 610] }]
+highlight = "Paying"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A heatmap: the deeper the cell, the larger its value, over the whole table"
+footer = "Source: the numbers written on this page"
+
+[pages.chart]
+kind = "heatmap"
+categories = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+series = [
+  { name = "Morning", values = [12, 18, 22, 19, 25, 8, 4] },
+  { name = "Noon", values = [31, 35, 40, 38, 44, 21, 14] },
+  { name = "Evening", values = [27, 24, 29, 33, 52, 47, 30] },
+  { name = "Night", values = [6, 5, 7, 9, 18, 26, 15] },
+]
+unit = " calls"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A gauge: each dial is filled from the left up to its value between 0 and 100"
+footer = "Source: the numbers written on this page"
+
+[pages.chart]
+kind = "gauge"
+categories = ["Delivered on time", "Customer score", "Uptime"]
+series = [{ name = "Now", values = [72, 88, 99.5] }]
+unit = " %"
+highlight = "Customer score"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A box plot: the box holds the middle half, the line is the median"
+footer = "Source: the five numbers written for each team"
+
+[pages.chart]
+kind = "boxplot"
+categories = ["Team A", "Team B", "Team C", "Team D"]
+series = [
+  { name = "Smallest", values = [12, 18, 9, 22] },
+  { name = "First quartile", values = [20, 27, 15, 31] },
+  { name = "Median", values = [26, 33, 24, 36] },
+  { name = "Third quartile", values = [35, 41, 33, 40] },
+  { name = "Largest", values = [48, 52, 45, 47] },
+]
+unit = " days"
+highlight = "Team B"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A sankey: how much of each channel's budget ends in each result"
+footer = "Source: the flows written on this page"
+
+[pages.chart]
+kind = "sankey"
+categories = ["Search", "Social", "Sign-ups", "Lost"]
+series = [
+  { name = "Budget", values = [50, 30, 0, 0] },
+  { name = "Search", values = [0, 0, 32, 18] },
+  { name = "Social", values = [0, 0, 9, 21] },
+]
+unit = "k"
+highlight = "Sign-ups"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A stock chart: a candle for each day, its body from the open to the close"
+footer = "Source: the four prices written for each day"
+
+[pages.chart]
+kind = "stock"
+categories = ["Dec 1", "Dec 2", "Dec 3", "Dec 4", "Dec 5", "Dec 8", "Dec 9", "Dec 10"]
+series = [
+  { name = "Open", values = [100, 108, 112, 104, 107, 111, 109, 114] },
+  { name = "High", values = [110, 115, 118, 112, 116, 118, 117, 121] },
+  { name = "Low", values = [96, 105, 103, 98, 104, 107, 106, 111] },
+  { name = "Close", values = [108, 112, 105, 110, 113, 109, 115, 119] },
+]
+unit = " yen"

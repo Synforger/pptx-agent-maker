@@ -1,0 +1,123 @@
+# A sankey: the sizes of the nodes and the ribbons, the columns, the colours, the words, and what is refused.
+
+tests = ["tests/layout/test_drawn_sankey.py"]
+
+[[mutant]]
+name = "a node is as high as what flows out of it, not through it"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "max(sum(v for (a, _b), v in flows.items() if a == name),\n                                                   sum(v for (_a, b), v in flows.items() if b == name))"
+new = "sum(v for (a, _b), v in flows.items() if a == name) or 1"
+
+[[mutant]]
+name = "each column has a scale of its own"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "    scale = min((rect.height - (len(column) - 1) * s.gap_m) / sum(node.amount for node in column)\n                for column in by_column)"
+new = "    scale = max((rect.height - (len(column) - 1) * s.gap_m) / sum(node.amount for node in column)\n                for column in by_column)"
+
+[[mutant]]
+name = "the ribbons enter a node from its centre instead of stacking from the top"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "        entering = sorted((a for (a, b) in flows if b == name), key=lambda a: (placed[a].top, order[a]))\n        offset = node.top"
+new = "        entering = sorted((a for (a, b) in flows if b == name), key=lambda a: (placed[a].top, order[a]))\n        offset = node.top + node.height // 2"
+
+[[mutant]]
+name = "the ribbons leave a node in the reverse order of the nodes they go to"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "key=lambda b: (placed[b].column, placed[b].top, order[b]))"
+new = "key=lambda b: (placed[b].column, -placed[b].top, order[b]))"
+
+[[mutant]]
+name = "a ribbon leaves its node at its left edge"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "_ribbon(page, x[placed[source].column] + wide, start,"
+new = "_ribbon(page, x[placed[source].column], start,"
+
+[[mutant]]
+name = "a ribbon is a straight slope, not an S-curve"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "    return share * share * (3 - 2 * share)"
+new = "    return share"
+
+[[mutant]]
+name = "a node nothing leaves stays where it was reached"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "return {name: (column[name] if name in leaving else last) for name in names}"
+new = "return {name: column[name] for name in names}"
+
+[[mutant]]
+name = "a circle of flows is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "    if seen != len(names):"
+new = "    if False:"
+
+[[mutant]]
+name = "a flow into itself is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "                if source == target:"
+new = "                if False:"
+
+[[mutant]]
+name = "a flow below nothing is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "            if value < 0:"
+new = "            if False:"
+
+[[mutant]]
+name = "a table of nothing is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "    if not flows:"
+new = "    if False:"
+
+[[mutant]]
+name = "the ribbons are as dark as their node"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "tint = mix(colour(standing if standing in (source, target) else source), palette.paper, TINT_SHARE)"
+new = "tint = colour(standing if standing in (source, target) else source)"
+
+[[mutant]]
+name = "only the ribbons that leave the highlight take its colour"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "colour(standing if standing in (source, target) else source)"
+new = "colour(source)"
+
+[[mutant]]
+name = "the ribbons of the highlight are drawn first and covered"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "key=lambda item: standing in item[0]):"
+new = "key=lambda item: standing not in item[0]):"
+
+[[mutant]]
+name = "a node that the highlight does not name stands out"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "    colour = lambda name: standing_colour(page, numbers.highlight_tone) if name == standing else palette.muted  # noqa: E731"
+new = "    colour = lambda name: standing_colour(page, numbers.highlight_tone) if name else palette.muted  # noqa: E731"
+
+[[mutant]]
+name = "the names of the first column stand at the right of their nodes"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "    if node.column == 0:\n        words(page, Rect(left - s.gap_s - width, top, width, height), text, colour, align=\"right\")"
+new = "    if False:\n        words(page, Rect(left - s.gap_s - width, top, width, height), text, colour, align=\"right\")"
+
+[[mutant]]
+name = "the figure is written under the name even when labels are off"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "    return f\"{node.name}\\n{numbers.figure(node.amount)}\" if numbers.labels else node.name"
+new = "    return f\"{node.name}\\n{numbers.figure(node.amount)}\""
+
+[[mutant]]
+name = "a node too small for its name is drawn anyway"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "            if room < need:"
+new = "            if False:"
+
+[[mutant]]
+name = "a column with no height is drawn anyway"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "    if scale <= 0:"
+new = "    if False:"
+
+[[mutant]]
+name = "a highlight that names no node is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/sankey.py"
+old = "    name_the_highlight(numbers.highlight, tuple(names), what, of=\"node\")\n"
+new = ""
