@@ -374,6 +374,39 @@ class TakingAnEditIn(unittest.TestCase):
         self.assertEqual(code, 0, said)
         self.assertEqual(edited, self._chart_values("w3"), "the next build put the old numbers back")
 
+    def test_a_chart_whose_axis_title_or_title_was_edited_is_not_taken_in_as_unchanged(self) -> None:
+        """軸の題とグラフの題は宣言の `x`・`y` と題が持つ値 ― 頁の文言には出ないが、直しを黙って失わない。"""
+        def axis(chart) -> None:
+            chart.value_axis.axis_title.text_frame.text = "EDITED AXIS"
+
+        def title(chart) -> None:
+            chart.has_title = True
+            chart.chart_title.text_frame.text = "EDITED TITLE"
+
+        for what, change in (("axis title", axis), ("chart title", title)):
+            with self.subTest(what):
+                self._built_with_a_chart()
+                deck = Presentation(str(self.root / "w3.pptx"))
+                change(next(s for s in deck.slides[0].shapes if s.has_chart).chart)
+                deck.save(str(self.root / "w3.pptx"))
+                code, said = self._apply("w3")
+                self.assertEqual(code, 0, said)
+                self.assertEqual("import", self._pages("w3")[0]["kind"], f"the edited {what} was dropped")
+                self.assertIn("chart", said)
+                self._rebuilds_as_edited_chart(what)
+
+    def _rebuilds_as_edited_chart(self, what: str) -> None:
+        """取り込んだ後の build は止まらず、直した題をそのまま焼く。"""
+        before = self._chart_titles("w3")
+        code, said = self._run("build", str(self.root), "w3", "--skip-checks")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(before, self._chart_titles("w3"), f"the next build put the old {what} back")
+
+    def _chart_titles(self, deck: str) -> list[str]:
+        with zipfile.ZipFile(self.root / f"{deck}.pptx") as archive:
+            parts = sorted(n for n in archive.namelist() if re.fullmatch(r"ppt/charts/chart\d+\.xml", n))
+            return [t for n in parts for t in re.findall(r"<a:t>(.*?)</a:t>", archive.read(n).decode("utf-8"))]
+
     def test_a_chart_whose_colour_alone_changed_keeps_its_page_declared(self) -> None:
         """グラフで宣言が持つのは系列の名・項目・値だけ ― 書式の違いでは頁を凍らせない (= PowerPoint が書き直す部分)。"""
         self._built_with_a_chart()

@@ -84,7 +84,7 @@ class _Page:
     shape: str
     pictures: tuple[bytes, ...]
     picture_names: tuple[str, ...]
-    #: 頁が持つグラフ (`ppt/charts/chartN.xml`) の、系列ごとの名・項目・数。頁に現れる順
+    #: 頁が持つグラフ (`ppt/charts/chartN.xml`) の、系列ごとの名・項目・数と、題 (= グラフの題・軸の題) の文。頁に現れる順
     charts: tuple[tuple, ...] = ()
 
 
@@ -291,7 +291,7 @@ def _pages(deck: Path) -> list[_Page]:
 
 
 def _chart_parts(archive: zipfile.ZipFile, slide_xml: str, target: dict[str, str]) -> tuple[tuple, ...]:
-    """What the charts a slide shows hold that the declaration holds too: per chart, per series, its name, categories and numbers.
+    """What the charts a slide shows hold that the declaration holds too: per chart, each series' name, categories and numbers, and the words of its titles (= the chart's and each axis's).
 
     書式 (色・線・軸・体裁) は宣言が持たず、PowerPoint は保存のたびに触っていないグラフも書き直す。
     部品の XML 全体を比べると、文を 1 字直しただけでグラフの在る頁が全部「直した」と読まれる。
@@ -300,9 +300,10 @@ def _chart_parts(archive: zipfile.ZipFile, slide_xml: str, target: dict[str, str
     for chart in load_part_text(slide_xml.encode("utf-8")).iterfind(".//c:chart", _CHART_NS):
         name = posixpath.normpath(posixpath.join("ppt/slides", target.get(chart.get(f"{{{NS['r']}}}id"), "")))
         root = load_part_text(archive.read(name))
-        out.append(tuple(
-            (_cached(series, "tx"), *(_cached(series, kind) for kind in _SERIES_NUMBERS))
-            for series in root.iterfind(".//c:ser", _CHART_NS)))
+        series = tuple((_cached(one, "tx"), *(_cached(one, kind) for kind in _SERIES_NUMBERS))
+                       for one in root.iterfind(".//c:ser", _CHART_NS))
+        titles = tuple("".join(title.itertext()) for title in root.iterfind(".//c:title", _CHART_NS))
+        out.append((series, titles))
     return tuple(out)
 
 
