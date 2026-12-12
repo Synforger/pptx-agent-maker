@@ -1,0 +1,167 @@
+# Taking the edit of a nested `compose` page back into the cells that drew it (= `review --apply`, by the place a shape's
+# name carries): words, pictures, chart numbers and the place of a layer go into the cell of the shape that changed;
+# what the declaration has no word for, and a page that would not bake as edited, are kept as the edited page.
+
+tests = ["tests/review/test_apply_placed.py", "tests/review/test_apply.py"]
+
+# -- which pages and shapes are taken --
+
+[[mutant]]
+name = "a page of another type than compose is taken by place"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = '    if raw.get("type") != "compose" or [shape.name for shape in old] != [shape.name for shape in new]:'
+new = '    if [shape.name for shape in old] != [shape.name for shape in new]:'
+
+[[mutant]]
+name = "shapes whose names differ are tied together"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = '    if raw.get("type") != "compose" or [shape.name for shape in old] != [shape.name for shape in new]:'
+new = '    if raw.get("type") != "compose" or len(old) != len(new):'
+
+[[mutant]]
+name = "a shape whose colour or line differs is taken"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "        if was.body != now.body or len(was.texts) != len(now.texts):"
+new = "        if len(was.texts) != len(now.texts):"
+
+[[mutant]]
+name = "a page with no difference is taken"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "    if not kinds:\n        return None"
+new = "    if False:\n        return None"
+
+[[mutant]]
+name = "a shape that moved but is not laid over another is taken"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "            if not name_tag(now.name) or not name_tag(now.name).laid_over:\n                return None"
+new = "            if not name_tag(now.name):\n                return None"
+
+[[mutant]]
+name = "the words of a shape outside every cell are searched in the first cell"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "            if not now.where:\n                loose.extend(changed)"
+new = "            if not now.where:\n                self_changed = changed"
+
+# -- words --
+
+[[mutant]]
+name = "the words of a cell are searched in the cells inside it"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "_INNER_CELLS = frozenset({\"rows\", \"cells\", LAYERS_KEY})"
+new = "_INNER_CELLS = frozenset()"
+
+[[mutant]]
+name = "words that stand twice in a cell are written into the first"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "    if len(whole) == 1:\n        whole[0][0][whole[0][1]] = after\n        return True\n    if whole:\n        return False"
+new = "    if whole:\n        whole[0][0][whole[0][1]] = after\n        return True"
+
+[[mutant]]
+name = "a line that stands twice in a value is written into the first"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "    if len(lined) == 1 and lined[0][2].count(before) == 1:"
+new = "    if lined:"
+
+[[mutant]]
+name = "a number is written back as the words that were typed"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "        holder[key] = number\n    return True"
+new = "        holder[key] = now\n    return True"
+
+[[mutant]]
+name = "a number is written back in another format than it was shown in"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "        if number is None or now not in _renderings(number, like=was):"
+new = "        if number is None:"
+
+[[mutant]]
+name = "the cells of a table that hold parts are searched for words"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "            if not (key == TABLE_KEY and isinstance(value, dict)):"
+new = "            if True:"
+
+# -- pictures and charts --
+
+[[mutant]]
+name = "a swapped picture is not written into the figure of its cell"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = '            cell["figure"] = keep_picture(now.blob, now.media)'
+new = "            pass"
+
+[[mutant]]
+name = "a picture in a cell with no figure is taken"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = '''            if not isinstance(cell, dict) or not isinstance(cell.get("figure"), str):
+                return None'''
+new = '''            if not isinstance(cell, dict):
+                return None'''
+
+[[mutant]]
+name = "the numbers of a chart are not written into its series"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = '        written["values"] = values'
+new = "        pass"
+
+[[mutant]]
+name = "a chart whose items changed is taken"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "    if not was or not now or was[1] != now[1] or len(was[0]) != len(now[0]):"
+new = "    if not was or not now or len(was[0]) != len(now[0]):"
+
+# -- the place of a layer --
+
+[[mutant]]
+name = "a layer that moved keeps its at"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = '        written["at"] = [across, down]'
+new = "        pass"
+
+[[mutant]]
+name = "a layer that was resized keeps its width"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = '        written["width"] = share'
+new = "        pass"
+
+[[mutant]]
+name = "a layer that was made taller keeps its height"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = '        written["height"] = share'
+new = "        pass"
+
+[[mutant]]
+name = "a layer whose height its words tell is given a height"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = '        if "height" not in written or share is None or not 0 < share <= 1:'
+new = '        if share is None or not 0 < share <= 1:'
+
+[[mutant]]
+name = "a layer pulled out of its frame is taken"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "        if across is None or down is None or not 0 <= across <= 1 or not 0 <= down <= 1:"
+new = "        if across is None or down is None:"
+
+[[mutant]]
+name = "a share is written to the digits of the first try, whatever it gives back"
+file = "src/pptx_agent_maker/review/take/placed.py"
+old = "        if round(whole * share) == length:"
+new = "        if True:"
+
+# -- what bakes as edited --
+
+[[mutant]]
+name = "a page written back into its cells is not baked again to see it reads as edited"
+file = "src/pptx_agent_maker/review/take/apply.py"
+old = "        unfaithful = [one for one in placed if _read_as(built[one.at], theirs[one.edited]) is not None]"
+new = "        unfaithful = []"
+
+[[mutant]]
+name = "the shape of a baked page is not compared with the edited one"
+file = "src/pptx_agent_maker/review/take/apply.py"
+old = '    for what in ("texts", "shape", "pictures", "charts"):'
+new = '    for what in ("texts", "pictures", "charts"):'
+
+[[mutant]]
+name = "a page taken by place is told of as a change of words"
+file = "src/pptx_agent_maker/review/take/apply.py"
+old = '    if raw.get("kind") == "declare" and raw.get("type") == "compose":'
+new = "    if False:"
