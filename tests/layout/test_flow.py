@@ -102,7 +102,7 @@ class ATone(unittest.TestCase):
                 with self.assertRaises(PageTypeError) as raised:
                     page([stage("One", node), stage("Two", ["Other", ""])])
                 self.assertIn(message, str(raised.exception))
-                self.assertIn("stage 1, node 1", str(raised.exception))
+                self.assertIn("row 2, cell 1: row 1, cell 1, card", str(raised.exception))
 
 
 class WhatStandsOut(unittest.TestCase):

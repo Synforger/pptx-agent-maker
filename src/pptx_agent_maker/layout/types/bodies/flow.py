@@ -15,16 +15,30 @@ from ...geometry import Rect
 from ...parts.page import Page, PageFullError
 from ..core.frame import no_legend
 from ..core.read import Spec, read_box
-from ..core.registry import PageTypeError, register
+from ..core.registry import DRAWERS, PageTypeError, drawer
 from ..core.rows import Box, fitted_box_height, place_box
 from ..core.shrink import bring_down, capped_columns, capped_rows, lowest
+from .compose import expansion
 from ..core.stack import aligned_rows, card_height, fill_stacks, place_stack, spread, stage_stacks
 
 #: 流れの向き。`right` は段を左から右 (= 既定)、`down` は段を上から下
 DIRECTIONS = ("right", "down")
 
 
-@register("flow", needs=["stages"], takes=["align_rows", "direction"])
+def _direction(spec: Spec) -> str:
+    """The way a flow runs, `right` unless the page says it runs down."""
+    direction = spec.get("direction", "right")
+    if not isinstance(direction, str) or direction not in DIRECTIONS:
+        raise PageTypeError(
+            f"flow: `direction` is {direction!r} — a flow runs {' or '.join(repr(way) for way in DIRECTIONS)}")
+    return direction
+
+
+#: 段と段の間の列の幅 (= 段の幅の比 1 に対する、「→」の列の比)
+ARROW_WEIGHT = 0.18
+
+
+@drawer("flow", needs=["stages"], takes=["align_rows", "direction"])
 def _flow(page: Page, spec: Spec, area: Rect) -> None:
     """Stages left to right, each holding its nodes, each with what is settled below.
 
@@ -41,10 +55,7 @@ def _flow(page: Page, spec: Spec, area: Rect) -> None:
     stages = spec.get("stages")
     if len(stages) < 2:
         raise PageTypeError("flow: a flow needs at least two stages")
-    direction = spec.get("direction", "right")
-    if not isinstance(direction, str) or direction not in DIRECTIONS:
-        raise PageTypeError(
-            f"flow: `direction` is {direction!r} — a flow runs {' or '.join(repr(way) for way in DIRECTIONS)}")
+    direction = _direction(spec)
     if direction == "down":
         _down(page, spec, stages, area)
         return
@@ -203,3 +214,42 @@ def _place_node(page: Page, spec: Spec, node: Box, rect: Rect) -> None:
     if named:
         raise PageTypeError(f"{node.where}: `id = {named[0]!r}` names a cell an arrow can reach, and a flow draws no "
                             "arrows to the cells inside its nodes — leave the `id` out")
+
+
+@expansion("flow", needs=DRAWERS["flow"][1], takes=DRAWERS["flow"][2], figure=True)
+def _flow_as_rows(spec: Spec) -> dict:
+    """Stages left to right, each holding its nodes, written as rows: the names, the nodes with an arrow between two stages, what is settled under them.
+
+    右向き (= 字の高さの資料) は、見出しの段・ノードの段・段の下の字の段の 3 つ。段の間に、見出しの段では空の列、ノードの
+    段では「→」の列 (= 比 `ARROW_WEIGHT`) を置く。ノードは中の絵を幅から決まる高さで数えるカード (= `fit`) で、段の中で
+    `gap_s` ずつ離して積む。段が頁に入らない時の縮めは `stack` が持つ。揃えた (`align_rows`) 流れ図と下向きは、描き手 (`_flow`)
+    を 1 マスに置く。
+    """
+    stages = spec.get("stages")
+    if len(stages) < 2:
+        raise PageTypeError("flow: a flow needs at least two stages")
+    direction = _direction(spec)
+    if direction == "down" or aligned_rows(spec, "flow"):
+        _filler, needs, takes = DRAWERS["flow"]
+        return {"rows": [{"cells": [{"flow": {key: value for key, value in spec.data.items() if key in needs | takes}}]}]}
+    for number, stage in enumerate(stages, start=1):
+        if not stage.get("nodes"):
+            raise PageTypeError(f"flow: stage {stage['name']!r} has no nodes")
+
+    def between(arrow: dict, make) -> list[dict]:
+        """One cell for each stage, and `arrow` between two of them."""
+        cells: list[dict] = []
+        for index, stage in enumerate(stages):
+            if index:
+                cells.append({**arrow, "weight": ARROW_WEIGHT})
+            cells.append(make(stage))
+        return cells
+
+    heading = between({"text": ""}, lambda stage: {"text": str(stage["name"]), "role": "stage"})
+    stacks = between({"text": "→", "role": "marker"}, lambda stage: {"rows": [
+        {"above": "s", "cells": [{"card": node, "fit": True}]} for node in stage["nodes"]]})
+    rows = [{"gap": "s", "cells": heading}, {"gap": "s", "above": "s", "cells": stacks}]
+    if any(stage.get("settled") for stage in stages):
+        rows.append({"gap": "s", "above": "s", "cells": between(
+            {"text": ""}, lambda stage: {"text": str(stage.get("settled", "")), "role": "remark"})})
+    return {"rows": rows}
