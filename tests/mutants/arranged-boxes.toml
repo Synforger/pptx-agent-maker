@@ -115,7 +115,7 @@ new = "        frame.margin_top = Emu(0)\n"
 
 [[mutant]]
 name = "the icon of a bar with words on top stands in the middle of the bar"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = "        band = rect if words is None else Rect(rect.left, rect.top + self.theme.spacing.bar_pad_y, rect.width, words)"
 new = "        band = rect"
 

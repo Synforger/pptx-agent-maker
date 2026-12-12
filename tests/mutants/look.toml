@@ -40,55 +40,55 @@ new = "return Card(heading, body, tag=tag, align=align, bullets=bullets)"
 
 [[mutant]]
 name = "a tentative part keeps its ground"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "        if style.tentative:\n            ink = self.tone_ink(style.tone, points, bold) if self.theme.tentative_look == \"toned\" else p.muted\n            fill, outline = p.paper, ink"
 new = "        if False:\n            ink = self.tone_ink(style.tone, points, bold) if self.theme.tentative_look == \"toned\" else p.muted\n            fill, outline = p.paper, ink"
 
 [[mutant]]
 name = "a tentative part is not dashed"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "dashed=style.tentative, heavy=style.strong"
 new = "dashed=False, heavy=style.strong"
 
 [[mutant]]
 name = "a strong part is not heavy"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "dashed=style.tentative, heavy=style.strong"
 new = "dashed=style.tentative, heavy=False"
 
 [[mutant]]
 name = "a strong part keeps the edge of its ground"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "        if style.strong:\n"
 new = "        if False:\n"
 
 [[mutant]]
 name = "a strong tentative part takes the ink, not the grey"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "outline = ink if style.tentative else p.ink"
 new = "outline = p.ink"
 
 [[mutant]]
 name = "the words of a bar do not start after its icon"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = "dashed=look.dashed, heavy=look.heavy, lead=self._lead(style.icon, size),"
 new = "dashed=look.dashed, heavy=look.heavy,"
 
 [[mutant]]
 name = "the words of an arrowhead do not start after its icon"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = "                                 lead=self._lead(style.icon, size)))"
 new = "                                 lead=0))"
 
 [[mutant]]
 name = "an arrowhead's icon ignores the notch"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = "rect.left + notch + self.theme.spacing.bar_pad_x"
 new = "rect.left + self.theme.spacing.bar_pad_x"
 
 [[mutant]]
 name = "a box does not move its words past its icon"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "inner = inner.inset(left=s.icon + s.gap_s)"
 new = "inner = inner.inset(left=0)"
 

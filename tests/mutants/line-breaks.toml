@@ -20,7 +20,7 @@ new = '''    paragraph = frame.paragraphs[0]
 
 [[mutant]]
 name = "a speech bubble is as tall as one line whatever it is written in"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_words.py"
 old = "bubble = max(self.theme.wrapped_height(voice.text, room) for voice in row) + 2 * s.pad"
 new = "bubble = self.theme.line_height() + 2 * s.pad"
 

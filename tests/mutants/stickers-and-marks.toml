@@ -24,37 +24,37 @@ new = "room -= self.sticker_width(sticker)"
 
 [[mutant]]
 name = "the title's box runs on under the sticker"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "words = Rect(main.left, main.top, main.width - (tag + s.gap_m if tag else 0), main.height)"
 new = "words = main"
 
 [[mutant]]
 name = "the sticker sits at the top of the title's box"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "main.top + max((main.height - tall) // 2, 0)"
 new = "main.top"
 
 [[mutant]]
 name = "the sticker stands at the left end"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = '"sticker", Rect(main.right - tag,'
 new = '"sticker", Rect(main.left,'
 
 [[mutant]]
 name = "the sticker is given a ground"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "sticker, t.body, p.muted, outline=p.muted))"
 new = "sticker, t.body, p.muted, fill=p.rule, outline=p.muted))"
 
 [[mutant]]
 name = "the sticker's words are set in the colour of the body"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "sticker, t.body, p.muted, outline=p.muted))"
 new = "sticker, t.body, p.ink, outline=p.muted))"
 
 [[mutant]]
 name = "a sticker that leaves the title no room is placed all the same"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "        if tag and right - left - lead - tag"
 new = "        if False and right - left - lead - tag"
 
@@ -116,7 +116,7 @@ new = "        if False:"
 
 [[mutant]]
 name = "a table forgets which of its cells are marks"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "                          if isinstance(cell, Mark))"
 new = "                          if False)"
 

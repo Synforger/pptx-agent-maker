@@ -10,13 +10,13 @@ new = "            ink = theme.palette.paper if heading else theme.palette.ink\n
 
 [[mutant]]
 name = "a box on the accent keeps white words"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "        words = p.words_on(fill, self.theme.type.body if points is None else points, bold)\n"
 new = "        words = p.paper if tone in TONES else p.words_on(fill, self.theme.type.body)\n"
 
 [[mutant]]
 name = "a timeline's period keeps white words"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = 'p.words_on(p.accent, size, True),'
 new = 'p.paper,'
 

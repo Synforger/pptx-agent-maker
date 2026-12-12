@@ -18,7 +18,7 @@ new = "[theme.table_row_height()] * rows"
 
 [[mutant]]
 name = "a cell that holds a part is refused as blank"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = 'if str(cell).strip() == "" and not isinstance(cell, Held):'
 new = 'if str(cell).strip() == "":'
 

@@ -108,37 +108,37 @@ new = "    return len(row) == 1"
 
 [[mutant]]
 name = "a table forgets which of its rows are bands"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "tuple(widths), marks, shades, bands,"
 new = "tuple(widths), marks, shades, {},"
 
 [[mutant]]
 name = "the heading row of a table handed over directly may be a band"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "        if header and 0 in bands:\n"
 new = "        if False:\n"
 
 [[mutant]]
 name = "a tone nobody names is let through"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "        if band.tone not in TONES and band.tone not in named:\n"
 new = "        if False:\n"
 
 [[mutant]]
 name = "a band with no tone stands on the paper"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "            return p.wash, p.ink\n        named"
 new = "            return p.paper, p.ink\n        named"
 
 [[mutant]]
 name = "a plain table paints its bands the way an accent table does"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "        if self.theme.table_look == \"plain\":\n            look, words"
 new = "        if False:\n            look, words"
 
 [[mutant]]
 name = "a plain table's band says its tone in the body's colour"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "            return look.fill, words\n"
 new = "            return look.fill, look.ink\n"
 

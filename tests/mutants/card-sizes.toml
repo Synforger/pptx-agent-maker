@@ -26,25 +26,25 @@ new = 'DERIVED = ("band", "display", "statement", "kicker")'
 
 [[mutant]]
 name = "a tag is as tall as a line of a heading"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_kinds.py"
 old = "return theme.line_height(t.tag), 0"
 new = "return theme.line_height(t.heading), 0"
 
 [[mutant]]
 name = "a tag is kept to one line at the size of a heading"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_kinds.py"
 old = "if theme.wraps(card.heading, room, t.tag, bold=True) > 1:"
 new = "if theme.wraps(card.heading, room, t.heading, bold=True) > 1:"
 
 [[mutant]]
 name = "a tag is set at the size of a heading"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "t.tag if said.tag else t.heading, head_ink,"
 new = "t.heading, head_ink,"
 
 [[mutant]]
 name = "a card that is not a tag is set at the size of a tag"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "t.tag if said.tag else t.heading, head_ink,"
 new = "t.tag, head_ink,"
 
@@ -96,37 +96,37 @@ new = "        table_look=table_look,\n"
 
 [[mutant]]
 name = "the words of a card with a heading and a body are set by the middle of a frame as well"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "alone = (middle or said.tag) and not (heading and body)"
 new = "alone = middle or said.tag"
 
 [[mutant]]
 name = "the frame of single words is worked out from their height again"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "            if alone:\n                head = rest = inner\n"
 new = "            if False:\n                head = rest = inner\n"
 
 [[mutant]]
 name = "the frame of single words is the whole box and not its inside"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "            if alone:\n                head = rest = inner\n"
 new = "            if alone:\n                head = rest = card\n"
 
 [[mutant]]
 name = "the body of a card that holds one set of words is not set by the middle of its frame"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "bullets=said.bullets,\n                                          middle=alone))"
 new = "bullets=said.bullets))"
 
 [[mutant]]
 name = "the heading of a card that holds one set of words is not set by the middle of its frame"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "bold=True, align=align, middle=alone))"
 new = "bold=True, align=align))"
 
 [[mutant]]
 name = "a filled deck sets the words of a tag at the top again"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "alone = (middle or said.tag) and not (heading and body)"
 new = "alone = middle and not (heading and body)"
 

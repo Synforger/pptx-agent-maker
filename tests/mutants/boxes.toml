@@ -78,7 +78,7 @@ new = "page.boxes(rect, [box.card], top=True)"
 
 [[mutant]]
 name = "the frame of the words is not stopped at the height it is given"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "            if words is not None:\n                inner = Rect("
 new = "            if False:\n                inner = Rect("
 

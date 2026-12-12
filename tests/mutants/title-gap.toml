@@ -4,13 +4,13 @@ tests = ["tests/layout/test_title_gap.py", "tests/layout/test_compose_gaps.py"]
 
 [[mutant]]
 name = "a title drawn by the toolkit is set off by the gap under a band"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "            bar = self._take_top(s.title_height + folded, s.title_gap)"
 new = "            bar = self._take_top(s.title_height + folded)"
 
 [[mutant]]
 name = "a title the layout places is set off by the gap under a band"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "height + above + folded, s.title_gap)"
 new = "height + above + folded)"
 

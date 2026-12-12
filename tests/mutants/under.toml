@@ -40,13 +40,13 @@ new = "            return needed, left, right\n\n    def title_lines"
 
 [[mutant]]
 name = "the words and the sticker use the whole band"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "clear = Rect(left, bar.top, right - left, bar.height)"
 new = "clear = bar"
 
 [[mutant]]
 name = "the line under the band runs through what the layout prints"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "start, end = self.theme.clear(line)"
 new = "start, end = line.left, line.right"
 
@@ -108,19 +108,19 @@ new = "for finding in found]"
 
 [[mutant]]
 name = "a title that folds onto the layout's line is placed all the same"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "            if self.theme.crossed(Rect(main.left, first + row, main.width, (lines - 1) * row)):"
 new = "            if False:"
 
 [[mutant]]
 name = "a title on one line is stopped by the line under it"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "        if lines > 1:\n            # ⚠ **折れて増えた行が"
 new = "        if True:\n            # ⚠ **折れて増えた行が"
 
 [[mutant]]
 name = "the first line of a folded title counts as a line it folded onto"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "            if self.theme.crossed(Rect(main.left, first + row, main.width, (lines - 1) * row)):"
 new = "            if self.theme.crossed(Rect(main.left, main.top, main.width, main.height + 4 * row)):"
 
@@ -252,13 +252,13 @@ new = """            else tag"""
 
 [[mutant]]
 name = "the page starts where it always did, over the layout's line"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "        if lower > 0:\n"
 new = "        if False:\n"
 
 [[mutant]]
 name = "the page keeps a line of its own under the title beside the layout's"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "            self._remaining = self._remaining.inset(top=lower)\n        else:\n"
 new = "            self._remaining = self._remaining.inset(top=lower)\n        if True:\n"
 
@@ -312,13 +312,13 @@ new = "                pass\n"
 
 [[mutant]]
 name = "a line through the title's type is let through"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "        if struck is not None:\n"
 new = "        if False:\n"
 
 [[mutant]]
 name = "the page draws its own line under the title beside the one the layout draws there"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_page.py"
 old = "            if self.theme.crossing_line(Rect(bar.left, foot, bar.width, bar.bottom + s.gap_m - foot)) is None:"
 new = "            if True:"
 
