@@ -3,7 +3,7 @@
 
 tests = ["tests/checks/test_readable_colours.py"]
 
-# -- the words' colour (= layout/tokens.py) ------------------------------
+# -- the words' colour (= layout/tokens/) ------------------------------
 
 [[mutant]]
 name = "words short of the floor stay as they are"
@@ -103,7 +103,7 @@ file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "size = (t.body, False) if body else (t.heading, True)"
 new = "size = (t.heading, True)"
 
-# -- the pairs a project lets through (= read once in tokens.py; the check and the build both use them) --
+# -- the pairs a project lets through (= read once in layout/tokens/; the check and the build both use them) --
 
 [[mutant]]
 name = "a pair the project names is still called"
@@ -147,7 +147,7 @@ file = "src/pptx_agent_maker/checks/__init__.py"
 old = "        lines.extend(f\"  {'pass':4}  {name:<16} {what}\" for check, what in getattr(findings, \"allowed\", ())"
 new = "        lines.extend(f\"\" for check, what in ()"
 
-# -- words are kept where the project lets the pair through (= layout/tokens.py, deck/build.py) --
+# -- words are kept where the project lets the pair through (= layout/tokens/, deck/build.py) --
 
 [[mutant]]
 name = "words are moved even where the pair is let through"

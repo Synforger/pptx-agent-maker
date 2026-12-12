@@ -39,7 +39,7 @@ script も塞いである)。「今回だけ」の形を手で置く道が無い
 
 2. **本体は `area` を割るだけで書く。**`Page` のメソッド (= `figure` / `table` / `cards` /
    `note` / `points`) を通す。⚠ **生の寸法を書くと test が赤くなる** ― 寸法は
-   `src/pptx_agent_maker/layout/tokens.py` の 1 枚が持つ。
+   `src/pptx_agent_maker/layout/tokens/` の 1 か所が持つ。
 
 3. **`tests/layout/test_types.py` は自動で拾う。**全型を総当たりする test が在るので、書いた時点で
    「枠から出ない」「付属が全部付く」「並びが変わらない」が掛かる。

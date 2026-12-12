@@ -2,7 +2,7 @@
 
 tests = ["tests/layout/test_card_sizes.py"]
 
-# -- the size of a tag (layout/tokens.py) -------------------------------------------------------------------
+# -- the size of a tag (layout/tokens/) -------------------------------------------------------------------
 
 [[mutant]]
 name = "a tag written under theme.type is not read"
@@ -22,7 +22,7 @@ file = "src/pptx_agent_maker/layout/tokens/_type.py"
 old = 'DERIVED = ("band", "display", "statement", "tag", "kicker")'
 new = 'DERIVED = ("band", "display", "statement", "kicker")'
 
-# -- the size of a tag (layout/parts/page.py) --------------------------------------------------------------------
+# -- the size of a tag (layout/parts/page/) --------------------------------------------------------------------
 
 [[mutant]]
 name = "a tag is as tall as a line of a heading"
@@ -48,7 +48,7 @@ file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "t.tag if said.tag else t.heading, head_ink,"
 new = "t.tag, head_ink,"
 
-# -- the look of a table a use picks (layout/tokens.py) -----------------------------------------------------
+# -- the look of a table a use picks (layout/tokens/) -----------------------------------------------------
 
 [[mutant]]
 name = "the look of the tables a use writes is not read"
@@ -92,7 +92,7 @@ file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "        table_look=type.table_look_set,\n"
 new = "        table_look=table_look,\n"
 
-# -- the single words of a card in the middle of their frame (layout/parts/page.py, write/pptx.py) --------------
+# -- the single words of a card in the middle of their frame (layout/parts/page/, write/pptx/) --------------
 
 [[mutant]]
 name = "the words of a card with a heading and a body are set by the middle of a frame as well"
