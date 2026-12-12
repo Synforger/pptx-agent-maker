@@ -17,7 +17,7 @@ from ..finding import Finding
 from ..._common.slide import Shape, read
 
 NAME = "empty_cells"
-#: 表のセルに重ねた部品の図形の印 (= 書き出しが名前に `pam:cell-part:<番号>` と書く)
+#: 表のセルに重ねた部品の図形の印 (= 書き出しが名前の頭に `pam:cell-part:<位置>:<番号>` と書く)
 CELL_PART = "cell-part"
 SHAPE_NAME = re.compile(r'<p:cNvPr\b[^>]*\bname="([^"]*)"')
 
@@ -43,7 +43,7 @@ def run(deck: Path, config: dict | None = None) -> list[Finding]:
 
 
 def _tag(shape: Shape) -> str | None:
-    """The tag a shape's name carries (= `name_tag`), or None for a shape no tag names."""
+    """The label a shape's name starts with (= `name_tag`), or None for a shape no element names."""
     found = SHAPE_NAME.search(shape.xml)
-    tagged = name_tag(found.group(1)) if found else None
-    return tagged[0] if tagged else None
+    named = name_tag(found.group(1)) if found else None
+    return named.label if named else None

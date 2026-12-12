@@ -75,22 +75,22 @@ class TextOverText(unittest.TestCase):
 
 
 class TextLaidOverAPart(unittest.TestCase):
-    """組む側が部品の上に重ねた物 (= 名前の印 `layer`) と、その下の物の組は数えない。"""
+    """組む側が部品の上に重ねた物 (= 名前の位置が `layers` を通る) と、その下の物の組は数えない。"""
 
     def test_words_laid_over_the_words_under_them_are_not_a_finding(self) -> None:
         found = _Page([a_box(1, 0, 0, 4000000, 400000, "したの文字"),
-                       a_box(2, 0, 100000, 4000000, 400000, "かさねた文字", name="pam:layer:2")]).findings()
+                       a_box(2, 0, 100000, 4000000, 400000, "かさねた文字", name="pam:card:rows.0.cells.0.layers.0:2")]).findings()
         self.assertEqual(found, [], f"重ねた物と下の物の組が上がった: {[f.why for f in found]}")
 
     def test_two_parts_laid_over_one_another_are_still_found(self) -> None:
-        found = _Page([a_box(1, 0, 0, 4000000, 400000, "かさねた一つ目", name="pam:layer:1"),
-                       a_box(2, 0, 100000, 4000000, 400000, "かさねた二つ目", name="pam:layer:2")]).findings()
+        found = _Page([a_box(1, 0, 0, 4000000, 400000, "かさねた一つ目", name="pam:card:rows.0.cells.0.layers.0:1"),
+                       a_box(2, 0, 100000, 4000000, 400000, "かさねた二つ目", name="pam:card:rows.0.cells.0.layers.1:2")]).findings()
         self.assertTrue(found, "重ねた物どうしの重なりが上がらない")
 
-    def test_a_name_with_another_tag_is_counted_as_before(self) -> None:
+    def test_a_name_whose_place_does_not_run_through_layers_is_counted_as_before(self) -> None:
         found = _Page([a_box(1, 0, 0, 4000000, 400000, "したの文字"),
-                       a_box(2, 0, 100000, 4000000, 400000, "セルの部品", name="pam:cell-part:2")]).findings()
-        self.assertTrue(found, "印 layer でない図形の重なりが上がらない")
+                       a_box(2, 0, 100000, 4000000, 400000, "セルの部品", name="pam:cell-part:rows.0.cells.0.table.1.1:2")]).findings()
+        self.assertTrue(found, "位置が layers を通らない図形の重なりが上がらない")
 
 
 class TextOverTheLayout(unittest.TestCase):
