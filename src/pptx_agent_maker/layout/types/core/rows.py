@@ -215,7 +215,7 @@ def rows_least(page: Page, spec: Spec, rows, width: int, where: str) -> int | No
 
 def _floor(page: Page, spec: Spec, entry: tuple, number: int, where: str) -> int:
     """The lowest a laid row stands: its tallest cell at its floor (= a cell with no floor at its own height, by `fit` when it has none)."""
-    _row, cells, _height, _weight, grows_with_page = entry
+    _row, cells, _height, _weight, _grows = entry
     lows = []
     for index, (cell, column, natural) in enumerate(cells, start=1):
         what = f"{where}: row {number}, cell {index}"
@@ -391,9 +391,11 @@ def place_cell(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | No
     """
     part = cell_part(cell, what)
     if natural is not None and natural > rect.height and part.traits.stops_short:
+        hint = part.overflow_hint(page, spec, part.read(spec, cell, what), rect.width, what)
         raise PageFullError(
             f"{what}: this {part.name} needs {natural} EMU of height and its row has {rect.height} — "
-            "give the row a larger `weight`, or take something off the page; nothing will shrink")
+            "give the row a larger `weight`, or take something off the page; nothing will shrink"
+            + (f" ({hint})" if hint else ""))
     fitted = rect if natural is None else standing(rect, min(natural, rect.height), cell.get("valign", "top"))
     with said_from(what, typed=True):
         return part.draw(page, spec, part.read(spec, cell, what), rect, what,
@@ -676,7 +678,7 @@ def _by_fit(page: Page, spec: Spec, laid: list, left_over: int, fitting: bool, w
     if fitting or not sharing or left_over <= 0 or any("weight" in entry[0] for _number, entry in sharing):
         return laid
     wanted: dict[int, int] = {}
-    for number, (_row, cells, _height, _weight, grows_with_page) in sharing:
+    for number, (_row, cells, _height, _weight, _grows) in sharing:
         try:
             heights = [natural if natural is not None else cell_fit(page, spec, cell, column.width,
                                                                     f"{where}: row {number}, cell {index}")

@@ -668,12 +668,24 @@ class WhatTheTypesRefuse(unittest.TestCase):
             build({**self.CARDS, "buckets": [["しょう 1", items], ["しょう 2", items]]})
         self.assertIn("this outline needs", str(stopped.exception))
 
-    def test_cards_that_do_not_fit_say_how_tall_the_list_is_and_where_it_stops(self):
-        """⚠ **足りない高さを、段と部品の名前つきで言う。**行の数と折れた行の名指しは、`compose` の止める文には無い (= 報告に書いた)。"""
+    def test_cards_that_do_not_fit_say_how_many_lines_and_which_fold(self):
+        """⚠ **足りない高さだけを言っていた。**直す側は行を削っては数字が動くかを試すしかなかった。"""
         items = [f"こうもく {number}" for number in range(1, 16)]
         with self.assertRaises(PageFullError) as stopped:
             build({**self.CARDS, "buckets": [["しょう 1", items], ["しょう 2", items]]})
-        self.assertRegex(str(stopped.exception), r"row 1, cell 1: this outline needs \d+ EMU of height and its row has \d+")
+        said = str(stopped.exception)
+        self.assertRegex(said, r"row 1, cell 1: this outline needs \d+ EMU of height and its row has \d+")
+        self.assertIn("it holds 32 lines (2 at the first level and 30 under them), none of them folded", said)
+        long = "ながい こうもく " * 12
+        with self.assertRaises(PageFullError) as stopped:
+            build({**self.CARDS, "buckets": [["しょう 1", [long] + items], ["しょう 2", items]]})
+        self.assertRegex(str(stopped.exception), r"and 1 of them fold: 'ながい こうもく ながい こうもく なが' takes [2-9] lines")
+
+    def test_a_part_with_nothing_to_add_stops_with_the_height_alone(self):
+        with self.assertRaises(PageFullError) as stopped:
+            build({"type": "compose", "title": "A page", "rows": [
+                {"cells": [{"points": [f"line {n}" for n in range(60)]}]}, {"cells": [{"figure": "wide.png"}]}]})
+        self.assertNotIn("it holds", str(stopped.exception))
 
     def test_only_the_agenda_takes_its_looks(self):
         for key, value in (("highlight_tone", "accent"), ("numbers", "circled")):

@@ -118,6 +118,14 @@ class Part(Protocol):
         """
         return None
 
+    def overflow_hint(self, page: Page, spec: Spec, read: Any, width: int, what: str) -> str | None:
+        """What to say after the stop of a part of its own height that does not fit its row, so the one who writes it knows what to cut.
+
+        書かなければ None (= 高さの数字だけを言う)。一覧のように、行の数や折れた行が高さを決める部品が、数えた中身を言う
+        (= `place_cell` が、止める文の後ろに付ける)。
+        """
+        return None
+
     def natural_width(self, page: Page, spec: Spec, read: Any, what: str) -> int | None:
         """The width the part takes for its own words when its cell says `weight = "content"`; None for a part that has none.
 

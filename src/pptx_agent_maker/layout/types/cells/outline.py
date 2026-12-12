@@ -79,6 +79,15 @@ class Outline(Part):
         laid = _lay(page, read, width)
         return sum(each.height + each.before for each in laid)
 
+    def overflow_hint(self, page: Page, spec: Spec, read: list[Line], width: int, what: str) -> str | None:
+        """How many lines the outline holds, and which of them fold (= what to cut, without trying a number after a number)."""
+        laid = _lay(page, read, width)
+        first = sum(1 for each in laid if not each.line.indent)
+        folded = [f"{each.line.text[:20]!r} takes {round(each.height / page.theme.line_height(each.size))} lines"
+                  for each in laid if each.height > page.theme.line_height(each.size)]
+        return (f"= it holds {len(laid)} lines ({first} at the first level and {len(laid) - first} under them)"
+                + (f", and {len(folded)} of them fold: {'; '.join(folded)}" if folded else ", none of them folded"))
+
     def draw(self, page: Page, spec: Spec, read: list[Line], rect: Rect, what: str, room: Room) -> Rect | None:
         theme, s = page.theme, page.theme.spacing
         top = room.stood.top

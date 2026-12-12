@@ -1,0 +1,34 @@
+# What a part of its own height says after the stop when it does not fit its row (`overflow_hint`): an outline says how many lines it
+# holds and which of them fold.
+
+tests = ["tests/layout/test_types.py"]
+
+[[mutant]]
+name = "the stop of a part that does not fit says nothing of what the part counted"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "            + (f\" ({hint})\" if hint else \"\"))"
+new = "            )"
+
+[[mutant]]
+name = "an outline counts every line as one of the first level"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "first = sum(1 for each in laid if not each.line.indent)"
+new = "first = len(laid)"
+
+[[mutant]]
+name = "an outline says no line folds"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "for each in laid if each.height > page.theme.line_height(each.size)]"
+new = "for each in laid if False]"
+
+[[mutant]]
+name = "an outline says every line that folds takes one"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "takes {round(each.height / page.theme.line_height(each.size))} lines"
+new = "takes 1 lines"
+
+[[mutant]]
+name = "an outline counts its lines at the width of the body, not of its cell"
+file = "src/pptx_agent_maker/layout/types/cells/outline.py"
+old = "laid = _lay(page, read, width)\n        first"
+new = "laid = _lay(page, read, 10 ** 9)\n        first"

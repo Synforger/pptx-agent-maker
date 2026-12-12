@@ -82,6 +82,7 @@ def no_legend(spec: Spec, rows: list, where: str, box: str) -> None:
         raise PageTypeError(f"{where}: a legend cell inside a {box} would list the grounds a second time, under the page "
                             "too — the legend stands under the page, or in a cell of a compose page")
 
+
 def _legend_cells(lines) -> int:
     """The cells that hold the legend under these rows (a row is `{ cells = [ … ] }`), however deep they nest.
 
