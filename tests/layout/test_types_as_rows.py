@@ -258,5 +258,35 @@ class ARoadAsRows(unittest.TestCase):
         self.assertIn("roadmap: stage 1, node 1", str(stopped.exception))
 
 
+class AChartAFlowAndAnAgendaAsRows(unittest.TestCase):
+    """`chart`: one chart cell; `flow`: rows (or a grid in a cell); `agenda`: one row of a list and the chapters."""
+
+    CHART = {"kind": "column", "categories": ["a", "b"], "series": [{"name": "s", "values": [1, 2]}]}
+
+    def test_a_chart_is_one_chart_in_a_row_that_takes_the_body(self) -> None:
+        typed = build({"type": "chart", "title": "A page", "chart": self.CHART})
+        written = build({"type": "compose", "title": "A page", "rows": [{"cells": [{"chart": self.CHART}]}]})
+        self.assertEqual(written.build(), typed.build())
+
+    def test_a_flow_that_runs_right_is_the_rows_of_its_names_nodes_and_what_is_settled(self) -> None:
+        stages = [{"name": "In", "nodes": [["A", "a"]], "settled": "done"}, {"name": "Out", "nodes": [["B", "b"]]}]
+        typed = build({"type": "flow", "title": "A page", "stages": stages, "no_figure": "the flow alone"})
+        rows = [{"gap": "s", "cells": [{"text": "In", "role": "stage"}, {"text": "", "weight": 0.18},
+                                       {"text": "Out", "role": "stage"}]},
+                {"gap": "s", "above": "s", "cells": [
+                    {"rows": [{"above": "s", "cells": [{"card": ["A", "a"], "fit": True}]}]},
+                    {"text": "→", "role": "marker", "weight": 0.18},
+                    {"rows": [{"above": "s", "cells": [{"card": ["B", "b"], "fit": True}]}]}]},
+                {"gap": "s", "above": "s", "cells": [{"text": "done", "role": "remark"}, {"text": "", "weight": 0.18},
+                                                     {"text": "", "role": "remark"}]}]
+        written = build({"type": "compose", "title": "A page", "rows": rows, "no_figure": "the flow alone"})
+        self.assertEqual(written.build(), typed.build())
+
+    def test_an_agenda_is_one_row_of_a_list_and_its_chapters(self) -> None:
+        typed = build({"type": "agenda", "title": "A page", "buckets": [["One", ["a"]], ["Two", []]], "highlight": 1})
+        self.assertEqual(2, len(of_kind(typed, "box")))
+        self.assertEqual(1, len(of_kind(typed, "points")))
+
+
 if __name__ == "__main__":
     unittest.main()

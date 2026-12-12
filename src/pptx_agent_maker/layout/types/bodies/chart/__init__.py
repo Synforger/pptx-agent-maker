@@ -76,7 +76,7 @@ from ....parts.elements import Chart
 from ....parts.page import Page
 from ....parts.scales import MOST_TICKS
 from ...core.read import Spec
-from ...core.registry import PageTypeError, register
+from ...core.registry import PageTypeError
 from .aligned import place_aligned
 from .bands import held_bands
 from .bars import KEYS, KINDS, plain, read_plan, readable, waterfall
@@ -90,12 +90,6 @@ from .strip import RING_OVER, STRIP_MARK, place_strip
 #: 外から読まれる名前 (= 一覧の説明と、試験が使う定数)
 __all__ = ("CALLOUT_KEYS", "KEYS", "KINDS", "MARK", "MOST_SLICES", "MOST_TICKS", "RING_OVER", "SERIES_KEYS",
            "STRIP_MARK", "place_chart")
-
-
-@register("chart", needs=["chart"])
-def _chart(page: Page, spec: Spec, area: Rect) -> None:
-    """One chart holding the body."""
-    place_chart(page, spec, spec.get("chart"), area, "chart")
 
 
 def place_chart(page: Page, spec: Spec, written, rect: Rect, what: str, *,

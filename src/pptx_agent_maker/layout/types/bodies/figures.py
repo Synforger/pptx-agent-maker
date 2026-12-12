@@ -1,4 +1,4 @@
-"""Pictures as the body: one, several side by side, or a grid. Each is written as rows of `figure` cells."""
+"""Pictures and a chart as the body: one picture, several side by side, a grid of them, or one chart. Each is written as rows of cells."""
 
 from __future__ import annotations
 
@@ -25,6 +25,12 @@ def _items(spec: Spec) -> list[tuple[object, str]]:
 def _figure(spec: Spec) -> dict:
     """One image holding the body."""
     return {"rows": [{"cells": [_picture(spec.get("figure"), spec.text("caption"))]}]}
+
+
+@expansion("chart", needs=["chart"], figure=True)
+def _chart(spec: Spec) -> dict:
+    """One chart holding the body, drawn by the `chart` cell (= `bodies/chart/`)."""
+    return {"rows": [{"cells": [{"chart": spec.get("chart")}]}]}
 
 
 @expansion("figures", needs=["figures"], figure=True)

@@ -187,3 +187,15 @@ name = "a node of a road may hold rows"
 file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
 old = "            read_card(spec, node, f\"roadmap: stage {number}, node {index}\")"
 new = "            pass"
+
+[[mutant]]
+name = "a chart page puts its chart in a cell that is not the chart's"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = '    return {"rows": [{"cells": [{"chart": spec.get("chart")}]}]}'
+new = '    return {"rows": [{"cells": [{"text": "chart"}]}]}'
+
+[[mutant]]
+name = "a flow that runs right is not told the gaps between the cells of its rows"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = '    rows = [{"gap": "s", "cells": heading}, {"gap": "s", "above": "s", "cells": stacks}]'
+new = '    rows = [{"cells": heading}, {"above": "s", "cells": stacks}]'

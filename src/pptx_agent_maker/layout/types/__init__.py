@@ -152,6 +152,18 @@ def describe() -> str:
                  'on = "y2" (= a line on the second value axis, on the right) }], y2 (= the name of that axis), x, y')
     lines.append(f'  a pie, a donut: kind = "pie" | "donut", categories (= the slices, at most {chart.MOST_SLICES}), '
                  "series = [one { name, values }] or data, highlight, highlight_tone")
+    lines.append('  on a chart of categories: percent = true (= stacked columns or areas to 100%), '
+                 'target = [{ value, name }] (= a line across a column, line or area chart), '
+                 'a series\' error = a number or one for each category (= error bars on a bar, column or line) and trend = '
+                 '"linear" | "exponential" | "logarithmic" | "polynomial" | "power" | "moving_average" (= a trendline on a column or line); '
+                 'kind = "radar" (= one spoke for each category), kind = "bubble" (= points = [[x, y, size], …]), '
+                 'kind = "histogram" (= series = [{ name, values = [the raw numbers] }], bins = how many intervals)')
+    lines.append('  drawn with shapes, the numbers written as a table like any chart (series = [{ name, values }], categories): '
+                 'treemap (= one rectangle for each category, its area its share), funnel (= one stage under another, as wide as '
+                 'its value), heatmap (= a cell for each series and category, as deep as its value), gauge (= a half-ring dial for '
+                 'each category, filled from `min` to `max` (= 0 to 100 unwritten)), boxplot (= five series in order: the smallest, the first quartile, the median, '
+                 'the third quartile, the largest), sankey (= each series a node a flow leaves, each category a node it enters, the '
+                 'value the flow), stock (= four series in order: opening, high, low, closing)')
     lines.append('  a scatter:   kind = "scatter", x, y (= the names of its axes), '
                  'series = [{ name, points = [[x, y] or [x, y, "its name"], …], tone }] or data = "x.csv", '
                  "highlight, grid")
