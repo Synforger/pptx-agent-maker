@@ -330,6 +330,17 @@ class TakingAnEditOfNestedPages(unittest.TestCase):
         self.assertEqual("import", self._pages()[3]["kind"])
         self.assertEqual(["declare"] * 3 + ["import"] + ["declare"], [page["kind"] for page in self._pages()])
 
+    def test_a_word_painted_red_keeps_the_page_as_edited_with_the_word_on_it(self) -> None:
+        """⚠ 赤は、過去の資料の注目マークの色でもある ― 凍らせた版を持ち込む時に、赤い字を消さない。"""
+        def paint(deck) -> None:
+            self._runs(deck, 3, "ひとつめ")[0].font.color.rgb = RGBColor(0xFF, 0x00, 0x00)
+        self._edit(paint)
+        code, said = self._apply()
+        self.assertEqual(0, code, said)
+        self.assertEqual("import", self._pages()[3]["kind"])
+        self.assertIn("ひとつめ", [t for page in read(self.root / "nested.pptx") for t in page.texts()])
+        self._rebuilds_as_edited()
+
     def test_a_page_that_a_declared_edit_would_not_bake_as_edited_keeps_the_page_as_edited(self) -> None:
         """⚠ 焼き直しの確かめが効いていることを、箱の中の字だけを広げた頁で見る (= 重ねた部品の外の箱は動かず、割合では言えない)。"""
         def widen(deck) -> None:
