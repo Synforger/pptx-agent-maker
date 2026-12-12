@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import difflib
 import os
+import posixpath
 import re
 import shutil
 import tempfile
@@ -44,6 +45,9 @@ from .fold import keep_safe
 from ..diff.compare import page_changes
 from ..history import record
 from ..ledger import last_machine_build, remember, touched_by_hand
+
+#: グラフの部品を読む時の名前空間 (= `c:` はグラフの部品、`r:` は頁の中の関係の id)
+_CHART_NS = {**NS, "c": "http://schemas.openxmlformats.org/drawingml/2006/chart"}
 
 #: 形を比べる前に落とすもの (= 保存のたびに PowerPoint が書き換える印と、文言そのもの)
 _UNSHAPE = (
@@ -80,6 +84,8 @@ class _Page:
     shape: str
     pictures: tuple[bytes, ...]
     picture_names: tuple[str, ...]
+    #: 頁が持つグラフの部品 (`ppt/charts/chartN.xml`) を、頁に現れる順に、保存の揺れを均して並べた物
+    charts: tuple[bytes, ...] = ()
 
 
 def apply(workspace, deck_name: str) -> Applied:
@@ -157,11 +163,14 @@ def _take(i, j, old: _Page, new: _Page, raw: dict, manifest: Manifest, workspace
     """One page: unchanged, a text or picture change written into its entry, or the edited page."""
     entry = manifest.entries[i]
     page = page_label(i + 1, reference_first)
-    if old.texts == new.texts and old.shape == new.shape and old.pictures == new.pictures:
+    if (old.texts == new.texts and old.shape == new.shape and old.pictures == new.pictures
+            and old.charts == new.charts):
         result.rows.append(_row("kept", old, new, i, j, reference_first, edited_first))
         return i
     row = _row("", old, new, i, j, reference_first, edited_first)
-    same_shape = old.shape == new.shape and len(old.pictures) == len(new.pictures)
+    # グラフの部品が違う頁は、文言や絵の写しでは直しを運べない (= 値は宣言の `series.values` に在る)
+    same_shape = (old.shape == new.shape and len(old.pictures) == len(new.pictures)
+                  and old.charts == new.charts)
 
     if same_shape and old.pictures == new.pictures and len(old.texts) == len(new.texts):
         changed = [(a, b) for a, b in zip(old.texts, new.texts) if a != b]
@@ -184,9 +193,11 @@ def _take(i, j, old: _Page, new: _Page, raw: dict, manifest: Manifest, workspace
         result.rows.append({**row, "how": "pictures", "pictures": names})
         return {**raw, "pictures": names}
 
+    what = ("a chart's numbers or format, position, size, format, or text in a new place"
+            if old.charts != new.charts else "position, size, format, or text in a new place")
     result.notes.append(
-        f"{page}: changed in a way the manifest cannot say (position, size, format, or text in a "
-        f"new place) — now imported as it was edited, from {shelf} {page_label(j + 1, edited_first)}")
+        f"{page}: changed in a way the manifest cannot say ({what}) — now imported as it was "
+        f"edited, from {shelf} {page_label(j + 1, edited_first)}")
     result.rows.append({**row, "how": "edited"})
     return {"kind": "import", "deck": shelf, "page": j + 1, "why": "PowerPoint で整えた頁"}
 
@@ -274,8 +285,24 @@ def _pages(deck: Path) -> list[_Page]:
                 name = media.rsplit("/", 1)[-1]
                 blobs.append(archive.read(f"ppt/media/{name}") if name else b"")
                 names.append(name)
-            out.append(_Page(texts[number], shape, tuple(blobs), tuple(names)))
+            charts = _chart_parts(archive, xml, target)
+            out.append(_Page(texts[number], shape, tuple(blobs), tuple(names), charts))
     return out
+
+
+def _chart_parts(archive: zipfile.ZipFile, slide_xml: str, target: dict[str, str]) -> tuple[bytes, ...]:
+    """The chart parts a slide shows, in the order they stand on it, each as canonical XML without its extension list.
+
+    保存のたびに attribute の順や引用符が変わるので、そのまま比べず正準の形に均す。
+    """
+    out = []
+    for chart in load_part_text(slide_xml.encode("utf-8")).iterfind(".//c:chart", _CHART_NS):
+        name = posixpath.normpath(posixpath.join("ppt/slides", target.get(chart.get(f"{{{NS['r']}}}id"), "")))
+        root = load_part_text(archive.read(name))
+        for extension in root.xpath("//c:extLst", namespaces=_CHART_NS):
+            extension.getparent().remove(extension)
+        out.append(etree.tostring(root, method="c14n"))
+    return tuple(out)
 
 
 def _manifest_for(workspace, deck: str) -> Path:
@@ -336,4 +363,7 @@ def _verify(workspace, staged: Path, edited: Path, *, assets: str, first_number:
                                  "nothing was written")
             if a.pictures != b.pictures:
                 raise ApplyError(f"{where} would not show the pictures it was edited to; "
+                                 "nothing was written")
+            if a.charts != b.charts:
+                raise ApplyError(f"{where} would not show the charts it was edited to; "
                                  "nothing was written")

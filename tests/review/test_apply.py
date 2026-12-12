@@ -13,6 +13,7 @@ BARE_PAGE_TYPE = True
 
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -24,6 +25,7 @@ from pathlib import Path
 from unittest import mock
 
 from pptx import Presentation
+from pptx.chart.data import CategoryChartData
 from pptx.util import Emu
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
@@ -85,6 +87,25 @@ figure = "wide.png"
 kind = "declare"
 type = "compose"
 title = "インラインで書いた頁"
+conclusion = "d"
+rows = [ { cells = [ { card = { heading = "に", body = "ほん" } }, { figure = "wide.png" } ] } ]
+'''
+
+#: グラフの頁と、グラフの無い頁
+W3 = '''specimen = "specimen.pptx"
+out = "w3.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "グラフの頁"
+conclusion = "c"
+rows = [ { cells = [ { chart = { kind = "column", categories = ["Q1", "Q2"], series = [{ name = "N", values = [3, 5] }], y = "orders", x = "quarter" } }, { card = { heading = "いち", body = "ほんぶん" } } ] } ]
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "グラフの無い頁"
 conclusion = "d"
 rows = [ { cells = [ { card = { heading = "に", body = "ほん" } }, { figure = "wide.png" } ] } ]
 '''
@@ -311,6 +332,44 @@ class TakingAnEditIn(unittest.TestCase):
         self.assertEqual(2, len(pages))
         self.assertEqual("ほんぶん", pages[0]["rows"][0]["cells"][0]["card"]["body"])
         self.assertEqual("ホン", pages[1]["rows"][0]["cells"][0]["card"]["body"])
+
+    def _chart_values(self, deck: str) -> list[str]:
+        """The numbers each chart part of the deck holds, in the order of the parts."""
+        with zipfile.ZipFile(self.root / f"{deck}.pptx") as archive:
+            parts = sorted(n for n in archive.namelist() if re.fullmatch(r"ppt/charts/chart\d+\.xml", n))
+            return [v for n in parts for v in re.findall(r"<c:v>(.*?)</c:v>", archive.read(n).decode("utf-8"))]
+
+    def _built_with_a_chart(self) -> None:
+        (self.root / "w3.toml").write_text(W3, encoding="utf-8")
+        self.assertEqual(self._run("build", str(self.root), "w3", "--skip-checks")[0], 0)
+
+    def test_a_chart_whose_numbers_were_edited_is_not_taken_in_as_unchanged(self) -> None:
+        """グラフの値の直しは、頁の XML にも文言にも出ない ― 成功と言って黙って失わず、人の版を正にして知らせる。"""
+        self._built_with_a_chart()
+        deck = Presentation(str(self.root / "w3.pptx"))
+        data = CategoryChartData()
+        data.categories = ["Q1", "Q2"]
+        data.add_series("N", (30, 5))
+        next(s for s in deck.slides[0].shapes if s.has_chart).chart.replace_data(data)
+        deck.save(str(self.root / "w3.pptx"))
+        edited = self._chart_values("w3")
+        code, said = self._apply("w3")
+        self.assertEqual(code, 0, said)
+        self.assertEqual("import", self._pages("w3")[0]["kind"], "the edited chart was dropped from the manifest")
+        self.assertIn("chart", said)
+        code, said = self._run("build", str(self.root), "w3", "--skip-checks")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(edited, self._chart_values("w3"), "the next build put the old numbers back")
+
+    def test_a_chart_nobody_touched_keeps_its_page_declared(self) -> None:
+        """保存し直しだけで変わるグラフの XML の揺れは、直しと読まない。"""
+        self._built_with_a_chart()
+        deck = Presentation(str(self.root / "w3.pptx"))
+        self._retext(deck, "ほん", "ホン")
+        deck.save(str(self.root / "w3.pptx"))
+        code, said = self._apply("w3")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(["declare", "declare"], [p["kind"] for p in self._pages("w3")])
 
     def test_nothing_changed_is_said(self) -> None:
         code, said = self._apply()
