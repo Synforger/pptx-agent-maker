@@ -70,31 +70,31 @@ new = "for part in parts for shape in shapes_in(part)"
 
 [[mutant]]
 name = "the title is written as a text box whatever the layout offers"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = '    titled = element.kind == "title" and theme.under.title'
 new = "    titled = False"
 
 [[mutant]]
 name = "every text on the page becomes the title placeholder"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = '    titled = element.kind == "title" and theme.under.title'
 new = "    titled = theme.under.title"
 
 [[mutant]]
 name = "the title carries the toolkit's colour into the placeholder"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "            if titled:\n                continue\n"
 new = ""
 
 [[mutant]]
 name = "the title's insets are left to the layout"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "        body.set(side, str(inset))"
 new = "        pass"
 
 [[mutant]]
 name = "the title keeps the text box's own no-fill"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = '    for own in ("a:prstGeom", "a:noFill"):'
 new = '    for own in ("a:prstGeom",):'
 
@@ -182,31 +182,31 @@ new = "number=tuple(_SAID.findall(frame.group(1)))[:1] if frame else (),"
 
 [[mutant]]
 name = "the number is never written"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_deck.py"
 old = "    if theme.under.number:\n        _number(slide, theme)"
 new = "    if False:\n        _number(slide, theme)"
 
 [[mutant]]
 name = "every declared page gets a number whatever the deck does"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_deck.py"
 old = "    if theme.under.number:\n        _number(slide, theme)"
 new = "    if True:\n        _number(slide, theme)"
 
 [[mutant]]
 name = "the frame is always called by the shipped specimen's number"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_deck.py"
 old = "        held.set(name, value)"
 new = "        held.set(name, \"12\" if name == \"idx\" else value)"
 
 [[mutant]]
 name = "the number takes the id of the first shape on the page"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_deck.py"
 old = """id="{slide.shapes._next_shape_id}" name="Slide Number\""""
 new = """id="2" name="Slide Number\""""
 
 [[mutant]]
 name = "the number is written without the field the reader fills"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_deck.py"
 old = """<a:fld id="{NUMBER_FIELD}" type="slidenum">"""
 new = """<a:fld id="{NUMBER_FIELD}" type="datetime1">"""
 

@@ -89,31 +89,31 @@ new = "        if False and right - left - lead"
 
 [[mutant]]
 name = "the title's paragraph does not stand in by the small words"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "    properties.set(\"marL\", str(lead.width))\n"
 new = ""
 
 [[mutant]]
 name = "the title's first line does not start at the left edge under the small words"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "    properties.set(\"indent\", str(-lead.width))\n"
 new = ""
 
 [[mutant]]
 name = "no tab stop where the title starts"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "    properties.append(tabs)\n"
 new = ""
 
 [[mutant]]
 name = "no tab between the small words and the title"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = 'for words in ("\t", line) if element.lead and index == 0 else (line,):'
 new = "for words in (line,):"
 
 [[mutant]]
 name = "the small words carry no look of their own and take the title's"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "    run.font.size = Pt(lead.size)\n    run.font.bold = True\n    run.font.color.rgb = _colour(lead.colour)\n"
 new = ""
 

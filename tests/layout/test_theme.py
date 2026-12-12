@@ -32,7 +32,7 @@ from pptx_agent_maker.layout.tokens import DEFAULT, ThemeError, theme_from  # no
 from pptx_agent_maker.project import Workspace, WorkspaceError  # noqa: E402
 from pptx_agent_maker.project.files.manifest import Manifest  # noqa: E402
 from pptx_agent_maker.layout.tokens import Palette, Theme, Type  # noqa: E402
-from pptx_agent_maker.write.pptx import NO_TABLE_STYLE  # noqa: E402
+from pptx_agent_maker.write.pptx._table import NO_TABLE_STYLE  # noqa: E402
 
 TEMPLATE_SPECIMEN = REPO / "src" / "pptx_agent_maker" / "templates" / "project" / "specimen.pptx"
 

@@ -132,12 +132,12 @@ new = "alone = middle and not (heading and body)"
 
 [[mutant]]
 name = "the writer puts words that ask for the middle at the top"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "MSO_ANCHOR.MIDDLE if element.middle or element.kind in {"
 new = "MSO_ANCHOR.MIDDLE if element.kind in {"
 
 [[mutant]]
 name = "the writer puts every card's words in the middle"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "MSO_ANCHOR.MIDDLE if element.middle or element.kind in {"
 new = 'MSO_ANCHOR.MIDDLE if element.middle or element.kind.startswith("box_") or element.kind in {'

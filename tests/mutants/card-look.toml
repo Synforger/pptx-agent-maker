@@ -286,25 +286,25 @@ new = "    return 0"
 
 [[mutant]]
 name = "a bulleted paragraph is written as a plain one"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "        if element.bullets:\n            _bulleted(paragraph, element.size)"
 new = "        if False:\n            _bulleted(paragraph, element.size)"
 
 [[mutant]]
 name = "a bullet's first line does not hang"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = 'properties.set("indent", str(-indent))'
 new = 'properties.set("indent", str(indent))'
 
 [[mutant]]
 name = "a bullet's wrapped lines do not stand in"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = 'properties.set("marL", str(indent))'
 new = 'properties.set("marL", "0")'
 
 [[mutant]]
 name = "a bullet is not a dot"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = '{"char": "\u2022"}'
 new = '{"char": "-"}'
 

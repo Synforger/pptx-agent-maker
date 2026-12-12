@@ -4,13 +4,13 @@ tests = ["tests/layout/test_compose.py"]
 
 [[mutant]]
 name = "code is wrapped like any other words"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = '"marker", "code"}'
 new = '"marker"}'
 
 [[mutant]]
 name = "the face of a text of its own is ignored"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "run.font.name = element.family or theme.type.family"
 new = "run.font.name = theme.type.family"
 

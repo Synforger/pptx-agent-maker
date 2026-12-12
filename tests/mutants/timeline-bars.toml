@@ -7,7 +7,7 @@ tests = ["tests/layout/test_timeline_bars.py", "tests/layout/test_timeline.py", 
 
 [[mutant]]
 name = "the line breaks of a name are kept in one run"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
 old = '''    for index, line in enumerate(element.text.split("\n")):
         paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
         paragraph.alignment = ALIGN[element.align]
@@ -19,7 +19,7 @@ new = '''    for index, line in enumerate([element.text]):
 
 [[mutant]]
 name = "only the first line of a name is aligned"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
 old = '''        paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
         paragraph.alignment = ALIGN[element.align]
         run = paragraph.add_run()'''

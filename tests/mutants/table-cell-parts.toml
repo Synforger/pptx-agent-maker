@@ -12,7 +12,7 @@ new = "tallest = max(tallest, words)"
 
 [[mutant]]
 name = "the rows are written one line tall, whatever the page laid"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "element.heights or [theme.table_row_height()] * rows"
 new = "[theme.table_row_height()] * rows"
 
