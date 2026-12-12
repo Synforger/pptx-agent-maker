@@ -155,12 +155,6 @@ old = '    if theme.box_height == "page" and wanted < area.height:'
 new = "    if False:"
 
 [[mutant]]
-name = "a roadmap does not take the rest of the page"
-file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
-old = "    stacks, stack = fill_stacks(page, stacks, stack, area.height - head_height - gap, aligned)\n"
-new = ""
-
-[[mutant]]
 name = "a cards page has its cards placed by the page as well as by its own rows"
 file = "src/pptx_agent_maker/layout/types/__init__.py"
 old = '    area = whole if "cards" in owned else place_cards(page, spec, whole)'

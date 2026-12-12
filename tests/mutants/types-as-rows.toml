@@ -139,3 +139,51 @@ name = "the frame of a picture in a cell is the room the picture stands in"
 file = "src/pptx_agent_maker/layout/types/cells/figure.py"
 old = "                             frame=Rect(frame.left, frame.top, frame.width, max(frame.height - words, 0)))"
 new = "                             frame=stood)"
+
+[[mutant]]
+name = "the arrowheads of a road do not reach into the next column"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "            arrow[\"reach\"] = \"m\"              # 先は次の段の切り欠きに入る (= 次の列の頭まで)"
+new = "            pass"
+
+[[mutant]]
+name = "the first arrowhead of a road is not the flat one"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "            arrow[\"first\"] = True"
+new = "            pass"
+
+[[mutant]]
+name = "the goal of a road is not set apart"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "            arrow[\"goal\"] = True"
+new = "            pass"
+
+[[mutant]]
+name = "the nodes of a road are not stood under their stage by the small gap"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "rows.append({\"gap\": \"m\", \"above\": \"s\", \"cells\": stacks})"
+new = "rows.append({\"gap\": \"m\", \"above\": \"l\", \"cells\": stacks})"
+
+[[mutant]]
+name = "the nodes of a road that lines up are set apart by the medium gap"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "            rows.append({\"gap\": \"m\", \"above\": \"s\", \"cells\": ["
+new = "            rows.append({\"gap\": \"m\", \"above\": \"m\", \"cells\": ["
+
+[[mutant]]
+name = "the stacks of nodes of a road are not laid by the small gap between them"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "[{\"above\": \"s\", \"cells\": [{\"card\": node}]} for node in column]"
+new = "[{\"above\": \"m\", \"cells\": [{\"card\": node}]} for node in column]"
+
+[[mutant]]
+name = "the weights of the stages are not given to the nodes of a stage"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "if column else {\"text\": \"\", \"weight\": weight} for column, weight in zip(nodes, weights)]"
+new = "if column else {\"text\": \"\"} for column, weight in zip(nodes, weights)]"
+
+[[mutant]]
+name = "a node of a road may hold rows"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "            read_card(spec, node, f\"roadmap: stage {number}, node {index}\")"
+new = "            pass"

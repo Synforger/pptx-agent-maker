@@ -161,7 +161,7 @@ class WhatARoadRefuses(unittest.TestCase):
         many = [stage(f"S{n}", *[[f"N{n}{k}", "a body " * 12] for k in range(8)]) for n in range(3)]
         with self.assertRaises(PageFullError) as raised:
             road(many)
-        self.assertIn("roadmap", str(raised.exception))
+        self.assertIn("or two pages", str(raised.exception))
 
 
 def bare(name, **more):

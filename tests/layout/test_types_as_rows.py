@@ -192,5 +192,71 @@ class AFiguresFrameIsItsCell(unittest.TestCase):
         self.assertEqual(of_kind(plain, "figure")[0].frame.width, of_kind(named, "figure")[0].frame.width)
 
 
+class ARoadAsRows(unittest.TestCase):
+    """`roadmap`: a row of arrowheads, each reaching into the next column, then what each stage delivers under it."""
+
+    STAGES = [{"name": "Plan", "nodes": [["A", "a"], ["B", "b"]], "weight": 2}, {"name": "Build", "nodes": [["C", "c"]]},
+              {"name": "Ship", "goal": True}]
+
+    def road(self, theme=DEFAULT, **extra):
+        return build({"type": "roadmap", "title": "A page", "no_figure": "the road alone", "stages": self.STAGES, **extra}, theme)
+
+    def test_it_is_the_page_of_a_row_of_arrowheads_and_a_row_of_stacks(self) -> None:
+        arrows = [{"chevron": {"name": "Plan", "first": True, "reach": "m"}, "weight": 2},
+                  {"chevron": {"name": "Build", "reach": "m"}, "weight": 1}, {"chevron": {"name": "Ship", "goal": True}, "weight": 1}]
+        stacks = [{"rows": [{"above": "s", "cells": [{"card": ["A", "a"]}]}, {"above": "s", "cells": [{"card": ["B", "b"]}]}],
+                   "weight": 2},
+                  {"rows": [{"above": "s", "cells": [{"card": ["C", "c"]}]}], "weight": 1}, {"text": "", "weight": 1}]
+        written = build({"type": "compose", "title": "A page", "no_figure": "the road alone",
+                         "rows": [{"gap": "m", "cells": arrows}, {"gap": "m", "above": "s", "cells": stacks}]})
+        self.assertEqual(written.build(), self.road().build())
+
+    def test_a_stage_of_twice_the_weight_is_twice_as_wide(self) -> None:
+        built = self.road()
+        plan, build_ = (box_of(built, heading).rect for heading in ("A", "C"))
+        self.assertLess(abs(plan.width - 2 * build_.width), 3)
+
+    def test_the_arrowheads_stand_in_one_row_as_tall_as_the_tallest_name(self) -> None:
+        heights = {element.rect.height for element in self.road().build() if element.kind == "chevron"}
+        self.assertEqual(1, len(heights))
+
+    def test_a_road_of_arrowheads_alone_has_no_row_of_nodes(self) -> None:
+        built = build({"type": "roadmap", "title": "A page", "no_figure": "x", "stages": [{"name": "One"}, {"name": "Two"}]})
+        self.assertEqual(2, len(of_kind(built, "chevron")))
+        self.assertEqual(built.body.top, min(element.rect.top for element in built.build() if element.kind == "chevron"))
+        self.assertEqual(0, len(of_kind(built, "box")))
+
+    def test_the_nodes_of_a_row_that_lines_up_stand_as_tall_as_the_tallest_of_the_row(self) -> None:
+        stages = [{"name": "One", "nodes": [["A", "a " * 40], ["B", "b"]]}, {"name": "Two", "nodes": [["C", "c"], ["D", "d"]]}]
+        built = build({"type": "roadmap", "title": "A page", "no_figure": "x", "align_rows": True, "stages": stages})
+        self.assertEqual(box_of(built, "A").rect.height, box_of(built, "C").rect.height)
+        self.assertEqual(box_of(built, "B").rect.top, box_of(built, "D").rect.top)
+
+    def test_in_a_deck_that_uses_the_height_of_the_page_the_nodes_share_what_is_left(self) -> None:
+        built = self.road(theme_from({"box_height": "page"}))
+        self.assertEqual(built.body.bottom, box_of(built, "B").rect.bottom)
+        aligned = self.road(theme_from({"box_height": "page"}), align_rows=True)
+        self.assertEqual(aligned.body.bottom, box_of(aligned, "B").rect.bottom)
+
+    def test_the_rows_that_line_up_stand_the_small_gap_apart(self) -> None:
+        stages = [{"name": "One", "nodes": [["A", "a"], ["B", "b"]]}, {"name": "Two", "nodes": [["C", "c"], ["D", "d"]]}]
+        built = build({"type": "roadmap", "title": "A page", "no_figure": "x", "align_rows": True, "stages": stages})
+        self.assertEqual(DEFAULT.spacing.gap_s, box_of(built, "B").rect.top - box_of(built, "A").rect.bottom)
+
+    def test_a_stage_with_no_node_keeps_the_width_its_weight_gives_it(self) -> None:
+        wide = build({"type": "roadmap", "title": "A page", "no_figure": "x", "stages": [
+            {"name": "One", "nodes": [["A", "a"]]}, {"name": "Two", "weight": 3}, {"name": "Three", "nodes": [["C", "c"]]}]})
+        even = build({"type": "roadmap", "title": "A page", "no_figure": "x", "stages": [
+            {"name": "One", "nodes": [["A", "a"]]}, {"name": "Two"}, {"name": "Three", "nodes": [["C", "c"]]}]})
+        self.assertLess(box_of(wide, "A").rect.width, box_of(even, "A").rect.width)
+        self.assertGreater(box_of(wide, "C").rect.left, box_of(even, "C").rect.left)
+
+    def test_a_node_holds_words_and_an_icon_only(self) -> None:
+        with self.assertRaises(PageTypeError) as stopped:
+            build({"type": "roadmap", "title": "A page", "no_figure": "x", "stages": [
+                {"name": "One", "nodes": [{"heading": "A", "rows": [{"cells": [{"text": "x"}]}]}]}, {"name": "Two"}]})
+        self.assertIn("roadmap: stage 1, node 1", str(stopped.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
