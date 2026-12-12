@@ -78,10 +78,16 @@ def _ground(shape: Shape) -> bool:
     return not found or "<a:noFill/>" not in _LINE.sub("", found.group(0))
 
 
-def _boxed(shape: Shape, boxes: list[Shape]) -> bool:
-    """Whether the shape sits inside a box other than itself."""
-    return any(box is not shape and box.left <= shape.left and box.top <= shape.top
-               and shape.right <= box.right and shape.bottom <= box.bottom for box in boxes)
+def _lineage(shape: Shape, boxes: list[Shape]) -> tuple[int, ...]:
+    """The boxes the shape sits inside, from the outermost in (= their places in `boxes`; () on the bare page)."""
+    around = [(index, box) for index, box in enumerate(boxes) if box is not shape and box.left <= shape.left
+              and box.top <= shape.top and shape.right <= box.right and shape.bottom <= box.bottom]
+    return tuple(index for index, _box in sorted(around, key=lambda held: (-held[1].width * held[1].height, held[0])))
+
+
+def _siblings(one: tuple[int, ...], other: tuple[int, ...]) -> bool:
+    """Whether two shapes stand in the same box, or in boxes standing side by side in the same box (= one depth, one parent)."""
+    return len(one) == len(other) and one[:-1] == other[:-1]
 
 
 def run(deck: Path, config: dict | None = None) -> list[Finding]:
@@ -91,10 +97,10 @@ def run(deck: Path, config: dict | None = None) -> list[Finding]:
     for page in read(deck):
         shapes = [shape for shape in page.shapes() if shape.width >= MM and shape.height >= MM]
         boxes = [shape for shape in shapes if _ground(shape)]
-        boxed = {id(shape): _boxed(shape, boxes) for shape in shapes}
+        lineage = {id(shape): _lineage(shape, boxes) for shape in shapes}
         for index, one in enumerate(shapes):
             for other in shapes[index + 1:]:
-                if boxed[id(one)] != boxed[id(other)]:
+                if not _siblings(lineage[id(one)], lineage[id(other)]):
                     continue
                 miss = _miss(one, other)
                 if miss and round(miss[1] / MM, PLACES) > 0 and miss[1] < MM:

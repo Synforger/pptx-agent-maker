@@ -251,6 +251,41 @@ class ChecksFireTest(unittest.TestCase):
         self.assertTrue(near_alignment.run(self._words_beside_a_card("cards.pptx", 7560, both_boxed=True), {}),
                         "the headings of two cards side by side that miss by a hair went through")
 
+    def _nested(self, name: str, drop: int, *, second_in_card: bool, panels: bool = False) -> Path:
+        """Two lines at one height, 0.21 mm apart: the first in a card of a panel; the second in a card beside it,
+        or on the panel itself (= `panels`: two panels side by side on the page, a line in each, no card)."""
+        def box(slide, left: int, top: int, width: int, height: int) -> None:
+            slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Emu(left), Emu(top), Emu(width), Emu(height)).fill.solid()
+
+        def line(slide, left: int, top: int, words: str) -> None:
+            slide.shapes.add_textbox(Emu(left), Emu(top), Emu(1800000), Emu(300000)).text_frame.text = words
+
+        def place(slide):
+            box(slide, 500000, 500000, 3000000 if panels else 6000000, 2500000)
+            if panels:
+                box(slide, 4000000, 500000, 3000000, 2500000)
+            else:
+                box(slide, 600000, 800000, 2000000, 1400000)
+            if second_in_card and not panels:
+                box(slide, 3200000, 800000, 2000000, 1400000)
+            line(slide, 700000, 1000000, "in a card")
+            line(slide, 4100000 if panels else 3300000, 1000000 + drop, "beside it")
+        return raw_deck(self.dir / name, place)
+
+    def test_lines_in_two_cards_of_one_panel_are_siblings_and_a_line_on_the_panel_is_not(self) -> None:
+        """⚠ 箱が 2 段に入れ子になる頁で、入れ物の上の 1 行と、入れ物の中のカードの 1 行は兄弟ではない (= どちらも
+        「箱の中」で比べられた)。並んだカード 2 枚の見出しは、入れ物の中でも比べる。"""
+        self.assertTrue(near_alignment.run(self._nested("cards.pptx", 7560, second_in_card=True), {}),
+                        "the lines of two cards side by side in a panel went through")
+        self.assertEqual([], near_alignment.run(self._nested("panel.pptx", 7560, second_in_card=False), {}),
+                         "a line on the panel was compared with a line in a card of it")
+
+    def test_lines_in_boxes_that_stand_side_by_side_are_siblings(self) -> None:
+        """Two panels side by side on the page: a line in each (= one level in, the same parent) is compared."""
+        self.assertTrue(near_alignment.run(self._nested("panels.pptx", 7560, second_in_card=False, panels=True), {}),
+                        "a line in a panel and a line in the panel beside it went through")
+        self.assertEqual([], near_alignment.run(self._nested("level.pptx", 0, second_in_card=True), {}))
+
     def test_every_check_has_a_fixture_that_fires_it(self) -> None:
         """A check nobody proved is a check nobody can trust."""
         proven = {off_page.NAME, overlap.NAME, type_floor.NAME, empty_cells.NAME,
