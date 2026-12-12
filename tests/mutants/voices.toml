@@ -46,6 +46,6 @@ new = "traits = PartTraits(keeps_height=True, narrows=True)"
 
 [[mutant]]
 name = "the tail is left where the preset puts it"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
 old = "    shape.adjustments[0] = (2 * s.pad - rect.width / 2) / rect.width\n    shape.adjustments[1] = (rect.height / 2 + s.gap_m * 2 / 3) / rect.height\n"
 new = ""

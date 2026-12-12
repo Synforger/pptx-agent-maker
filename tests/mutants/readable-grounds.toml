@@ -4,7 +4,7 @@ tests = ["tests/layout/test_readable_grounds.py"]
 
 [[mutant]]
 name = "a table's heading row keeps white words on any accent"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "            ink = theme.palette.words_on(ground, theme.type.body, heading)\n"
 new = "            ink = theme.palette.paper if heading else theme.palette.ink\n"
 

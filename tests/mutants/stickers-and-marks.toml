@@ -128,18 +128,18 @@ new = "rows = [[str(value) for value in row] for row in written]"
 
 [[mutant]]
 name = "a mark is written in the project's own face"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "run.font.name = MARK_FACE if mark else theme.type.family"
 new = "run.font.name = theme.type.family"
 
 [[mutant]]
 name = "a mark names its face for the Latin script alone"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "            if mark:\n                _every_script(run, MARK_FACE)\n"
 new = ""
 
 [[mutant]]
 name = "the faces of a mark are written out of order"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_words.py"
 old = "    latin.addnext(east)\n    east.addnext(symbol)"
 new = "    latin.addnext(symbol)\n    symbol.addnext(east)"

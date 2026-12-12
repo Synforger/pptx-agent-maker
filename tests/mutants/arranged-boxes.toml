@@ -103,13 +103,13 @@ new = "    page.bar(shape, piece.text, style, size=size)"
 
 [[mutant]]
 name = "the written bar keeps its words in the middle though it holds rows"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
 old = "        frame.vertical_anchor = MSO_ANCHOR.TOP\n"
 new = "        frame.vertical_anchor = MSO_ANCHOR.MIDDLE\n"
 
 [[mutant]]
 name = "the written bar sets its top words with no room above them"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
 old = "        frame.margin_top = Emu(theme.spacing.bar_pad_y)\n"
 new = "        frame.margin_top = Emu(0)\n"
 

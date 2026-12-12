@@ -46,13 +46,13 @@ new = "return self.thinned(1 / self.SHADES)"
 
 [[mutant]]
 name = "a shaded cell keeps the ground of its row"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "            ground = (theme.palette.shade(element.shades[(r, c)]) if (r, c) in element.shades\n                      else theme.table_ground(heading, r - above))"
 new = "            ground = theme.table_ground(heading, r - above)"
 
 [[mutant]]
 name = "the words on a deep ground stay in the colour of the body"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "            ink = theme.palette.words_on(ground, theme.type.body, heading)\n"
 new = "            ink = theme.palette.paper if heading else theme.palette.ink\n"
 
@@ -64,6 +64,6 @@ new = "if not isinstance(level, int) or not 0 <= level <= Palette.SHADES:"
 
 [[mutant]]
 name = "only the first line of a cell is set in the page's type"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "    for paragraph in cell.text_frame.paragraphs:\n        paragraph.alignment = PP_ALIGN.CENTER if centre else PP_ALIGN.LEFT"
 new = "    for paragraph in cell.text_frame.paragraphs[:1]:\n        paragraph.alignment = PP_ALIGN.CENTER if centre else PP_ALIGN.LEFT"

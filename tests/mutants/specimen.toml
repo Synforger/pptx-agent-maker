@@ -4,7 +4,7 @@ tests = ["tests/project/test_template.py"]
 
 [[mutant]]
 name = "a filled shape keeps the theme's shape style"
-file = "src/pptx_agent_maker/write/pptx.py"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
 old = "    _edge(shape, element.outline, theme, dashed=element.dashed, heavy=element.heavy)\n    _plain(shape)\n    # A shape with no text"
 new = "    _edge(shape, element.outline, theme, dashed=element.dashed, heavy=element.heavy)\n    # A shape with no text"
 
