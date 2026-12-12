@@ -713,6 +713,53 @@ bars = [ { from = 0, to = 2, text = "build" } ]
   - 重ねる部品にも `id` を書け、`links` の矢印が付く。重ねた物と下の物の字の重なりは、検査 (`overlap`) が数えない
     (= 重ねた図形は名前に印 `layer` を持つ)。重ねた物どうしの重なりは今まで通り上がる
 
+#### 矢羽根・一覧・番号のカード (`chevron`・`outline`・`numbered`)
+
+道のり (`roadmap`) の矢羽根と、目次 (`agenda` の `look = "cards"`) の左の一覧と右のカードを、`compose` のマスの部品として置ける。
+型が描く物と同じ寸法・同じ色で、型の `roadmap`・`agenda` は変わらない。
+
+```toml
+[[pages.rows]]                                         # 矢羽根の段: 同じ段の矢羽根は一番高い名前に揃う
+[[pages.rows.cells]]
+chevron = { name = "11 月上旬 | 0.4.0", first = true, reach = true }
+[[pages.rows.cells]]
+chevron = { name = "12 月 | 0.5.0", reach = true }
+[[pages.rows.cells]]
+chevron = { name = "1.0", goal = true }
+
+[[pages.rows]]                                         # 目次: 左に一覧、右に見出しと番号のカード
+[[pages.rows.cells]]
+weight = 11
+outline = [
+  { text = "背景", bullet = "•", size = "stage", tone = "accent", bold = true, above = "s" },
+  { text = "なぜ作るか", bullet = "–", indent = 1, bullet_tone = "muted" },
+]
+[[pages.rows.cells]]
+weight = 10
+[[pages.rows.cells.rows]]
+[[pages.rows.cells.rows.cells]]
+text = "アジェンダ"
+role = "label"
+[[pages.rows.cells.rows]]
+weight = 1
+[[pages.rows.cells.rows.cells]]
+numbered = { number = 1, name = "背景", summary = "なぜ作るか", marked = true }
+```
+
+- **`chevron`** ― 矢羽根 1 つ。キーは `name` (= 要る。名前は矢羽根の中で折り返す)・`first` (= 最初の 1 つ。左が平ら。ほかは左が
+  切り欠き)・`goal` (= 到達点。濃い地で名前を一回り大きく。道の終わりなので `reach` は書けない)・`reach` (= 先を隣のマスの頭
+  まで伸ばす。`true` はマスとマスの間、`"s"`・`"m"`・`"l"` は使い方の `gap_s`・`gap_m`・`gap_l`。書かなければマスの中で尖る)と、
+  箱・棒と同じ見た目の 4 つ (`tone`・`icon`・`tentative`・`strong`。`tone` を書かなければ薄い地、`goal` は差し色)。
+  マスは矢羽根の高さまで使い、名前が入らなければ止まる
+- **`outline`** ― 行ごとに見た目の違う一覧。行は `{ text = "…" }` の表 (= 字だけの行は文字列でもよい)。行のキーは `text` (= 要る)・
+  `bullet` (= 行頭の印。書かなければ無し)・`indent` (= 字下げの段の数。1 段は `gap_l` と `gap_m` の合計)・`size` (= `caption`・`body`・
+  `stage`。書かなければ `body`)・`tone` (= 字の色。色の役か `ink`・`muted`。書かなければ `ink`)・`bullet_tone` (= 印の色。書かなければ
+  字と同じ)・`bold`・`above` (= この行の上の間。`row` は行と行の間、`s`・`m`・`l` は使い方の間。書かなければ `row`。最初の行は
+  空けない)。印は字と別の箱に置き、印の幅は字下げの段ごとに一番広い物に揃う (= 同じ段の字の頭が揃う)。行が多くて入らなければ止まる
+- **`numbered`** ― 左に番号の丸、右に名前 (= 太字) と要旨を置く角丸のカード。キーは `number` (= 丸の中の数)・`name` (= 要る)・`summary`・
+  `marked` (= 今の物。差し色の薄い地に差し色の丸)・`tone` (= `marked` の物の色の役。案件が名前を付けた地も書ける。`marked` の
+  ないカードに書くと止まる)。書かなければ灰。カードは置かれたマスを使い切るので、段に `weight` を書いて並べれば列の高さを等分する
+
 #### 何の中に何を置けるか (= 組み合わせで迷ったら、先にこの表)
 
 部品どうしを**並べる**のは、どの対も `compose` のマスで組める (= 横は同じ段のマス、縦は段、1 マスの中は `rows` か `panel`)。
@@ -725,6 +772,7 @@ bars = [ { from = 0, to = 2, text = "build" } ]
 | マスのカード | 言葉・アイコンと、その下の `rows` (= どの部品も) | 濃い地のカードの中へ字を直に → カードに入れるか、薄い地にする。札は `rows` を持てない |
 | `flow` のノード | 言葉・アイコンと、その下の `rows` (= 幅から高さが決まる部品。絵・文章・表・要点・カード) | グラフ・並べ方・型 → 隣のマスか、マスのカードか `panel` |
 | `ring` と `tree` の箱 | 言葉・アイコンと、その下の `rows` (= 幅から高さが決まる部品。絵・文章・表・要点・カード)。中のマスの `id` に `links` を引ける | グラフ・並べ方・型 → 隣のマスか、マスのカードか `panel` |
+| `chevron`・`outline`・`numbered` | 言葉 (`chevron` はアイコンも、`numbered` は番号の丸も、`outline` は印も) | 絵・表・グラフ → 隣のマスに置く (= この 3 つは中に `rows` を持たない) |
 | `cards` の型のカード・`roadmap` のノード | 言葉・アイコン | グラフ・表・絵 → 隣のマスに置くか、`rows` を持てる箱 (= マスのカード・`panel`) に入れて `links` で結ぶ |
 | 表のセル | 言葉・印 (`harvey` `mark`)・地の濃さ (`shade`)。`compose` のマスの表の本文の行は、部品 1 つ (= 絵・要点・カード・声・`bare` のグラフ。表に `table_columns` が要る) | 見出しの行・区切りの行・`shade` のセル・頁に添える表・`board`・CSV の表へ部品 → `compose` のマスの表に移す。表・`text`・グラフ (`bare` でない)・並べ方・凡例 → 隣のマス |
 | `chart` | 数字・`callouts`、マスの `layers` で重ねる部品 (= グラフの描いた枠の中)。縦棒と折れ線は、すぐ上か下の段の表の値の列に項目を揃えられる (`align_to`) | 枠の外へ出る重ね方 → 隣のマスか `panel`。格子のマスの `align_to` → 表と一緒に `rows` の段に置く |
