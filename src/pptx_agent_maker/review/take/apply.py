@@ -84,8 +84,8 @@ class _Page:
     shape: str
     pictures: tuple[bytes, ...]
     picture_names: tuple[str, ...]
-    #: 頁が持つグラフの部品 (`ppt/charts/chartN.xml`) を、頁に現れる順に、保存の揺れを均して並べた物
-    charts: tuple[bytes, ...] = ()
+    #: 頁が持つグラフ (`ppt/charts/chartN.xml`) の、系列ごとの名・項目・数。頁に現れる順
+    charts: tuple[tuple, ...] = ()
 
 
 def apply(workspace, deck_name: str) -> Applied:
@@ -193,7 +193,7 @@ def _take(i, j, old: _Page, new: _Page, raw: dict, manifest: Manifest, workspace
         result.rows.append({**row, "how": "pictures", "pictures": names})
         return {**raw, "pictures": names}
 
-    what = ("a chart's numbers or format, position, size, format, or text in a new place"
+    what = ("a chart's numbers, position, size, format, or text in a new place"
             if old.charts != new.charts else "position, size, format, or text in a new place")
     result.notes.append(
         f"{page}: changed in a way the manifest cannot say ({what}) — now imported as it was "
@@ -290,19 +290,30 @@ def _pages(deck: Path) -> list[_Page]:
     return out
 
 
-def _chart_parts(archive: zipfile.ZipFile, slide_xml: str, target: dict[str, str]) -> tuple[bytes, ...]:
-    """The chart parts a slide shows, in the order they stand on it, each as canonical XML without its extension list.
+def _chart_parts(archive: zipfile.ZipFile, slide_xml: str, target: dict[str, str]) -> tuple[tuple, ...]:
+    """What the charts a slide shows hold that the declaration holds too: per chart, per series, its name, categories and numbers.
 
-    保存のたびに attribute の順や引用符が変わるので、そのまま比べず正準の形に均す。
+    書式 (色・線・軸・体裁) は宣言が持たず、PowerPoint は保存のたびに触っていないグラフも書き直す。
+    部品の XML 全体を比べると、文を 1 字直しただけでグラフの在る頁が全部「直した」と読まれる。
     """
     out = []
     for chart in load_part_text(slide_xml.encode("utf-8")).iterfind(".//c:chart", _CHART_NS):
         name = posixpath.normpath(posixpath.join("ppt/slides", target.get(chart.get(f"{{{NS['r']}}}id"), "")))
         root = load_part_text(archive.read(name))
-        for extension in root.xpath("//c:extLst", namespaces=_CHART_NS):
-            extension.getparent().remove(extension)
-        out.append(etree.tostring(root, method="c14n"))
+        out.append(tuple(
+            (_cached(series, "tx"), *(_cached(series, kind) for kind in _SERIES_NUMBERS))
+            for series in root.iterfind(".//c:ser", _CHART_NS)))
     return tuple(out)
+
+
+#: 系列が持つ、項目と数の並び (= 棒・折れ線・円は `cat` と `val`、散布図は `xVal` と `yVal`、泡は `bubbleSize` も)
+_SERIES_NUMBERS = ("cat", "val", "xVal", "yVal", "bubbleSize")
+
+
+def _cached(series, kind: str) -> tuple[str, ...]:
+    """The values one series part (= its name `tx`, its `cat`, `val` ...) holds, in order (= empty when it has none)."""
+    return tuple(value.text or "" for part in series.iterfind(f"c:{kind}", _CHART_NS)
+                 for value in part.iterfind(".//c:v", _CHART_NS))
 
 
 def _manifest_for(workspace, deck: str) -> Path:

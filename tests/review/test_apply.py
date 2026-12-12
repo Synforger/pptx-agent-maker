@@ -26,6 +26,7 @@ from unittest import mock
 
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
+from pptx.dml.color import RGBColor
 from pptx.util import Emu
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
@@ -372,6 +373,19 @@ class TakingAnEditIn(unittest.TestCase):
         code, said = self._run("build", str(self.root), "w3", "--skip-checks")
         self.assertEqual(code, 0, said)
         self.assertEqual(edited, self._chart_values("w3"), "the next build put the old numbers back")
+
+    def test_a_chart_whose_colour_alone_changed_keeps_its_page_declared(self) -> None:
+        """グラフで宣言が持つのは系列の名・項目・値だけ ― 書式の違いでは頁を凍らせない (= PowerPoint が書き直す部分)。"""
+        self._built_with_a_chart()
+        deck = Presentation(str(self.root / "w3.pptx"))
+        chart = next(s for s in deck.slides[0].shapes if s.has_chart).chart
+        chart.plots[0].series[0].format.fill.solid()
+        chart.plots[0].series[0].format.fill.fore_color.rgb = RGBColor(255, 0, 0)
+        self._retext(deck, "ほん", "ホン")
+        deck.save(str(self.root / "w3.pptx"))
+        code, said = self._apply("w3")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(["declare", "declare"], [p["kind"] for p in self._pages("w3")])
 
     def test_a_chart_nobody_touched_keeps_its_page_declared(self) -> None:
         """保存し直しだけで変わるグラフの XML の揺れは、直しと読まない。"""
