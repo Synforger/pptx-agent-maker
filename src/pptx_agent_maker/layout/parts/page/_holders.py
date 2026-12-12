@@ -142,8 +142,11 @@ class _Holders:
                                                        inner.width, s.hairline), head_ink))
         return inner.inset(top=head)
 
-    def figure(self, rect: Rect, source: Path | str, aspect: float, *, caption: str = "") -> Rect:
+    def figure(self, rect: Rect, source: Path | str, aspect: float, *, caption: str = "", frame: Rect | None = None) -> Rect:
         """An image, kept at its own aspect ratio inside the area given.
+
+        `frame` は、絵のために取ってある枠 (= `frames` の出力。書かなければ名の行を除いた `rect`)。絵を `rect` より狭い
+        所に立たせる側 (= マスの絵) が、マスいっぱいの枠を言う。
 
         ⚠ **名は絵の下辺に付ける。**枠の下に固定していた間は、縦横比で縮んだぶんだけ
         絵と名が離れ、どの絵の名なのか読めなくなった。
@@ -173,7 +176,7 @@ class _Holders:
                 "(= `figure_floor`) — "
                 "too small to read as a picture; take something off the page, or split it in two")
         placed = area.fit(aspect)
-        self.elements.append(Figure("figure", placed, Path(source), aspect, frame=area))
+        self.elements.append(Figure("figure", placed, Path(source), aspect, frame=area if frame is None else frame))
         self._figures += 1
         if caption:
             strip = Rect(rect.left, placed.bottom + s.gap_s, rect.width, tall)

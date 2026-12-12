@@ -174,5 +174,23 @@ class CardsAsRows(unittest.TestCase):
                 self.assertIn(said, str(stopped.exception))
 
 
+class AFiguresFrameIsItsCell(unittest.TestCase):
+    """The frame a picture is made for (= `frames`) is the room its cell gives it, less its name, wherever it stands."""
+
+    def test_a_picture_of_a_page_type_and_one_in_a_cell_have_the_same_frame(self) -> None:
+        page = build({"type": "figure", "title": "A page", "figure": "wide.png"})
+        cell = build({"type": "compose", "title": "A page", "rows": [{"cells": [{"figure": "wide.png"}]}]})
+        self.assertEqual(of_kind(page, "figure")[0].frame, of_kind(cell, "figure")[0].frame)
+        self.assertEqual(page.body, of_kind(cell, "figure")[0].frame)
+
+    def test_the_name_under_a_picture_is_left_out_of_its_frame(self) -> None:
+        plain = build({"type": "compose", "title": "A page", "rows": [{"cells": [{"figure": "dot.png"}]}]})
+        named = build({"type": "compose", "title": "A page",
+                       "rows": [{"cells": [{"figure": "dot.png", "caption": "What it shows"}]}]})
+        self.assertEqual(plain.body, of_kind(plain, "figure")[0].frame)
+        self.assertLess(of_kind(named, "figure")[0].frame.height, of_kind(plain, "figure")[0].frame.height)
+        self.assertEqual(of_kind(plain, "figure")[0].frame.width, of_kind(named, "figure")[0].frame.width)
+
+
 if __name__ == "__main__":
     unittest.main()

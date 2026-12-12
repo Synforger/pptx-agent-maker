@@ -133,3 +133,9 @@ name = "no column is let through for the cards"
 file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
 old = "    if columns < 1:\n        raise PageTypeError(\"`card_columns` must be at least 1\")"
 new = "    if False:\n        raise PageTypeError(\"`card_columns` must be at least 1\")"
+
+[[mutant]]
+name = "the frame of a picture in a cell is the room the picture stands in"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
+old = "                             frame=Rect(frame.left, frame.top, frame.width, max(frame.height - words, 0)))"
+new = "                             frame=stood)"
