@@ -45,10 +45,16 @@ old = "if numbers.highlight else 0"
 new = "if numbers.highlight else 1"
 
 [[mutant]]
-name = "the figure stands in the hollow, over the ring's box"
+name = "the figure stands under the ring instead of in its hollow"
 file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
-old = "words(page, Rect(middle - hollow, base + gap, 2 * hollow, row), numbers.figure(value)"
-new = "words(page, Rect(middle - hollow, base - row, 2 * hollow, row), numbers.figure(value)"
+old = "Rect(middle - across // 2, base - row, across, row)"
+new = "Rect(middle - across // 2, base + gap, across, row)"
+
+[[mutant]]
+name = "the figure's box is as wide as the whole hollow, so its corners reach the ring"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
+old = "    across = _chord(hollow, row)"
+new = "    across = 2 * hollow"
 
 [[mutant]]
 name = "the name stands over the figure"
@@ -83,7 +89,7 @@ new = "    if False:"
 [[mutant]]
 name = "a dial with no room for its figure is drawn anyway"
 file = "src/pptx_agent_maker/layout/types/bodies/chart/drawn/gauge.py"
-old = "    if hollow < theme.line_height() or widest > 2 * hollow * FIGURE_SHARE:"
+old = "    if hollow < row or widest > _chord(hollow, row) * FIGURE_SHARE:"
 new = "    if False:"
 
 [[mutant]]

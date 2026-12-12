@@ -92,14 +92,26 @@ class TheLook(unittest.TestCase):
 
 class TheWords(unittest.TestCase):
 
-    def test_the_figure_stands_under_the_ring_and_the_name_under_the_figure(self) -> None:
+    def test_the_figure_stands_in_the_hollow_with_all_four_corners_of_its_box_inside_it(self) -> None:
         found, words = dials()
         figures = [w for w in words if w.kind == "diagram_text" and w.text not in NAMES]
-        names = [w for w in words if w.text in NAMES]
         self.assertEqual(["72.0", "88.0", "99.5"], [w.text for w in figures], "one set of decimal places for every dial")
-        for (track, _f), figure, name in zip(found, figures, names):
-            self.assertGreaterEqual(figure.rect.top, track.rect.bottom, "the figure stays out of the ring's box")
-            self.assertGreaterEqual(name.rect.top, figure.rect.bottom)
+        for (track, _f), figure in zip(found, figures):
+            middle, base = track.rect.left + track.rect.width / 2, track.rect.bottom
+            hollow = middle - track.points[-1][0]
+            with self.subTest(figure=figure.text):
+                self.assertLessEqual(figure.rect.bottom, base)
+                for x in (figure.rect.left, figure.rect.right):
+                    for y in (figure.rect.top, figure.rect.bottom):
+                        self.assertLessEqual(math.hypot(x - middle, base - y), hollow + 3, f"corner {(x, y)} reaches the ring")
+                self.assertAlmostEqual(middle, figure.rect.left + figure.rect.width / 2, delta=2)
+
+    def test_the_name_stands_under_the_dial(self) -> None:
+        found, words = dials()
+        ends = [w for w in words if w.kind == "label"]
+        for (track, _f), name in zip(found, [w for w in words if w.text in NAMES]):
+            self.assertGreaterEqual(name.rect.top, track.rect.bottom)
+            self.assertGreaterEqual(name.rect.top, max(end.rect.bottom for end in ends), "the name stands under the ends' figures")
 
     def test_the_figures_of_the_two_ends_stand_under_the_ends_of_the_ring(self) -> None:
         found, words = dials(GAUGE | {"unit": " %"})
@@ -108,6 +120,10 @@ class TheWords(unittest.TestCase):
         track = found[0][0]
         self.assertLess(abs(ends[0].rect.left + ends[0].rect.width / 2 - (track.rect.left + track.rect.width * 0.15)), track.rect.width * 0.1)
         self.assertGreaterEqual(ends[0].rect.top, track.rect.bottom)
+
+    def test_the_ends_figures_are_the_ends_written(self) -> None:
+        _found, words = dials(GAUGE | {"min": -10, "max": 1250.5, "series": [{"name": "N", "values": [0, 1, 2]}]})
+        self.assertEqual(["-10", "1,250.5"] * 3, [w.text for w in words if w.kind == "label"])
 
     def test_without_labels_the_ends_are_not_written_but_the_value_is(self) -> None:
         _found, words = dials(GAUGE | {"labels": False})

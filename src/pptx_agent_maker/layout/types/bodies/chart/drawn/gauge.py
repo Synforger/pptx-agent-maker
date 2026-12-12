@@ -2,7 +2,7 @@
 
 Called by `place_chart` (= `drawn.DRAWN_KINDS["gauge"]`). The ring is a polygon of short straight edges (= a curve is drawn as a
 broken line, one edge to `STEP_DEGREES`); the unfilled part is the rule's grey, the filled part the accent (or the grey
-of a dial that does not stand out). The figure stands under the dial between its two ends' figures, and the name under that.
+of a dial that does not stand out). The figure stands in the hollow of the ring, the two ends' figures under the ring's ends, and the name under them.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ DEFAULT_RANGE = (0, 100)
 
 
 def place_gauge(page: Page, spec: Spec, written: dict, rect: Rect, what: str, look: dict) -> None:
-    """Draw one dial for each category in a row: the track, the filled part, the figure under it, the name below.
+    """Draw one dial for each category in a row: the track, the filled part, the figure in its hollow, the name below.
 
     ⚠ **値は `min` から `max` の間だけ** (= 範囲の外の針は、弧の外へ出て何も言えない)。`labels = false` は、輪の両端の
     `min` と `max` の字を外す (= 値の字は外さない。値の無い針は読めない)。
@@ -59,9 +59,9 @@ def place_gauge(page: Page, spec: Spec, written: dict, rect: Rect, what: str, lo
     ring = round(radius * RING_SHARE)
     hollow = radius - ring
     widest = max(theme.width(numbers.figure(value), big, bold=True) for value in values)
-    if hollow < theme.line_height() or widest > 2 * hollow * FIGURE_SHARE:
-        raise PageFullError(f"{what}: a dial {2 * radius / pt(1):.0f} pt across has no room between its ends for "
-                            "its figure — more room, or fewer dials")
+    if hollow < row or widest > _chord(hollow, row) * FIGURE_SHARE:
+        raise PageFullError(f"{what}: a dial {2 * radius / pt(1):.0f} pt across has no room in its hollow for its "
+                            "figure — more room, or fewer dials")
     top = rect.top + (rect.height - (radius + row + names + 2 * (s.gap_s // 2))) // 2
     for number in range(len(values)):
         room = Rect(rect.left + number * slot, top, slot, rect.height)
@@ -81,13 +81,21 @@ def _dial(page: Page, numbers: Numbers, number: int, room: Rect, ends: tuple[flo
         _band(page, middle, base, radius, radius - ring, 0.0, share, colour)
     hollow, row = radius - ring, theme.line_height(big)
     gap = theme.spacing.gap_s // 2
-    words(page, Rect(middle - hollow, base + gap, 2 * hollow, row), numbers.figure(value), palette.ink, size=big, bold=True)
+    across = _chord(hollow, row)
+    # 字の枠は、空いた所の半円の中に四隅まで収める (= 輪の塗りに触れると、検査 `contrast` が輪の色を地に取る)
+    words(page, Rect(middle - across // 2, base - row, across, row), numbers.figure(value), palette.ink, size=big,
+          bold=True)
     if numbers.labels:
         said = [f"{end:,g}{numbers.unit}" for end in ends]
         width = max(ring, *(theme.width(text) for text in said))
         for edge, text in ((middle - radius + ring // 2, said[0]), (middle + radius - ring // 2, said[1])):
             one_line(page, Rect(edge - width // 2, base + gap, width, row), text, palette.muted, align="center")
     words(page, Rect(room.left, base + gap + row + gap, room.width, names), name, palette.ink, bold=True)
+
+
+def _chord(hollow: int, height: int) -> int:
+    """How wide a box `height` tall, standing on the flat side of the half-circle of radius `hollow`, is while its corners stay inside."""
+    return round(2 * math.sqrt(max(hollow * hollow - height * height, 0)))
 
 
 def _band(page: Page, middle: int, base: int, outer: int, inner: int, begin: float, end: float, colour: str) -> None:
