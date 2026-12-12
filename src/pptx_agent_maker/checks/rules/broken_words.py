@@ -17,6 +17,10 @@
 ⚠ **測れない語は言わない。**大きさを書いていない run はレイアウトから大きさを継ぐので、幅が分からない
 (= 題のプレースホルダ)。その run を含む語は数えない。
 
+グラフの中の字 (= 題・軸の名前・項目名・系列名) も読む。ただし**自動で組まれる字の枠の幅はファイルに書かれていない**
+(= 項目名が使える幅は、PowerPoint が項目の数と軸から決める)。言うのは、語がグラフの枠そのものより広い時 (= どこに置いても
+折れる) だけ。字の大きさと書体は、字が書かなければグラフ全体の既定を使い、それも書かれていなければ言わない。
+
 止めずに知らせる (= 列の幅を広げるか、語を短くするかは書いた人が決める。案件で外すなら
 `[checks] broken_words = false`)。
 """
@@ -30,7 +34,7 @@ from pathlib import Path
 from ...layout.tokens import advance
 from ..finding import Finding
 from .._internal.ink import LEFT_INSET, RIGHT_INSET
-from ..._common.slide import Shape, read
+from ..._common.slide import STRING_CACHE, CACHED_VALUE, Shape, chart_default_of, read
 
 NAME = "broken_words"
 #: a hit is reported and ends neither `build` nor `check` with 1 (= `checks.stopping`)
@@ -153,6 +157,24 @@ def _in_table(shape: Shape) -> list[tuple[str, int, int]]:
     return found
 
 
+def _in_chart(chart: str, frame: Shape) -> list[tuple[str, int, int]]:
+    """(word, its width, the room) for each word of a chart part wider than the chart's frame is across (= the larger side).
+
+    字の枠が無いので、使える幅は枠の大きい方の辺 (= 縦書きの軸の名前は高さ)。どれより広い語は、どう置いても折れる。
+    """
+    size, face = chart_default_of(chart)
+    room = max(frame.width, frame.height)
+    found = []
+    paragraphs = [_letters(paragraph, 1.0) for paragraph, _indent in _paragraphs(chart)]
+    names = [[(character, size, False, face) for character in html.unescape(value)]
+             for cache in STRING_CACHE.findall(chart) for value in CACHED_VALUE.findall(cache)]
+    for letters in (*paragraphs, *names):
+        inherited = [(character, points if points is not None else size, bold, typeface or face)
+                     for character, points, bold, typeface in letters]
+        found += [(word, wide, room) for word, wide in _too_wide(inherited, room)]
+    return list(dict.fromkeys(found))
+
+
 def run(deck: Path, config: dict | None = None) -> list[Finding]:
     if (config or {}).get(NAME, True) is False:
         return []
@@ -166,4 +188,12 @@ def run(deck: Path, config: dict | None = None) -> list[Finding]:
                     NAME, page.number, repr(word),
                     f"the word is {wide / CM:.2f} cm wide and its box has {max(usable, 0) / CM:.2f} cm for words, "
                     "so it breaks in the middle — a wider column or box, or a shorter word"))
+        for chart, frame in zip(page.charts, page.chart_frames):
+            if frame is None:
+                continue
+            findings.extend(Finding(
+                NAME, page.number, repr(word),
+                f"the word is {wide / CM:.2f} cm wide and its whole chart is {room / CM:.2f} cm across, "
+                "so it breaks in the middle — a shorter word, or a larger chart")
+                for word, wide, room in _in_chart(chart, frame))
     return findings

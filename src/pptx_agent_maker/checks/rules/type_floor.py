@@ -4,6 +4,8 @@
 
 下限は資料の使い方が決める (= `type_floor`)。自分の使い方を名指した頁は、その使い方の下限で見る
 (= `type_floor_of`: 頁の番号 → 下限。映す資料の途中に挟んだ、読ませる大きさの 1 枚)。
+
+グラフの中の字も見る。大きさは、題や軸の名前の run が書いた大きさと、軸・凡例・数の字の塊の既定 (= `c:txPr`)。
 """
 
 from __future__ import annotations
@@ -30,4 +32,8 @@ def run(deck: Path, config: dict | None = None) -> list[Finding]:
                     findings.append(Finding(
                         NAME, page.number, f"{size:g}pt {label!r}",
                         f"below the {floor:g}pt floor — unreadable from a seat"))
+        label = (page.chart_lines() or [""])[0][:40]
+        findings.extend(Finding(NAME, page.number, f"{size:g}pt {label!r} (in a chart)",
+                                f"below the {floor:g}pt floor — unreadable from a seat")
+                        for size in page.chart_sizes() if size < floor)
     return findings

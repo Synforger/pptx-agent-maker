@@ -1,7 +1,7 @@
 """Words the specimen left behind.
 
 テンプレートを複製して差し替え忘れると、**前の週の文言がそのまま出る**。もっともらしく読めるので
-目では気づけない。差し替えるはずだった語を宣言し、残っていれば止める。
+目では気づけない。差し替えるはずだった語を宣言し、残っていれば止める。頁の字に加え、グラフの中の字 (= 題・軸の名前・項目名・系列名) も読む。
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ def run(deck: Path, config: dict | None = None) -> list[Finding]:
         return []
     findings: list[Finding] = []
     for page in read(deck):
-        for text in page.texts():
+        for text in [*page.texts(), *page.chart_lines()]:
             for word in words:
                 if word in text:
                     findings.append(Finding(

@@ -30,10 +30,20 @@ PARAGRAPH = re.compile(r"<a:p[ >](.*?)</a:p>", re.S)
 LINE_BREAK = re.compile(r"<a:br\b(?:[^>]*/>|[^>]*>.*?</a:br>)", re.S)
 #: 資料が「スライド開始番号」を自分で書いている時の、最初の頁に刷られる番号
 FIRST_NUMBER = re.compile(r'<p:presentation\b[^>]*\bfirstSlideNum="(-?\d+)"')
+RELATIONSHIP = re.compile(r"<Relationship\b[^>]*>")
+RELATIONSHIP_ID = re.compile(r'\bId="([^"]+)"')
 CHART_OF_SLIDE = re.compile(r'Target="[^"]*/charts/(chart\d+\.xml)"')
+#: 頁の図形のうち、グラフの部品を指す枠 (= 指す先の関係の番号)
+FRAME_OF_CHART = re.compile(r'<c:chart\b[^>]*\br:id="([^"]+)"')
 #: グラフの部品が持つ文字の写し (= 項目名・系列名)。数の写し (`numCache`) は読まない
 STRING_CACHE = re.compile(r"<c:str(?:Cache|Lit)>(.*?)</c:str(?:Cache|Lit)>", re.S)
 CACHED_VALUE = re.compile(r"<c:v>(.*?)</c:v>", re.S)
+#: グラフの字の大きさを決める物 (= 字の塊の既定 `c:txPr` の中の `defRPr`)。数の書式や項目名を持つ塊は run を持たない
+CHART_TEXT_DEFAULTS = re.compile(r"<c:txPr>(.*?)</c:txPr>", re.S)
+DEFAULT_RUN_SIZE = re.compile(r'<a:defRPr\b[^>]*\bsz="(\d+)"')
+#: グラフの部品全体の字の既定 (= 部品の最後に書かれる `c:txPr`)。大きさと書体を書かない字はこれを継ぐ
+CHART_WIDE_TEXT = re.compile(r"</c:chart>\s*<c:txPr>(.*?)</c:txPr>", re.S)
+LATIN_FACE = re.compile(r'<a:latin\b[^>]*\btypeface="([^"]*)"')
 
 
 @dataclass(frozen=True)
@@ -87,6 +97,8 @@ class BuiltSlide:
     under: tuple[str, ...] = ()
     #: この頁に載ったグラフの部品の XML (= 載っていなければ空)
     charts: tuple[str, ...] = ()
+    #: `charts` の部品ごとに、頁の上でそれを指す枠 (= 並びは同じ。指す枠が頁に無ければ None)
+    chart_frames: tuple["Shape | None", ...] = ()
 
     def shapes(self) -> list[Shape]:
         return shapes_in(self.xml)
@@ -105,9 +117,18 @@ class BuiltSlide:
     def chart_lines(self) -> list[str]:
         """The words inside the charts on the page: titles, axis names, item names and series names.
 
-        絵の中の字と、グラフの下に付く表 (= 埋め込みの Excel) の中身は読まない。
+        絵の中の字と、グラフの下に付く表 (= 埋め込みの Excel) の中身は読まない。項目名は系列ごとに書かれるが、
+        同じ語は 1 度だけ返す (= 数えるのは語で、書かれた回数ではない)。
         """
-        return [line for chart in self.charts for line in chart_lines_of(chart)]
+        return list(dict.fromkeys(line for chart in self.charts for line in chart_lines_of(chart)))
+
+    def chart_sizes(self) -> list[float]:
+        """The point sizes written for the words inside the charts on the page, each once (= what `type_floor` measures)."""
+        return sorted(dict.fromkeys(size for chart in self.charts for size in chart_sizes_of(chart)))
+
+    def chart_of(self, frame: "Shape") -> str | None:
+        """The XML of the chart part a graphic frame of this page points at (= None for a frame that is not a chart)."""
+        return next((chart for chart, held in zip(self.charts, self.chart_frames) if held == frame), None)
 
     def title(self) -> str | None:
         """The XML of the page's title placeholder, when it has one that says something.
@@ -152,6 +173,27 @@ def chart_lines_of(xml: str) -> list[str]:
     return [*lines_of(xml), *cached]
 
 
+def chart_sizes_of(xml: str) -> list[float]:
+    """The point sizes written for the words in one chart part: its runs that carry words, and the defaults of its text blocks.
+
+    ⚠ 大きさを書いていない字は、部品全体の既定か PowerPoint の既定を継ぐので**ここでは測れない** (= `Shape.type_sizes` と同じ)。
+    run の中の既定 (= 題の段落の `defRPr`) は、その run の大きさに負けるので数えない。
+    """
+    sizes = [int(declared.group(1)) / 100 for body in RUN.findall(xml)
+             if html.unescape("".join(TEXT.findall(body))).strip() and (declared := SIZE.search(body))]
+    sizes += [int(found) / 100 for block in CHART_TEXT_DEFAULTS.findall(xml) for found in DEFAULT_RUN_SIZE.findall(block)]
+    return sizes
+
+
+def chart_default_of(xml: str) -> tuple[float | None, str]:
+    """The size (pt) and the face a chart part gives the words that say neither (= None and "" when it gives none)."""
+    block = CHART_WIDE_TEXT.search(xml)
+    if not block:
+        return None, ""
+    size, face = DEFAULT_RUN_SIZE.search(block.group(1)), LATIN_FACE.search(block.group(1))
+    return (int(size.group(1)) / 100 if size else None), (face.group(1) if face else "")
+
+
 def shapes_in(xml: str) -> list[Shape]:
     """Every placed shape in one part's XML."""
     found: list[Shape] = []
@@ -178,19 +220,32 @@ def read(deck: Path) -> list[BuiltSlide]:
             under = _under(archive, name)
             pages.append(BuiltSlide(number, name, archive.read(f"ppt/slides/{name}").decode("utf-8"),
                                     tuple(shape for part in under for shape in shapes_in(part)), under,
-                                    charts=_charts(archive, name)))
+                                    **_charts(archive, name)))
         return pages
 
 
-def _charts(archive: zipfile.ZipFile, slide: str) -> tuple[str, ...]:
-    """The chart parts a page points at, as XML (= the ones the file does not hold are left out)."""
+def _charts(archive: zipfile.ZipFile, slide: str) -> dict[str, tuple]:
+    """The chart parts a page points at, as XML, and the frame of the page that points at each (= both empty for none).
+
+    ファイルが持たない部品は外す。部品を指す枠は、頁の関係 (= `rId`) と枠の `c:chart r:id` で結ぶ。
+    """
     try:
         rels = archive.read(f"ppt/slides/_rels/{slide}.rels").decode("utf-8")
     except KeyError:
-        return ()
+        return {"charts": (), "chart_frames": ()}
     names = set(archive.namelist())
-    return tuple(archive.read(f"ppt/charts/{chart}").decode("utf-8")
-                 for chart in dict.fromkeys(CHART_OF_SLIDE.findall(rels)) if f"ppt/charts/{chart}" in names)
+    frames = {}
+    for shape in shapes_in(archive.read(f"ppt/slides/{slide}").decode("utf-8")):
+        found = FRAME_OF_CHART.search(shape.xml) if shape.kind == "graphicFrame" else None
+        if found:
+            frames[found.group(1)] = shape
+    parts: dict[str, Shape | None] = {}
+    for relationship in RELATIONSHIP.findall(rels):
+        target, identity = CHART_OF_SLIDE.search(relationship), RELATIONSHIP_ID.search(relationship)
+        if target and f"ppt/charts/{target.group(1)}" in names:
+            parts.setdefault(target.group(1), frames.get(identity.group(1)) if identity else None)
+    return {"charts": tuple(archive.read(f"ppt/charts/{chart}").decode("utf-8") for chart in parts),
+            "chart_frames": tuple(parts.values())}
 
 
 def _under(archive: zipfile.ZipFile, slide: str) -> tuple[str, ...]:

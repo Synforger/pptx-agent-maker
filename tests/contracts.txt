@@ -14,7 +14,10 @@
 # --- checks ---
 src/pptx_agent_maker/checks   | tests/checks/test_avoided_words.py             | A word the project has said not to use is stopped wherever it stands on a page.
 src/pptx_agent_maker/checks   | tests/checks/test_broken_words.py              | broken_words: a word wider than the room its box has for words is told, since it breaks in the middle.
+src/pptx_agent_maker/checks   | tests/checks/test_chart_words.py              | The words inside a chart (= title, axis names, item and series names) are read by the checks that read a page's words.
 src/pptx_agent_maker/checks   | tests/checks/test_checks.py                    | Each check must fire on a deck that is actually broken, and stay quiet on a good one.
+src/pptx_agent_maker/checks   | tests/checks/test_contrast_under.py            | A word's ground is what is under its middle: the polygon a freeform of straight lines draws, and the fill a chart paints over its frame.
+src/pptx_agent_maker/checks   | tests/checks/test_nested_declarations.py      | Every check reads every depth: a part in a panel, under layers, in a table cell, in a grid in a grid, in a ring and in a tree is told as one on the page.
 src/pptx_agent_maker/checks   | tests/checks/test_overlap.py                   | Things printed on top of each other — and the far larger number that only look it; a part laid over another is not counted with what is under it.
 src/pptx_agent_maker/checks   | tests/checks/test_page_numbers.py              | A report names a page the way the person reading the deck counts it.
 src/pptx_agent_maker/checks   | tests/checks/test_readable_colours.py          | Words reach the contrast floor on every ground the toolkit paints, and a template's brand pairs pass by name.
