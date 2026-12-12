@@ -100,20 +100,20 @@ new = "for line in [body])"
 [[mutant]]
 name = "the charts of a page are not picked up"
 file = "src/pptx_agent_maker/_common/slide.py"
-old = "charts=_charts(archive, name)))"
-new = "charts=()))"
+old = "**_charts(archive, name)))"
+new = "charts=(), chart_frames=()))"
 
 [[mutant]]
 name = "only the first chart of a page is picked up"
 file = "src/pptx_agent_maker/_common/slide.py"
-old = "for chart in dict.fromkeys(CHART_OF_SLIDE.findall(rels))"
-new = "for chart in dict.fromkeys(CHART_OF_SLIDE.findall(rels)[:1])"
+old = "    for relationship in RELATIONSHIP.findall(rels):"
+new = "    for relationship in RELATIONSHIP.findall(rels)[:1]:"
 
 [[mutant]]
 name = "a chart the file does not hold stops the read"
 file = "src/pptx_agent_maker/_common/slide.py"
-old = 'if f"ppt/charts/{chart}" in names)'
-new = "if True)"
+old = 'if target and f"ppt/charts/{target.group(1)}" in names:'
+new = "if target:"
 
 [[mutant]]
 name = "the item and series names of a chart are left out"

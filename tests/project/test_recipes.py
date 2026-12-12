@@ -198,6 +198,51 @@ if __name__ == "__main__":
     unittest.main()
 
 
+SUB_TABLES = '''out = "n.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "One"
+
+[[pages.rows]]
+weight = 2
+[[pages.rows.cells]]
+card = { heading = "a" }
+[pages.rows.cells.panel]
+heading = "p"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "Two"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+card = { heading = "b" }
+
+[theme]
+accent = "red"
+'''
+SWAPPED = '[[pages]]\nkind = "recipe"\nrecipe = "r"\n'
+
+
+class ReplacingAPageWrittenAsSubTables(unittest.TestCase):
+    """A page's own tables (= `[[pages.rows]]`) belong to it: they go with it, and what stands after it stays."""
+
+    def test_the_whole_page_goes_and_the_next_page_stays(self) -> None:
+        written = recipes.replace_block(SUB_TABLES, 1, SWAPPED)
+        self.assertNotIn('heading = "a"', written)
+        self.assertIn('heading = "b"', written, "page 2 was touched")
+        self.assertIn(SWAPPED + '\n[[pages]]\nkind = "declare"\ntype = "compose"\ntitle = "Two"', written)
+
+    def test_the_last_page_goes_up_to_the_table_that_is_not_its_own(self) -> None:
+        written = recipes.replace_block(SUB_TABLES, 2, SWAPPED)
+        self.assertIn(SWAPPED + '\n[theme]\naccent = "red"', written)
+        self.assertNotIn('heading = "b"', written)
+        self.assertIn('heading = "a"', written, "page 1 was touched")
+
+
 # -- parts (= one compose cell kept once) --------------------------------------
 
 from pptx_agent_maker.project.files.recipes import expand_parts, load_parts  # noqa: E402
@@ -233,6 +278,31 @@ class ExpandingAPart(unittest.TestCase):
         self.assertEqual("Held", cell["panel"]["heading"])
         self.assertEqual({"rows": [{"cells": [{"text": "1", "role": "display"}]}, {"cells": [{"text": "m"}]}]},
                          cell["panel"]["rows"][0]["cells"][0])
+
+    def test_the_cells_of_a_grid_page_are_written_out_too(self) -> None:
+        page = {"type": "compose", "grid": {"columns": [1, 1], "rows": [1]},
+                "cells": [{"part": "big_number", "fill": {"figure": "98%", "meaning": "own a phone"}, "at": [1, 1]},
+                          {"text": "kept", "at": [1, 2]}]}
+        cells = expand_parts("p", page, PARTS)["cells"]
+        self.assertEqual({"rows": [{"cells": [{"text": "98%", "role": "display"}]},
+                                   {"cells": [{"text": "own a phone"}]}], "at": [1, 1]}, cells[0])
+        self.assertEqual({"text": "kept", "at": [1, 2]}, cells[1])
+
+    def test_a_part_named_in_a_layer_is_written_out_and_the_layer_keeps_where_it_stands(self) -> None:
+        base = {"text": "under", "layers": [{"at": [0.1, 0.2], "width": 0.4, "part": "big_number",
+                                             "fill": {"figure": "1", "meaning": "m"}}]}
+        (cell,) = expand_parts("p", _composed(base), PARTS)["rows"][0]["cells"]
+        (layer,) = cell["layers"]
+        self.assertEqual({"rows": [{"cells": [{"text": "1", "role": "display"}]}, {"cells": [{"text": "m"}]}],
+                          "at": [0.1, 0.2], "width": 0.4}, layer)
+
+    def test_a_part_that_fails_in_a_layer_or_a_grid_cell_is_named_where_it_stands(self) -> None:
+        with self.assertRaises(RecipeError) as in_layer:
+            expand_parts("p", _composed({"text": "u", "layers": [{"at": [0, 0], "part": "nope"}]}), PARTS)
+        self.assertIn("layer 1", str(in_layer.exception))
+        with self.assertRaises(RecipeError) as in_grid:
+            expand_parts("p", {"grid": {}, "cells": [{"text": "a", "at": [1, 1]}, {"part": "nope", "at": [1, 2]}]}, PARTS)
+        self.assertIn("cell 2", str(in_grid.exception))
 
     def test_a_panel_with_no_part_inside_is_left_as_written(self) -> None:
         page = _composed({"panel": {"rows": [{"cells": [{"text": "x"}]}]}})

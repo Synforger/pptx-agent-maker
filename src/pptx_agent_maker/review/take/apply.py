@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import difflib
 import os
+import posixpath
 import re
 import shutil
 import tempfile
@@ -39,11 +40,14 @@ from ..._common.archive import Archive
 from ..._common.xml_part import load_part_text
 from ...deck.pages.swap import NS, pictures
 from ...project.files.manifest import Manifest, ManifestError
-from ...project.files.recipes import TABLE_HEAD, dump, toml_key
+from ...project.files.recipes import dump, page_block_end, toml_key
 from .fold import keep_safe
 from ..diff.compare import page_changes
 from ..history import record
 from ..ledger import last_machine_build, remember, touched_by_hand
+
+#: グラフの部品を読む時の名前空間 (= `c:` はグラフの部品、`r:` は頁の中の関係の id)
+_CHART_NS = {**NS, "c": "http://schemas.openxmlformats.org/drawingml/2006/chart"}
 
 #: 形を比べる前に落とすもの (= 保存のたびに PowerPoint が書き換える印と、文言そのもの)
 _UNSHAPE = (
@@ -80,6 +84,8 @@ class _Page:
     shape: str
     pictures: tuple[bytes, ...]
     picture_names: tuple[str, ...]
+    #: 頁が持つグラフ (`ppt/charts/chartN.xml`) の、系列ごとの名・項目・数と、題 (= グラフの題・軸の題) の文。頁に現れる順
+    charts: tuple[tuple, ...] = ()
 
 
 def apply(workspace, deck_name: str) -> Applied:
@@ -157,11 +163,14 @@ def _take(i, j, old: _Page, new: _Page, raw: dict, manifest: Manifest, workspace
     """One page: unchanged, a text or picture change written into its entry, or the edited page."""
     entry = manifest.entries[i]
     page = page_label(i + 1, reference_first)
-    if old.texts == new.texts and old.shape == new.shape and old.pictures == new.pictures:
+    if (old.texts == new.texts and old.shape == new.shape and old.pictures == new.pictures
+            and old.charts == new.charts):
         result.rows.append(_row("kept", old, new, i, j, reference_first, edited_first))
         return i
     row = _row("", old, new, i, j, reference_first, edited_first)
-    same_shape = old.shape == new.shape and len(old.pictures) == len(new.pictures)
+    # グラフの部品が違う頁は、文言や絵の写しでは直しを運べない (= 値は宣言の `series.values` に在る)
+    same_shape = (old.shape == new.shape and len(old.pictures) == len(new.pictures)
+                  and old.charts == new.charts)
 
     if same_shape and old.pictures == new.pictures and len(old.texts) == len(new.texts):
         changed = [(a, b) for a, b in zip(old.texts, new.texts) if a != b]
@@ -184,9 +193,11 @@ def _take(i, j, old: _Page, new: _Page, raw: dict, manifest: Manifest, workspace
         result.rows.append({**row, "how": "pictures", "pictures": names})
         return {**raw, "pictures": names}
 
+    what = ("a chart's numbers, position, size, format, or text in a new place"
+            if old.charts != new.charts else "position, size, format, or text in a new place")
     result.notes.append(
-        f"{page}: changed in a way the manifest cannot say (position, size, format, or text in a "
-        f"new place) — now imported as it was edited, from {shelf} {page_label(j + 1, edited_first)}")
+        f"{page}: changed in a way the manifest cannot say ({what}) — now imported as it was "
+        f"edited, from {shelf} {page_label(j + 1, edited_first)}")
     result.rows.append({**row, "how": "edited"})
     return {"kind": "import", "deck": shelf, "page": j + 1, "why": "PowerPoint で整えた頁"}
 
@@ -274,8 +285,36 @@ def _pages(deck: Path) -> list[_Page]:
                 name = media.rsplit("/", 1)[-1]
                 blobs.append(archive.read(f"ppt/media/{name}") if name else b"")
                 names.append(name)
-            out.append(_Page(texts[number], shape, tuple(blobs), tuple(names)))
+            charts = _chart_parts(archive, xml, target)
+            out.append(_Page(texts[number], shape, tuple(blobs), tuple(names), charts))
     return out
+
+
+def _chart_parts(archive: zipfile.ZipFile, slide_xml: str, target: dict[str, str]) -> tuple[tuple, ...]:
+    """What the charts a slide shows hold that the declaration holds too: per chart, each series' name, categories and numbers, and the words of its titles (= the chart's and each axis's).
+
+    書式 (色・線・軸・体裁) は宣言が持たず、PowerPoint は保存のたびに触っていないグラフも書き直す。
+    部品の XML 全体を比べると、文を 1 字直しただけでグラフの在る頁が全部「直した」と読まれる。
+    """
+    out = []
+    for chart in load_part_text(slide_xml.encode("utf-8")).iterfind(".//c:chart", _CHART_NS):
+        name = posixpath.normpath(posixpath.join("ppt/slides", target.get(chart.get(f"{{{NS['r']}}}id"), "")))
+        root = load_part_text(archive.read(name))
+        series = tuple((_cached(one, "tx"), *(_cached(one, kind) for kind in _SERIES_NUMBERS))
+                       for one in root.iterfind(".//c:ser", _CHART_NS))
+        titles = tuple("".join(title.itertext()) for title in root.iterfind(".//c:title", _CHART_NS))
+        out.append((series, titles))
+    return tuple(out)
+
+
+#: 系列が持つ、項目と数の並び (= 棒・折れ線・円は `cat` と `val`、散布図は `xVal` と `yVal`、泡は `bubbleSize` も)
+_SERIES_NUMBERS = ("cat", "val", "xVal", "yVal", "bubbleSize")
+
+
+def _cached(series, kind: str) -> tuple[str, ...]:
+    """The values one series part (= its name `tx`, its `cat`, `val` ...) holds, in order (= empty when it has none)."""
+    return tuple(value.text or "" for part in series.iterfind(f"c:{kind}", _CHART_NS)
+                 for value in part.iterfind(".//c:v", _CHART_NS))
 
 
 def _manifest_for(workspace, deck: str) -> Path:
@@ -296,10 +335,8 @@ def _rewrite(text: str, pages: list[dict | int]) -> str:
     lines = text.splitlines(keepends=True)
     heads = [n for n, line in enumerate(lines) if line.strip() == "[[pages]]"]
     blocks = []
-    for index, start in enumerate(heads):
-        end = next((n for n in range(start + 1, len(lines)) if TABLE_HEAD.match(lines[n])),
-                   len(lines))
-        blocks.append("".join(lines[start:end]))
+    for start in heads:
+        blocks.append("".join(lines[start:page_block_end(lines, start)]))
     head = "".join(lines[:heads[0]]) if heads else text
     body = []
     for page in pages:
@@ -333,9 +370,32 @@ def _verify(workspace, staged: Path, edited: Path, *, assets: str, first_number:
         for number, (a, b) in enumerate(zip(mine, theirs), start=1):
             where = page_label(number, first_number)
             if a.texts != b.texts:
-                missing = [t for t in b.texts if t not in a.texts][:3]
-                raise ApplyError(f"{where} would not read as it was edited (missing: {missing}); "
-                                 "nothing was written")
+                raise ApplyError(_texts_apart(where, a.texts, b.texts))
             if a.pictures != b.pictures:
                 raise ApplyError(f"{where} would not show the pictures it was edited to; "
                                  "nothing was written")
+            if a.charts != b.charts:
+                raise ApplyError(f"{where} would not show the charts it was edited to; "
+                                 "nothing was written")
+
+
+#: 食い違う文言を何本まで名指しするか (= 全部並べると長い頁で読めない)
+_APART_SHOWN = 3
+
+
+def _texts_apart(where: str, built: tuple[str, ...], edited: tuple[str, ...]) -> str:
+    """Why the manifest, taken in, would not read as the edited page: what is missing, or what stands in the wrong place.
+
+    ⚠ 語が足りない時と、語は揃っていて順が違う時で原因が違う。後者は同じ語が頁に 2 か所以上在り、
+    置き換えが先に出る方にしか効かない形で、足りない語の一覧は空になる。
+    """
+    missing = [t for t in edited if t not in built][:_APART_SHOWN]
+    if missing:
+        return f"{where} would not read as it was edited (missing: {missing}); nothing was written"
+    apart = [(number, was, now) for number, (was, now) in enumerate(zip(built, edited), start=1) if was != now]
+    shown = "; ".join(f"text {number}: edited {now!r}, the manifest would build {was!r}"
+                      for number, was, now in apart[:_APART_SHOWN])
+    return (f"{where} would not read as it was edited: every word is there, but not in the same place "
+            f"({shown}). The same words stand in more than one place and the manifest cannot tell them "
+            "apart by where they stand, so an edit to a later one cannot be written; "
+            "nothing was written")

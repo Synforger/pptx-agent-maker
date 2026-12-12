@@ -1,4 +1,4 @@
-"""The shapes of a page: fills, bars (= with the names and the voice they carry), ellipses, diamonds, ticks and figures, and the colour helper they share.
+"""The shapes of a page: fills, bars (= with the names and the voice they carry), ellipses, polygons, diamonds, ticks and figures, and the colour helper they share.
 
 Called by `_deck.add_page`, and by `_words` and `_chart` for the colour and the fill.
 """
@@ -13,7 +13,7 @@ from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Emu, Pt
 
-from ...layout.parts.elements import Bar, Diamond, Ellipse, Figure, Fill, Tick
+from ...layout.parts.elements import Bar, Diamond, Ellipse, Figure, Fill, Polygon, Tick
 from ...layout.tokens import Theme
 
 ALIGN = {"left": PP_ALIGN.LEFT, "center": PP_ALIGN.CENTER, "right": PP_ALIGN.RIGHT}
@@ -156,6 +156,22 @@ def _ellipse(slide, element: Ellipse, theme: Theme) -> None:
     if element.clear:
         colour = shape.fill._xPr.find(qn("a:solidFill"))[0]
         colour.append(colour.makeelement(qn("a:alpha"), {"val": str(round((1 - element.clear) * 100000))}))
+    _edge(shape, element.outline, theme)
+    _plain(shape)
+    shape.text_frame.paragraphs[0].text = ""
+
+
+def _polygon(slide, element: Polygon, theme: Theme) -> None:
+    """A shape of straight edges through the points, written by python-pptx's freeform builder (= its own `a:custGeom`).
+
+    頂点は頁の上の位置のまま (= 倍率 1、原点 0) で渡すので、書かれた図形の枠は `element.rect` と一致する。
+    """
+    first, *others = element.points
+    builder = slide.shapes.build_freeform(first[0], first[1], scale=1.0)
+    builder.add_line_segments(others, close=True)
+    shape = builder.convert_to_shape()
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = _colour(element.colour)
     _edge(shape, element.outline, theme)
     _plain(shape)
     shape.text_frame.paragraphs[0].text = ""
