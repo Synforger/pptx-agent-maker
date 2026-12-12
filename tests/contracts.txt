@@ -146,6 +146,7 @@ src/pptx_agent_maker/project  | tests/project/test_recipes.py                  |
 src/pptx_agent_maker/project  | tests/project/test_refresh.py                  | Handing an existing project what a newer toolkit carries.
 src/pptx_agent_maker/project  | tests/project/test_round.py                    | Starting the next round from the one before.
 src/pptx_agent_maker/project  | tests/project/test_template.py                 | The project template ships with real files, and they are the toolkit's own look.
+src/pptx_agent_maker/templates | tests/project/test_reference_keys.py            | The deck skill's `reference.md` names every key, role, kind and type the toolkit reads, in the section where a deck's writer looks for it, and every type's expansion.
 
 # --- review ---
 src/pptx_agent_maker/review   | tests/review/test_apply.py                     | Taking a PowerPoint edit back into the manifest (= `review --apply`).

@@ -1,0 +1,52 @@
+# What the toolkit reads is written in the deck skill's `reference.md`: a key, a role, a kind or a type the toolkit learns
+# without the reference learning it is told by name. Each mutant adds one name to a table of the code.
+
+tests = ["tests/project/test_reference_keys.py"]
+
+[[mutant]]
+name = "a row reads a key the reference does not name"
+file = "src/pptx_agent_maker/layout/types/core/row_keys.py"
+old = 'ROW_KEYS = frozenset({"cells", "weight", "gap", "above", "snug", "match"})'
+new = 'ROW_KEYS = frozenset({"cells", "weight", "gap", "above", "snug", "match", "stretch"})'
+
+[[mutant]]
+name = "a text has a role the reference does not name"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = 'ROLES = ("display", "statement", "label", "note", "mono", "marker", "reading", "stage", "remark", "name")'
+new = 'ROLES = ("display", "statement", "label", "note", "mono", "marker", "reading", "stage", "remark", "name", "lede")'
+
+[[mutant]]
+name = "a text reads a key the reference does not name"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = 'keys = MappingProxyType({"role": "belongs to a text", '
+new = 'keys = MappingProxyType({"role": "belongs to a text", "lede": "belongs to a text", '
+
+[[mutant]]
+name = "a chart has a kind the reference does not name"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
+old = '"histogram", "scatter", "strip",'
+new = '"histogram", "scatter", "strip", "sunburst",'
+
+[[mutant]]
+name = "a series reads a key the reference does not name"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/numbers.py"
+old = 'SERIES_KEYS = ("name", "values", "tone", "points", "kind", "on", "unit", "error", "trend")'
+new = 'SERIES_KEYS = ("name", "values", "tone", "points", "kind", "on", "unit", "error", "trend", "smooth")'
+
+[[mutant]]
+name = "the compose type reads a key its row of the table of types does not name"
+file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+old = '"detour"])'
+new = '"detour", "stretch"])'
+
+[[mutant]]
+name = "every page type reads a key the reference does not name"
+file = "src/pptx_agent_maker/layout/types/core/registry.py"
+old = 'EXTRA_KEYS = frozenset({"cards", "card_columns", "table", "table_columns", "note", "points", "no_figure"})'
+new = 'EXTRA_KEYS = frozenset({"cards", "card_columns", "table", "table_columns", "note", "points", "no_figure", "lede"})'
+
+[[mutant]]
+name = "a page type has no line saying which rows it expands to"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = '@expansion("figures", needs=["figures"], figure=True)'
+new = '@expansion("figures_wide", needs=["figures"], figure=True)'
