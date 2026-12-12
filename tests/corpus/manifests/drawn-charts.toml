@@ -77,3 +77,20 @@ series = [
 ]
 unit = " days"
 highlight = "Team B"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A sankey: how much of each channel's budget ends in each result"
+footer = "Source: the flows written on this page"
+
+[pages.chart]
+kind = "sankey"
+categories = ["Search", "Social", "Sign-ups", "Lost"]
+series = [
+  { name = "Budget", values = [50, 30, 0, 0] },
+  { name = "Search", values = [0, 0, 32, 18] },
+  { name = "Social", values = [0, 0, 9, 21] },
+]
+unit = "k"
+highlight = "Sign-ups"

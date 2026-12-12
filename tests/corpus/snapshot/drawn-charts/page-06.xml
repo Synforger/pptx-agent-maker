@@ -1,0 +1,1740 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes'?>
+<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<p:cSld>
+<p:spTree>
+<p:nvGrpSpPr>
+<p:cNvPr id="1" name=""/>
+<p:cNvGrpSpPr/>
+<p:nvPr/>
+</p:nvGrpSpPr>
+<p:grpSpPr/>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="2" name="TextBox 1"/>
+<p:cNvSpPr txBox="1"/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="432000" y="324000"/>
+<a:ext cx="11328000" cy="997200"/>
+</a:xfrm>
+<a:prstGeom prst="rect">
+<a:avLst/>
+</a:prstGeom>
+<a:noFill/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr wrap="square" anchor="ctr">
+<a:spAutoFit/>
+</a:bodyPr>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="2400" b="1">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>A sankey: how much of each channel's budget ends in each result</a:t>
+</a:r>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="3" name="Rectangle 2"/>
+<p:cNvSpPr/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="432000" y="1321200"/>
+<a:ext cx="11328000" cy="12700"/>
+</a:xfrm>
+<a:prstGeom prst="rect">
+<a:avLst/>
+</a:prstGeom>
+<a:solidFill>
+<a:srgbClr val="D9D9D9"/>
+</a:solidFill>
+<a:ln>
+<a:noFill/>
+</a:ln>
+<a:effectLst/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr rtlCol="0" anchor="ctr"/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="ctr"/>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="4" name="TextBox 3"/>
+<p:cNvSpPr txBox="1"/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="432000" y="6282000"/>
+<a:ext cx="11328000" cy="252000"/>
+</a:xfrm>
+<a:prstGeom prst="rect">
+<a:avLst/>
+</a:prstGeom>
+<a:noFill/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr wrap="square" anchor="t">
+<a:spAutoFit/>
+</a:bodyPr>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1000" b="0">
+<a:solidFill>
+<a:srgbClr val="6B6B6B"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>Source: the flows written on this page</a:t>
+</a:r>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="5" name="Freeform 4"/>
+<p:cNvSpPr/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="1490568" y="1537200"/>
+<a:ext cx="4427328" cy="2803500"/>
+</a:xfrm>
+<a:custGeom>
+<a:avLst/>
+<a:gdLst/>
+<a:ahLst/>
+<a:cxnLst/>
+<a:rect l="l" t="t" r="r" b="b"/>
+<a:pathLst>
+<a:path w="4427328" h="2803500">
+<a:moveTo>
+<a:pt x="0" y="108000"/>
+</a:moveTo>
+<a:lnTo>
+<a:pt x="184472" y="107453"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="368944" y="105875"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="553416" y="103359"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="737888" y="100000"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="922360" y="95891"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1106832" y="91125"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1291304" y="85797"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1475776" y="80000"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1660248" y="73828"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1844720" y="67375"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2029192" y="60734"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2213664" y="54000"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2398136" y="47266"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2582608" y="40625"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2767080" y="34172"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2951552" y="28000"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3136024" y="22203"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3320496" y="16875"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3504968" y="12109"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3689440" y="8000"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3873912" y="4641"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4058384" y="2125"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4242856" y="547"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4427328" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4427328" y="2695500"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4242856" y="2696047"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4058384" y="2697625"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3873912" y="2700141"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3689440" y="2703500"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3504968" y="2707609"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3320496" y="2712375"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3136024" y="2717703"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2951552" y="2723500"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2767080" y="2729672"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2582608" y="2736125"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2398136" y="2742766"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2213664" y="2749500"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2029192" y="2756234"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1844720" y="2762875"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1660248" y="2769328"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1475776" y="2775500"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1291304" y="2781297"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1106832" y="2786625"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="922360" y="2791391"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="737888" y="2795500"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="553416" y="2798859"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="368944" y="2801375"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="184472" y="2802953"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="0" y="2803500"/>
+</a:lnTo>
+<a:close/>
+</a:path>
+</a:pathLst>
+</a:custGeom>
+<a:solidFill>
+<a:srgbClr val="D3D3D3"/>
+</a:solidFill>
+<a:ln>
+<a:noFill/>
+</a:ln>
+<a:effectLst/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr rtlCol="0" anchor="ctr"/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="ctr"/>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="6" name="Freeform 5"/>
+<p:cNvSpPr/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="1490568" y="4340700"/>
+<a:ext cx="4427328" cy="1725300"/>
+</a:xfrm>
+<a:custGeom>
+<a:avLst/>
+<a:gdLst/>
+<a:ahLst/>
+<a:cxnLst/>
+<a:rect l="l" t="t" r="r" b="b"/>
+<a:pathLst>
+<a:path w="4427328" h="1725300">
+<a:moveTo>
+<a:pt x="0" y="0"/>
+</a:moveTo>
+<a:lnTo>
+<a:pt x="184472" y="547"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="368944" y="2125"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="553416" y="4641"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="737888" y="8000"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="922360" y="12109"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1106832" y="16875"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1291304" y="22203"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1475776" y="28000"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1660248" y="34172"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1844720" y="40625"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2029192" y="47266"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2213664" y="54000"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2398136" y="60734"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2582608" y="67375"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2767080" y="73828"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2951552" y="80000"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3136024" y="85797"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3320496" y="91125"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3504968" y="95891"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3689440" y="100000"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3873912" y="103359"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4058384" y="105875"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4242856" y="107453"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4427328" y="108000"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4427328" y="1725300"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4242856" y="1724753"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4058384" y="1723175"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3873912" y="1720659"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3689440" y="1717300"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3504968" y="1713191"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3320496" y="1708425"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3136024" y="1703097"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2951552" y="1697300"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2767080" y="1691128"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2582608" y="1684675"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2398136" y="1678034"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2213664" y="1671300"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2029192" y="1664566"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1844720" y="1657925"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1660248" y="1651472"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1475776" y="1645300"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1291304" y="1639503"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1106832" y="1634175"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="922360" y="1629409"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="737888" y="1625300"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="553416" y="1621941"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="368944" y="1619425"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="184472" y="1617847"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="0" y="1617300"/>
+</a:lnTo>
+<a:close/>
+</a:path>
+</a:pathLst>
+</a:custGeom>
+<a:solidFill>
+<a:srgbClr val="D3D3D3"/>
+</a:solidFill>
+<a:ln>
+<a:noFill/>
+</a:ln>
+<a:effectLst/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr rtlCol="0" anchor="ctr"/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="ctr"/>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="7" name="Freeform 6"/>
+<p:cNvSpPr/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="6133896" y="3262320"/>
+<a:ext cx="4427328" cy="1671570"/>
+</a:xfrm>
+<a:custGeom>
+<a:avLst/>
+<a:gdLst/>
+<a:ahLst/>
+<a:cxnLst/>
+<a:rect l="l" t="t" r="r" b="b"/>
+<a:pathLst>
+<a:path w="4427328" h="1671570">
+<a:moveTo>
+<a:pt x="0" y="0"/>
+</a:moveTo>
+<a:lnTo>
+<a:pt x="184472" y="3551"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="368944" y="13797"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="553416" y="30129"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="737888" y="51940"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="922360" y="78620"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1106832" y="109561"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1291304" y="144154"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1475776" y="181790"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1660248" y="221861"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1844720" y="263758"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2029192" y="306872"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2213664" y="350595"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2398136" y="394318"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2582608" y="437432"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2767080" y="479329"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2951552" y="519400"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3136024" y="557036"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3320496" y="591629"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3504968" y="622570"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3689440" y="649250"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3873912" y="671061"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4058384" y="687393"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4242856" y="697639"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4427328" y="701190"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4427328" y="1671570"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4242856" y="1668019"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4058384" y="1657773"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3873912" y="1641441"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3689440" y="1619630"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3504968" y="1592950"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3320496" y="1562009"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3136024" y="1527416"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2951552" y="1489780"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2767080" y="1449709"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2582608" y="1407812"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2398136" y="1364698"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2213664" y="1320975"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2029192" y="1277252"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1844720" y="1234138"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1660248" y="1192241"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1475776" y="1152170"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1291304" y="1114534"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1106832" y="1079941"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="922360" y="1049000"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="737888" y="1022320"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="553416" y="1000509"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="368944" y="984177"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="184472" y="973931"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="0" y="970380"/>
+</a:lnTo>
+<a:close/>
+</a:path>
+</a:pathLst>
+</a:custGeom>
+<a:solidFill>
+<a:srgbClr val="D3D3D3"/>
+</a:solidFill>
+<a:ln>
+<a:noFill/>
+</a:ln>
+<a:effectLst/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr rtlCol="0" anchor="ctr"/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="ctr"/>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="8" name="Freeform 7"/>
+<p:cNvSpPr/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="6133896" y="4933890"/>
+<a:ext cx="4427328" cy="1132110"/>
+</a:xfrm>
+<a:custGeom>
+<a:avLst/>
+<a:gdLst/>
+<a:ahLst/>
+<a:cxnLst/>
+<a:rect l="l" t="t" r="r" b="b"/>
+<a:pathLst>
+<a:path w="4427328" h="1132110">
+<a:moveTo>
+<a:pt x="0" y="0"/>
+</a:moveTo>
+<a:lnTo>
+<a:pt x="184472" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="368944" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="553416" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="737888" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="922360" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1106832" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1291304" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1475776" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1660248" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1844720" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2029192" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2213664" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2398136" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2582608" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2767080" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2951552" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3136024" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3320496" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3504968" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3689440" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3873912" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4058384" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4242856" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4427328" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4427328" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4242856" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4058384" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3873912" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3689440" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3504968" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3320496" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3136024" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2951552" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2767080" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2582608" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2398136" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2213664" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2029192" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1844720" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1660248" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1475776" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1291304" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1106832" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="922360" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="737888" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="553416" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="368944" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="184472" y="1132110"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="0" y="1132110"/>
+</a:lnTo>
+<a:close/>
+</a:path>
+</a:pathLst>
+</a:custGeom>
+<a:solidFill>
+<a:srgbClr val="D3D3D3"/>
+</a:solidFill>
+<a:ln>
+<a:noFill/>
+</a:ln>
+<a:effectLst/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr rtlCol="0" anchor="ctr"/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="ctr"/>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="9" name="Freeform 8"/>
+<p:cNvSpPr/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="6133896" y="1537200"/>
+<a:ext cx="4427328" cy="1725120"/>
+</a:xfrm>
+<a:custGeom>
+<a:avLst/>
+<a:gdLst/>
+<a:ahLst/>
+<a:cxnLst/>
+<a:rect l="l" t="t" r="r" b="b"/>
+<a:pathLst>
+<a:path w="4427328" h="1725120">
+<a:moveTo>
+<a:pt x="0" y="0"/>
+</a:moveTo>
+<a:lnTo>
+<a:pt x="184472" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="368944" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="553416" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="737888" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="922360" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1106832" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1291304" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1475776" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1660248" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1844720" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2029192" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2213664" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2398136" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2582608" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2767080" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2951552" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3136024" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3320496" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3504968" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3689440" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3873912" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4058384" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4242856" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4427328" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4427328" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4242856" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4058384" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3873912" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3689440" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3504968" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3320496" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3136024" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2951552" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2767080" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2582608" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2398136" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2213664" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2029192" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1844720" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1660248" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1475776" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1291304" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1106832" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="922360" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="737888" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="553416" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="368944" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="184472" y="1725120"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="0" y="1725120"/>
+</a:lnTo>
+<a:close/>
+</a:path>
+</a:pathLst>
+</a:custGeom>
+<a:solidFill>
+<a:srgbClr val="BCCFE5"/>
+</a:solidFill>
+<a:ln>
+<a:noFill/>
+</a:ln>
+<a:effectLst/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr rtlCol="0" anchor="ctr"/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="ctr"/>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="10" name="Freeform 9"/>
+<p:cNvSpPr/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="6133896" y="3262320"/>
+<a:ext cx="4427328" cy="1671570"/>
+</a:xfrm>
+<a:custGeom>
+<a:avLst/>
+<a:gdLst/>
+<a:ahLst/>
+<a:cxnLst/>
+<a:rect l="l" t="t" r="r" b="b"/>
+<a:pathLst>
+<a:path w="4427328" h="1671570">
+<a:moveTo>
+<a:pt x="0" y="1186380"/>
+</a:moveTo>
+<a:lnTo>
+<a:pt x="184472" y="1180373"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="368944" y="1163037"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="553416" y="1135403"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="737888" y="1098500"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="922360" y="1053359"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1106832" y="1001008"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1291304" y="942479"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1475776" y="878800"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1660248" y="811002"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1844720" y="740114"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2029192" y="667167"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2213664" y="593190"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2398136" y="519213"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2582608" y="446266"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2767080" y="375378"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2951552" y="307580"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3136024" y="243901"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3320496" y="185372"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3504968" y="133021"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3689440" y="87880"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3873912" y="50977"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4058384" y="23343"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4242856" y="6007"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4427328" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4427328" y="485190"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4242856" y="491197"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="4058384" y="508533"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3873912" y="536167"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3689440" y="573070"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3504968" y="618211"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3320496" y="670562"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="3136024" y="729091"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2951552" y="792770"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2767080" y="860568"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2582608" y="931456"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2398136" y="1004403"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2213664" y="1078380"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="2029192" y="1152357"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1844720" y="1225304"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1660248" y="1296192"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1475776" y="1363990"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1291304" y="1427669"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="1106832" y="1486198"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="922360" y="1538549"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="737888" y="1583690"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="553416" y="1620593"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="368944" y="1648227"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="184472" y="1665563"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="0" y="1671570"/>
+</a:lnTo>
+<a:close/>
+</a:path>
+</a:pathLst>
+</a:custGeom>
+<a:solidFill>
+<a:srgbClr val="BCCFE5"/>
+</a:solidFill>
+<a:ln>
+<a:noFill/>
+</a:ln>
+<a:effectLst/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr rtlCol="0" anchor="ctr"/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="ctr"/>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="11" name="Freeform 10"/>
+<p:cNvSpPr/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="1274568" y="1645200"/>
+<a:ext cx="216000" cy="4312800"/>
+</a:xfrm>
+<a:custGeom>
+<a:avLst/>
+<a:gdLst/>
+<a:ahLst/>
+<a:cxnLst/>
+<a:rect l="l" t="t" r="r" b="b"/>
+<a:pathLst>
+<a:path w="216000" h="4312800">
+<a:moveTo>
+<a:pt x="0" y="0"/>
+</a:moveTo>
+<a:lnTo>
+<a:pt x="216000" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="216000" y="4312800"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="0" y="4312800"/>
+</a:lnTo>
+<a:close/>
+</a:path>
+</a:pathLst>
+</a:custGeom>
+<a:solidFill>
+<a:srgbClr val="6B6B6B"/>
+</a:solidFill>
+<a:ln>
+<a:noFill/>
+</a:ln>
+<a:effectLst/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr rtlCol="0" anchor="ctr"/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="ctr"/>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="12" name="TextBox 11"/>
+<p:cNvSpPr txBox="1"/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="432000" y="3573000"/>
+<a:ext cx="734568" cy="457200"/>
+</a:xfrm>
+<a:prstGeom prst="rect">
+<a:avLst/>
+</a:prstGeom>
+<a:noFill/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr wrap="square" tIns="0" bIns="0" anchor="ctr">
+<a:spAutoFit/>
+</a:bodyPr>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="r"/>
+<a:r>
+<a:rPr sz="1200" b="0">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>Budget</a:t>
+</a:r>
+</a:p>
+<a:p>
+<a:pPr algn="r"/>
+<a:r>
+<a:rPr sz="1200" b="0">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>80k</a:t>
+</a:r>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="13" name="Freeform 12"/>
+<p:cNvSpPr/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="5917896" y="1537200"/>
+<a:ext cx="216000" cy="2695500"/>
+</a:xfrm>
+<a:custGeom>
+<a:avLst/>
+<a:gdLst/>
+<a:ahLst/>
+<a:cxnLst/>
+<a:rect l="l" t="t" r="r" b="b"/>
+<a:pathLst>
+<a:path w="216000" h="2695500">
+<a:moveTo>
+<a:pt x="0" y="0"/>
+</a:moveTo>
+<a:lnTo>
+<a:pt x="216000" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="216000" y="2695500"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="0" y="2695500"/>
+</a:lnTo>
+<a:close/>
+</a:path>
+</a:pathLst>
+</a:custGeom>
+<a:solidFill>
+<a:srgbClr val="6B6B6B"/>
+</a:solidFill>
+<a:ln>
+<a:noFill/>
+</a:ln>
+<a:effectLst/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr rtlCol="0" anchor="ctr"/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="ctr"/>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="14" name="TextBox 13"/>
+<p:cNvSpPr txBox="1"/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="6241896" y="2656350"/>
+<a:ext cx="722376" cy="457200"/>
+</a:xfrm>
+<a:prstGeom prst="rect">
+<a:avLst/>
+</a:prstGeom>
+<a:noFill/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr wrap="square" tIns="0" bIns="0" anchor="ctr">
+<a:spAutoFit/>
+</a:bodyPr>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1200" b="0">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>Search</a:t>
+</a:r>
+</a:p>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1200" b="0">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>50k</a:t>
+</a:r>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="15" name="Freeform 14"/>
+<p:cNvSpPr/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="5917896" y="4448700"/>
+<a:ext cx="216000" cy="1617300"/>
+</a:xfrm>
+<a:custGeom>
+<a:avLst/>
+<a:gdLst/>
+<a:ahLst/>
+<a:cxnLst/>
+<a:rect l="l" t="t" r="r" b="b"/>
+<a:pathLst>
+<a:path w="216000" h="1617300">
+<a:moveTo>
+<a:pt x="0" y="0"/>
+</a:moveTo>
+<a:lnTo>
+<a:pt x="216000" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="216000" y="1617300"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="0" y="1617300"/>
+</a:lnTo>
+<a:close/>
+</a:path>
+</a:pathLst>
+</a:custGeom>
+<a:solidFill>
+<a:srgbClr val="6B6B6B"/>
+</a:solidFill>
+<a:ln>
+<a:noFill/>
+</a:ln>
+<a:effectLst/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr rtlCol="0" anchor="ctr"/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="ctr"/>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="16" name="TextBox 15"/>
+<p:cNvSpPr txBox="1"/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="6241896" y="5028750"/>
+<a:ext cx="646176" cy="457200"/>
+</a:xfrm>
+<a:prstGeom prst="rect">
+<a:avLst/>
+</a:prstGeom>
+<a:noFill/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr wrap="square" tIns="0" bIns="0" anchor="ctr">
+<a:spAutoFit/>
+</a:bodyPr>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1200" b="0">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>Social</a:t>
+</a:r>
+</a:p>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1200" b="0">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>30k</a:t>
+</a:r>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="17" name="Freeform 16"/>
+<p:cNvSpPr/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="10561224" y="1537200"/>
+<a:ext cx="216000" cy="2210310"/>
+</a:xfrm>
+<a:custGeom>
+<a:avLst/>
+<a:gdLst/>
+<a:ahLst/>
+<a:cxnLst/>
+<a:rect l="l" t="t" r="r" b="b"/>
+<a:pathLst>
+<a:path w="216000" h="2210310">
+<a:moveTo>
+<a:pt x="0" y="0"/>
+</a:moveTo>
+<a:lnTo>
+<a:pt x="216000" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="216000" y="2210310"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="0" y="2210310"/>
+</a:lnTo>
+<a:close/>
+</a:path>
+</a:pathLst>
+</a:custGeom>
+<a:solidFill>
+<a:srgbClr val="1F5FA9"/>
+</a:solidFill>
+<a:ln>
+<a:noFill/>
+</a:ln>
+<a:effectLst/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr rtlCol="0" anchor="ctr"/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="ctr"/>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="18" name="TextBox 17"/>
+<p:cNvSpPr txBox="1"/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="10885224" y="2413755"/>
+<a:ext cx="874776" cy="457200"/>
+</a:xfrm>
+<a:prstGeom prst="rect">
+<a:avLst/>
+</a:prstGeom>
+<a:noFill/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr wrap="square" tIns="0" bIns="0" anchor="ctr">
+<a:spAutoFit/>
+</a:bodyPr>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1200" b="0">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>Sign-ups</a:t>
+</a:r>
+</a:p>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1200" b="0">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>41k</a:t>
+</a:r>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="19" name="Freeform 18"/>
+<p:cNvSpPr/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="10561224" y="3963510"/>
+<a:ext cx="216000" cy="2102490"/>
+</a:xfrm>
+<a:custGeom>
+<a:avLst/>
+<a:gdLst/>
+<a:ahLst/>
+<a:cxnLst/>
+<a:rect l="l" t="t" r="r" b="b"/>
+<a:pathLst>
+<a:path w="216000" h="2102490">
+<a:moveTo>
+<a:pt x="0" y="0"/>
+</a:moveTo>
+<a:lnTo>
+<a:pt x="216000" y="0"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="216000" y="2102490"/>
+</a:lnTo>
+<a:lnTo>
+<a:pt x="0" y="2102490"/>
+</a:lnTo>
+<a:close/>
+</a:path>
+</a:pathLst>
+</a:custGeom>
+<a:solidFill>
+<a:srgbClr val="6B6B6B"/>
+</a:solidFill>
+<a:ln>
+<a:noFill/>
+</a:ln>
+<a:effectLst/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr rtlCol="0" anchor="ctr"/>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="ctr"/>
+</a:p>
+</p:txBody>
+</p:sp>
+<p:sp>
+<p:nvSpPr>
+<p:cNvPr id="20" name="TextBox 19"/>
+<p:cNvSpPr txBox="1"/>
+<p:nvPr/>
+</p:nvSpPr>
+<p:spPr>
+<a:xfrm>
+<a:off x="10885224" y="4786155"/>
+<a:ext cx="505968" cy="457200"/>
+</a:xfrm>
+<a:prstGeom prst="rect">
+<a:avLst/>
+</a:prstGeom>
+<a:noFill/>
+</p:spPr>
+<p:txBody>
+<a:bodyPr wrap="square" tIns="0" bIns="0" anchor="ctr">
+<a:spAutoFit/>
+</a:bodyPr>
+<a:lstStyle/>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1200" b="0">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>Lost</a:t>
+</a:r>
+</a:p>
+<a:p>
+<a:pPr algn="l"/>
+<a:r>
+<a:rPr sz="1200" b="0">
+<a:solidFill>
+<a:srgbClr val="1A1A1A"/>
+</a:solidFill>
+<a:latin typeface="Meiryo"/>
+</a:rPr>
+<a:t>39k</a:t>
+</a:r>
+</a:p>
+</p:txBody>
+</p:sp>
+</p:spTree>
+</p:cSld>
+<p:clrMapOvr>
+<a:masterClrMapping/>
+</p:clrMapOvr>
+</p:sld>
