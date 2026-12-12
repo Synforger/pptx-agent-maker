@@ -10,7 +10,7 @@ carried by files that already exist, so this skill names them and does not copy 
 
 | Situation | Where the instructions are |
 |---|---|
-| The deck lives in a project (a folder with a `workspace.toml`) | The project's own `deck` skill, in `<project>/.claude/skills/deck/`. It is the mechanism: the tasks, the manifest, the page types |
+| The deck lives in a project (a folder with a `workspace.toml`) | The project's own `deck` skill, in `<project>/.claude/skills/deck/`. It is the mechanism: the tasks, the manifest, the page types (each a short way to write a `compose` page of rows and cells) |
 | There is no project yet | `pptx-agent-maker init <project-dir> --specimen <look>` (the `.pptx` the look comes from, or a folder holding one), then the project's `deck` skill. A deck in an organisation's look is built this way, not by editing XML by hand |
 | A `.pptx` the toolkit did not build, or one you may not run the toolkit on | [Editing a pptx without the toolkit](#editing-a-pptx-without-the-toolkit) below |
 
@@ -36,10 +36,14 @@ checks can only guard coordinates and shapes; the rest is the author's.
 
 ## When the toolkit cannot make what the page needs
 
-First suspect the amount of text and the way it is arranged, not the toolkit. A shape that is
-missing and would be used again goes to the toolkit as a request that describes the general shape
-(a new type or piece); a one-off shape is written as a part in the project's `recipes.toml`. The
-steps for adding a type are in `docs/reference/adding-a-type.ja.md`.
+First suspect the amount of text and the way it is arranged, not the toolkit. Then try `compose`:
+a page written as rows and cells, nested as deep as it needs, where a cell holds one part (a card,
+a panel, a picture, a table, a chart, a chevron, an outline, a numbered card) or a whole page type,
+and a part can be laid over another with `layers`. Every page type is a short way to write such a
+page, so what no type fits is usually a `compose` page. A shape that is missing and would be used
+again goes to the toolkit as a request that describes the general shape (a new type or piece); a
+one-off shape is written as a part in the project's `recipes.toml`. The steps for adding a type
+(an expansion into `compose` rows) are in `docs/reference/adding-a-type.ja.md`.
 
 ## Editing a pptx without the toolkit
 
