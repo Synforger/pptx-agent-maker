@@ -64,14 +64,18 @@
 終わりに点線の見本とその言葉を 1 項足す (= 見本の線は、矢印の点線と同じ色と太さ。頁の下でもマスの中でも同じ)。
 点線の無い頁と、凡例の出ない頁に書いたら止める。書かなければ今までのまま。
 
-⚠ **この型は図を要らない頁として扱う。**カードだけで組む頁 (= 目標と柱) を拒むと、また指定を
-曲げて組むことになる。
+⚠ **この型は図を要る頁として扱う** (= 図解を 1 つも持たない頁は組めない)。図を要らないのは、目次 (`agenda`) と、頼んだ人が
+図は要らないと言った頁 (= `no_figure` にその言葉を書く) だけ。カードだけで組む頁 (= 目標と柱) は、`no_figure` に書く。
+型を `compose` の段への展開として登録する時 (= `expansion`) は、その型の登録の `figure` がそのまま頁の規則になる
+(= 展開しても、図の規則は変わらない)。
 
-ここに在るのは頁の型の登録と `links` だけ。段とマスの組み方は `core/rows.py`、マスに置ける部品は `cells/` に
+ここに在るのは頁の型の登録・型の展開の登録 (`expansion`)・`links` だけ。段とマスの組み方は `core/rows.py`、マスに置ける部品は `cells/` に
 1 file ずつ (= 部品の口は `core/part.py`)。
 """
 
 from __future__ import annotations
+
+from typing import Callable, Iterable
 
 from ...geometry import Rect
 from ...parts.page import Page
@@ -104,6 +108,24 @@ def _compose(page: Page, spec: Spec, area: Rect) -> None:
     if spec.get("links") is not None:
         arrange.links(page, spec, spec.get("links"), named, [cell for _name, cell, _blank, _ends in seen],
                       [cell for _name, cell, blank, _ends in seen if blank], "compose")
+
+
+def expansion(name: str, *, needs: Iterable[str], takes: Iterable[str] = (),
+              figure: bool) -> Callable[[Callable[[Spec], dict]], Callable[[Spec], dict]]:
+    """Register a page type as a short way to write a `compose` page: what the page wrote, turned into rows, laid out as `compose`.
+
+    受け取る関数は、頁が書いた物 (`Spec`) から `compose` の宣言 (= `rows` か `grid` と `cells`) を返す。型は自分の鍵 (`needs`・
+    `takes`) と、図の規則 (`figure`。書き落とさないよう必須) を持ち、組むのは `compose` の道 1 本。カード・表・読み方・要点は、
+    どの型でも頁の共通の処理が先に置くので、返す宣言には入れない。
+    """
+    def decorate(expand: Callable[[Spec], dict]) -> Callable[[Spec], dict]:
+        def filler(page: Page, spec: Spec, area: Rect) -> None:
+            _compose(page, Spec(expand(spec), spec.asset, spec.aspect, spec.theme), area)
+
+        register(name, needs=needs, takes=takes, figure=figure)(filler)
+        return expand
+
+    return decorate
 
 
 def _way(spec: Spec) -> bool:

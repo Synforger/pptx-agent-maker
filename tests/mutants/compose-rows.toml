@@ -1,0 +1,221 @@
+# A row of a compose page set by what it says of itself: a row that stands under what is above it (`snug`), the gaps `gap` and
+# `above`, rows as tall as the tallest of a group (`match`), the width of words (`weight = "content"`), the roles `marker` and
+# `reading`, a grid as tall as its cells, pictures that do not all fit brought down by one share, and a type registered as rows.
+
+tests = ["tests/layout/test_compose_rows.py"]
+
+[[mutant]]
+name = "a snug row stands where the rows above it were laid, not under what they placed"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "            lifted = min(used_bottom(page, area, drawn_from) + gaps[number - 1] - slot, 0)"
+new = "            lifted = 0"
+
+[[mutant]]
+name = "the rows below a snug row stay where they were laid"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        if lifted:\n            for at in ats:"
+new = "        if False:\n            for at in ats:"
+
+[[mutant]]
+name = "a snug row is allowed to be the first"
+file = "src/pptx_agent_maker/layout/types/core/row_keys.py"
+old = "    if number == 1:\n        raise"
+new = "    if False:\n        raise"
+
+[[mutant]]
+name = "a snug row may also share the rest by weight"
+file = "src/pptx_agent_maker/layout/types/core/row_keys.py"
+old = "    if has_weight:\n        raise"
+new = "    if False:\n        raise"
+
+[[mutant]]
+name = "snug may be written as anything"
+file = "src/pptx_agent_maker/layout/types/core/row_keys.py"
+old = "    if not isinstance(row[\"snug\"], bool):"
+new = "    if False:"
+
+[[mutant]]
+name = "a snug row is allowed under a backdrop"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if bands and any(snug):"
+new = "    if False:"
+
+[[mutant]]
+name = "the gap above a row is read from `gap`"
+file = "src/pptx_agent_maker/layout/types/core/row_keys.py"
+old = "read_gap(page, row, \"above\", unsaid, f\"{where}: row {number}\")"
+new = "read_gap(page, row, \"gap\", unsaid, f\"{where}: row {number}\")"
+
+[[mutant]]
+name = "the gap between the cells of a row is the deck's whatever the row says"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "row_gap(page, row, gap, what)"
+new = "gap"
+
+[[mutant]]
+name = "the large gap is the medium one"
+file = "src/pptx_agent_maker/layout/types/core/row_keys.py"
+old = "\"l\": \"gap_l\"}"
+new = "\"l\": \"gap_m\"}"
+
+[[mutant]]
+name = "a gap that is none of the three is let through"
+file = "src/pptx_agent_maker/layout/types/core/row_keys.py"
+old = "if not isinstance(written, str) or written not in GAP_SIZES:"
+new = "if False:"
+
+[[mutant]]
+name = "the rows of a group keep their own heights"
+file = "src/pptx_agent_maker/layout/types/core/row_keys.py"
+old = "    return [height if name is None else max(groups[name]) for name, height in zip(names, heights)]"
+new = "    return heights"
+
+[[mutant]]
+name = "a row that shares the rest may be in a group"
+file = "src/pptx_agent_maker/layout/types/core/row_keys.py"
+old = "        if height is None:\n            raise PageTypeError(f\"{where}: row {number} is in the `match`"
+new = "        if False:\n            raise PageTypeError(f\"{where}: row {number} is in the `match`"
+
+[[mutant]]
+name = "rows are not matched when measured"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    heights = matched(rows, [height for _row, _cells, height, _weight, _g in laid], where)"
+new = "    heights = [height for _row, _cells, height, _weight, _g in laid]"
+
+[[mutant]]
+name = "a group is named by anything"
+file = "src/pptx_agent_maker/layout/types/core/row_keys.py"
+old = "    if not isinstance(written, str) or not written.strip():"
+new = "    if False:"
+
+[[mutant]]
+name = "the cells that take the width of their words leave no gap"
+file = "src/pptx_agent_maker/layout/types/core/row_keys.py"
+old = "        left += size + gap"
+new = "        left += size"
+
+[[mutant]]
+name = "a cell of `weight = content` holding no words is let through"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        if wide is None:\n            raise PageTypeError"
+new = "        if False:\n            raise PageTypeError"
+
+[[mutant]]
+name = "words that take their width are set in a frame that wraps"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "            page.label(room.stood, str(read[\"text\"]), align=align, size=size, bold=bold)"
+new = "            page.text(room.stood, str(read[\"text\"]), role=role, align=align)"
+
+[[mutant]]
+name = "the width of words is counted with the room a wrapping frame keeps"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "            wide = max(theme.width(line, size, bold=bold) for line in lines)\n"
+new = "            wide = max(theme.width(line, size, bold=bold) for line in lines) + 2 * s.text_inset\n"
+
+[[mutant]]
+name = "words that take their width may be coloured"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "            if \"tone\" in cell:\n                raise PageTypeError(f\"a text of"
+new = "            if False:\n                raise PageTypeError(f\"a text of"
+
+[[mutant]]
+name = "a reading may take the width of its words"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "            if cell.get(\"role\") == \"reading\":"
+new = "            if False:"
+
+[[mutant]]
+name = "a marker is set as words"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "            page.marker(rect, str(read[\"text\"]))"
+new = "            page.text(rect, str(read[\"text\"]))"
+
+[[mutant]]
+name = "a marker is as tall as a line of body"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "            return len(str(read[\"text\"]).split(\"\\n\")) * page.theme.line_height(page.theme.type.marker)"
+new = "            return len(str(read[\"text\"]).split(\"\\n\")) * page.theme.line_height()"
+
+[[mutant]]
+name = "a reading stands only as tall as its words"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "        reach = words if page.theme.box_height == \"middle\" else max(room.floor - stood.top, words)"
+new = "        reach = words"
+
+[[mutant]]
+name = "a reading is set as a text, not as the note of a page"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "        page.note(frame, str(read[\"text\"]))"
+new = "        page.text(frame, str(read[\"text\"]))"
+
+[[mutant]]
+name = "a marker may be coloured and aligned"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "            if key in cell and cell.get(\"role\") in FIXED_ROLES:"
+new = "            if False:"
+
+[[mutant]]
+name = "the foot a reading reaches is the foot of its own cell"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "                         Room(own_row, by_panel, seen, fitted, rect.bottom if floor is None else floor))"
+new = "                         Room(own_row, by_panel, seen, fitted, rect.bottom))"
+
+[[mutant]]
+name = "the rows of a grid are not as tall as their cells"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if heights == CONTENT:\n        down = _content_rows("
+new = "    if False:\n        down = _content_rows("
+
+[[mutant]]
+name = "a cell across rows decides the height of the first row it covers"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        if first[0] != last[0]:\n            continue"
+new = "        if False:\n            continue"
+
+[[mutant]]
+name = "a row of a grid takes the height of its last cell, not its tallest"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        heights[first[0]] = max(heights[first[0]], natural + 2 * inset)"
+new = "        heights[first[0]] = natural + 2 * inset"
+
+[[mutant]]
+name = "the rows of a grid as tall as its cells touch"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        top += height + s.gap_y"
+new = "        top += height"
+
+[[mutant]]
+name = "a row of a grid that no cell stands in alone is let through"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        if not has:\n            raise"
+new = "        if False:\n            raise"
+
+[[mutant]]
+name = "the rows of a grid that do not fit are let through"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if needs > area.height:"
+new = "    if False:"
+
+[[mutant]]
+name = "pictures that do not fit are left at equal shares"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if sum(wanted.values()) <= left_over:\n        return laid"
+new = "    if True:\n        return laid"
+
+[[mutant]]
+name = "pictures that do not fit are shared by their weight, not by what they fit"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "float(wanted.get(number, weight))"
+new = "float(weight)"
+
+[[mutant]]
+name = "a row with a weight written is brought down by what it fits"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "or any(\"weight\" in entry[0] for _number, entry in sharing):"
+new = ":"
+
+[[mutant]]
+name = "a type written as rows is given the rule of figures of compose, not its own"
+file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+old = "register(name, needs=needs, takes=takes, figure=figure)(filler)"
+new = "register(name, needs=needs, takes=takes, figure=True)(filler)"

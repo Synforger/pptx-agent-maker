@@ -14,7 +14,10 @@
 # --- checks ---
 src/pptx_agent_maker/checks   | tests/checks/test_avoided_words.py             | A word the project has said not to use is stopped wherever it stands on a page.
 src/pptx_agent_maker/checks   | tests/checks/test_broken_words.py              | broken_words: a word wider than the room its box has for words is told, since it breaks in the middle.
+src/pptx_agent_maker/checks   | tests/checks/test_chart_words.py              | The words inside a chart (= title, axis names, item and series names) are read by the checks that read a page's words.
 src/pptx_agent_maker/checks   | tests/checks/test_checks.py                    | Each check must fire on a deck that is actually broken, and stay quiet on a good one.
+src/pptx_agent_maker/checks   | tests/checks/test_contrast_under.py            | A word's ground is what is under its middle: the polygon a freeform of straight lines draws, and the fill a chart paints over its frame.
+src/pptx_agent_maker/checks   | tests/checks/test_nested_declarations.py      | Every check reads every depth: a part in a panel, under layers, in a table cell, in a grid in a grid, in a ring and in a tree is told as one on the page.
 src/pptx_agent_maker/checks   | tests/checks/test_overlap.py                   | Things printed on top of each other — and the far larger number that only look it; a part laid over another is not counted with what is under it.
 src/pptx_agent_maker/checks   | tests/checks/test_page_numbers.py              | A report names a page the way the person reading the deck counts it.
 src/pptx_agent_maker/checks   | tests/checks/test_readable_colours.py          | Words reach the contrast floor on every ground the toolkit paints, and a template's brand pairs pass by name.
@@ -53,6 +56,7 @@ pyproject.toml                | tests/install/test_install.py                  |
 
 # --- layout ---
 src/pptx_agent_maker/layout   | tests/layout/test_arrange.py                   | Arrangements a compose cell can hold: a ring, a tree, circles that overlap.
+src/pptx_agent_maker/layout   | tests/layout/test_agenda_parts.py              | The agenda `look = "cards"` and the same page built with an `outline` and `numbered` cards place every element alike; each part refuses what it cannot read.
 src/pptx_agent_maker/layout   | tests/layout/test_caption_look.py              | The look of the name under a picture (= `[theme] caption_look`).
 src/pptx_agent_maker/layout   | tests/layout/test_board_cell.py                | A `board` in a compose cell draws its table, like a `table` cell, and refuses the keys a cell does not read.
 src/pptx_agent_maker/layout   | tests/layout/test_arranged_boxes_hold_rows.py  | Boxes of a ring and a tree hold rows and a timeline's bar a row of pictures under their words; a flow shrinks only its pictures, row by row.
@@ -61,6 +65,7 @@ src/pptx_agent_maker/layout   | tests/layout/test_card_look.py                 |
 src/pptx_agent_maker/layout   | tests/layout/test_card_sizes.py                | The size of a tag, the look of a table a use picks, and the single words of a card standing in the middle of their frame.
 src/pptx_agent_maker/layout   | tests/layout/test_cell_parts.py                | A part a compose cell holds is added by one class and one line that registers it, and the rows inside it are walked box by box.
 src/pptx_agent_maker/layout   | tests/layout/test_cell_handles.py              | A part outside the rows is read, measured (by its words or its width) and placed as a cell is, finds the frame a cell drew by its id (a cell of a row below before it is drawn), and names its shapes by a tag.
+src/pptx_agent_maker/layout   | tests/layout/test_chevron_cell.py              | A `chevron` cell sets the arrowheads `roadmap` sets, its tip runs on by the gap it names, and it refuses what it cannot read.
 src/pptx_agent_maker/layout   | tests/layout/test_chart.py                     | A chart drawn from its numbers, which a person can still edit.
 src/pptx_agent_maker/layout   | tests/layout/test_chart_kinds.py                | A radar, a bubble chart and a histogram are drawn from their numbers, and a stack to 100%, error bars, a trendline and a target line stand on a chart of categories without PowerPoint repairing the file.
 src/pptx_agent_maker/layout   | tests/layout/test_chart_marks.py               | A histogram counts every number once into bins of one width, a target, error and trend are read and refused where they mean nothing, and the elements python-pptx has no door for stand where a series holds them.
@@ -70,6 +75,7 @@ src/pptx_agent_maker/layout   | tests/layout/test_chart_combined.py            |
 src/pptx_agent_maker/layout   | tests/layout/test_chart_shares.py              | A pie, a donut and areas: at most six slices of one whole, one slice in the accent, and no label position PowerPoint would repair.
 src/pptx_agent_maker/layout   | tests/layout/test_compose.py                   | compose: the body written as rows of cells, one part in each.
 src/pptx_agent_maker/layout   | tests/layout/test_compose_gaps.py              | compose: the gap across a row and the gap between rows, cells of no words, rules over a picture, one `weight`.
+src/pptx_agent_maker/layout   | tests/layout/test_compose_rows.py              | compose rows: a row that stands under what is above it, gaps and heights said per row, the width of words, a grid as tall as its cells, pictures that do not fit brought down by one share.
 src/pptx_agent_maker/layout   | tests/layout/test_corpus.py                    | The corpus has to use everything a page can be written with.
 src/pptx_agent_maker/layout   | tests/layout/test_drawn_polygon.py             | A polygon is drawn on a page and written as one freeform, and a chart of a kind drawn with shapes is handed to what draws it and counted as a diagram.
 src/pptx_agent_maker/layout   | tests/layout/test_figure_floor.py              | A picture squeezed by height stops below a floor; a use may lower the floor for line drawings that read small.
@@ -112,6 +118,7 @@ src/pptx_agent_maker/layout   | tests/layout/test_text_links.py                |
 src/pptx_agent_maker/layout   | tests/layout/test_theme.py                     | A project sets its own look, and only its look.
 src/pptx_agent_maker/layout   | tests/layout/test_timeline.py                  | The timeline: periods left to right, lanes top to bottom, bars and marks on the lanes.
 src/pptx_agent_maker/layout   | tests/layout/test_timeline_bars.py             | What a timeline's bars take beyond their own stretch: line breaks in a name, arrows between bars, and a pale look.
+src/pptx_agent_maker/layout   | tests/layout/test_timeline_bar_picture.py      | A picture that stands alone in a bar of a timeline stays an icon's size (= the bar does not grow as tall as it is wide); an `inset` or several pictures are left as written.
 src/pptx_agent_maker/layout   | tests/layout/test_title_gap.py                 | The gap under the title stands apart from the gap between the bands and the body.
 src/pptx_agent_maker/layout   | tests/layout/test_types.py                     | The page types: what they build, and what they refuse.
 src/pptx_agent_maker/layout   | tests/layout/test_types_listing.py             | `types` lists what a manifest may say, read from the code itself.

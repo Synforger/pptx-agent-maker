@@ -5,14 +5,15 @@ tests = ["tests/checks/test_untoned_cards.py"]
 [[mutant]]
 name = "a card written as a pair is taken as toned"
 file = "src/pptx_agent_maker/checks/declared/untoned_cards.py"
-old = 'count += sum(1 for card in value if not (isinstance(card, dict) and "tone" in card))'
-new = 'count += sum(1 for card in value if isinstance(card, dict) and "tone" not in card)'
+old = 'count = 0 if isinstance(box, dict) and TONE in box else 1'
+new = 'count = 0 if not isinstance(box, dict) or TONE in box else 1'
 
 [[mutant]]
-name = "a card of a cell is not read"
+name = "a card of a cell, and the root of a tree, are not read"
 file = "src/pptx_agent_maker/checks/declared/untoned_cards.py"
-old = """                count += 0 if isinstance(value, dict) and "tone" in value else 1
-"""
+old = '''            elif key in ("card", "tree"):
+                count += _box(value)
+'''
 new = ""
 
 [[mutant]]
@@ -46,3 +47,33 @@ name = "the check does not run with the others"
 file = "src/pptx_agent_maker/checks/declared/__init__.py"
 old = "ALL = (long_title, unsourced, unnamed_axis, section_agenda, untoned_cards)"
 new = "ALL = (long_title, unsourced, unnamed_axis, section_agenda)"
+
+[[mutant]]
+name = "the boxes of a ring are not read"
+file = "src/pptx_agent_maker/checks/declared/untoned_cards.py"
+old = 'if key in ("cards", "ring") and isinstance(value, list):'
+new = 'if key in ("cards",) and isinstance(value, list):'
+
+[[mutant]]
+name = "the root of a tree is not read"
+file = "src/pptx_agent_maker/checks/declared/untoned_cards.py"
+old = 'elif key in ("card", "tree"):'
+new = 'elif key in ("card",):'
+
+[[mutant]]
+name = "the children of a tree are not read"
+file = "src/pptx_agent_maker/checks/declared/untoned_cards.py"
+old = 'if key == CHILDREN and isinstance(box.get(key), list):'
+new = 'if False:'
+
+[[mutant]]
+name = "the rows a box holds are not read"
+file = "src/pptx_agent_maker/checks/declared/untoned_cards.py"
+old = 'elif key in box and key != TONE:'
+new = 'elif False:'
+
+[[mutant]]
+name = "a box with a tone is counted"
+file = "src/pptx_agent_maker/checks/declared/untoned_cards.py"
+old = 'count = 0 if isinstance(box, dict) and TONE in box else 1'
+new = 'count = 1'

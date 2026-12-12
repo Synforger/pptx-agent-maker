@@ -176,7 +176,7 @@ new = "inside = width"
 [[mutant]]
 name = "the height of a panel leaves out the gaps between its rows"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "return sum(height for _r, _c, height, _w, _g in laid) + page.theme.spacing.gap_y * (len(laid) - 1)"
+old = "return sum(height for _r, _c, height, _w, _g in laid) + sum(row_gaps(page, rows, page.theme.spacing.gap_y, where))"
 new = "return sum(height for _r, _c, height, _w, _g in laid)"
 
 [[mutant]]

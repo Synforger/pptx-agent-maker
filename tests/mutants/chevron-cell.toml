@@ -1,0 +1,81 @@
+# The arrowhead in a cell: where its tip ends, which shape and size it takes, how it measures, and what it refuses.
+
+tests = ["tests/layout/test_chevron_cell.py"]
+
+[[mutant]]
+name = "a gap named in `reach` is read as the gap between cells"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = 'return spacing.gap_x if reach is True else getattr(spacing, f"gap_{reach}")'
+new = "return spacing.gap_x"
+
+[[mutant]]
+name = "an arrowhead with no `reach` runs on anyway"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = "    if reach is False:\n        return 0\n"
+new = "    if reach is False:\n        return spacing.gap_x\n"
+
+[[mutant]]
+name = "the goal is named in the size of the others"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = 'return sizes.heading if read.get("goal") else sizes.stage'
+new = "return sizes.stage"
+
+[[mutant]]
+name = "the first arrowhead is notched like the rest"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = 'shape="home" if read.get("first") else "chevron"'
+new = 'shape="chevron"'
+
+[[mutant]]
+name = "the goal takes the ground of the other stages"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = '"accent" if arrow.get("goal") else "band"'
+new = '"band"'
+
+[[mutant]]
+name = "the room for the words is counted from the cell, not from the arrowhead with its tip"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = "return _tall(page, read, width + _reach(page, read))"
+new = "return _tall(page, read, width)"
+
+[[mutant]]
+name = "the first arrowhead loses as much to its notch as the others"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = 'cut = s.chevron_point // 2 if read.get("first") else 2 * s.chevron_point'
+new = "cut = 2 * s.chevron_point"
+
+[[mutant]]
+name = "an icon takes no room from the name"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = "room = max(room - (theme.line_height(size) + s.gap_s if read[\"style\"].icon else 0), 1)"
+new = "room = room"
+
+[[mutant]]
+name = "an arrowhead with no name is let through"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = 'if not str(arrow.get("name", "")).strip():'
+new = "if False:"
+
+[[mutant]]
+name = "a key nobody reads is let through"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = "only_keys(arrow, CHEVRON_KEYS, where)"
+new = "pass"
+
+[[mutant]]
+name = "a reach that names no gap is let through"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = "if not isinstance(reach, bool) and reach not in REACH_NAMES:"
+new = "if False:"
+
+[[mutant]]
+name = "a goal that runs on is let through"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = 'if reach is not False and arrow.get("goal"):'
+new = "if False:"
+
+[[mutant]]
+name = "a `first` that is not true or false is let through"
+file = "src/pptx_agent_maker/layout/types/cells/chevron.py"
+old = 'if not isinstance(arrow.get(key, False), bool):'
+new = "if False:"
