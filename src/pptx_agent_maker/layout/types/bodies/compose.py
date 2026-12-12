@@ -82,7 +82,7 @@ from ...parts.page import Page
 from .. import cells  # noqa: F401 (= 読むと、マスに置ける部品が登録される)
 from ..core.frame import legend_cells
 from ..core.read import Spec
-from ..core.registry import PageTypeError, register
+from ..core.registry import OWNS, PageTypeError, register
 from ..core.rows import lay_grid, stack
 from . import arrange
 
@@ -110,19 +110,21 @@ def _compose(page: Page, spec: Spec, area: Rect) -> None:
                       [cell for _name, cell, blank, _ends in seen if blank], "compose")
 
 
-def expansion(name: str, *, needs: Iterable[str], takes: Iterable[str] = (),
-              figure: bool) -> Callable[[Callable[[Spec], dict]], Callable[[Spec], dict]]:
+def expansion(name: str, *, needs: Iterable[str], takes: Iterable[str] = (), figure: bool,
+              owns: Iterable[str] = ()) -> Callable[[Callable[[Spec], dict]], Callable[[Spec], dict]]:
     """Register a page type as a short way to write a `compose` page: what the page wrote, turned into rows, laid out as `compose`.
 
     受け取る関数は、頁が書いた物 (`Spec`) から `compose` の宣言 (= `rows` か `grid` と `cells`) を返す。型は自分の鍵 (`needs`・
     `takes`) と、図の規則 (`figure`。書き落とさないよう必須) を持ち、組むのは `compose` の道 1 本。カード・表・読み方・要点は、
-    どの型でも頁の共通の処理が先に置くので、返す宣言には入れない。
+    どの型でも頁の共通の処理が先に置くので、返す宣言には入れない。`owns` は、頁の下に続く物 (= `table`・`points`・`note`) の
+    うち、型が自分の段に置く物 (= 頁は置かない。表が本体の `board`)。
     """
     def decorate(expand: Callable[[Spec], dict]) -> Callable[[Spec], dict]:
         def filler(page: Page, spec: Spec, area: Rect) -> None:
             _compose(page, Spec(expand(spec), spec.asset, spec.aspect, spec.theme), area)
 
         register(name, needs=needs, takes=takes, figure=figure)(filler)
+        OWNS[name] = frozenset(owns)
         return expand
 
     return decorate

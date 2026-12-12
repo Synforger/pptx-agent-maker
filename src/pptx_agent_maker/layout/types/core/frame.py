@@ -206,7 +206,7 @@ def place_cards(page: Page, spec: Spec, area: Rect, *, fill: bool = False) -> Re
     return rest
 
 
-def _below(page: Page, spec: Spec, width: int) -> list[tuple[str, int, int]]:
+def _below(page: Page, spec: Spec, width: int, owned: frozenset[str] = frozenset()) -> list[tuple[str, int, int]]:
     """What sits under the body, top to bottom: (what it is, the gap above it, its own height).
 
     ⚠ **取る側と置く側が、同じ並びを読む。**別々に勘定していた間は、本体のすぐ下の空き (= 広い方) を
@@ -230,13 +230,17 @@ def _below(page: Page, spec: Spec, width: int) -> list[tuple[str, int, int]]:
         found.append(("points", theme.text_height("\n".join(_point_lines(spec)), width)))
     if spec.text("note"):
         found.append(("note", theme.text_height(spec.text("note"), width)))
-    # 本体との間は広く、下に続く物どうしの間は狭く
-    return [(what, s.gap_m if index == 0 else s.gap_s, tall) for index, (what, tall) in enumerate(found)]
+    # 本体との間は広く、下に続く物どうしの間は狭く。型が自分の段に置く物 (= `owned`) は数えるだけで、返さない
+    # (= その下に続く物は、型が置いた物の次として、狭い間で置く)
+    return [(what, s.gap_m if index == 0 else s.gap_s, tall)
+            for index, (what, tall) in enumerate(found) if what not in owned]
 
 
-def reserve_trailing(page: Page, spec: Spec, area: Rect) -> tuple[Rect, Rect | None]:
-    """Keep room under the body for the table, the points and the reading (= as much as `_below` says)."""
-    reserve = sum(gap + tall for _what, gap, tall in _below(page, spec, area.width))
+def reserve_trailing(page: Page, spec: Spec, area: Rect, owned: frozenset[str] = frozenset()) -> tuple[Rect, Rect | None]:
+    """Keep room under the body for the table, the points and the reading (= as much as `_below` says).
+
+    `owned` は、型が自分の段に置く物 (= 取っておかない)。"""
+    reserve = sum(gap + tall for _what, gap, tall in _below(page, spec, area.width, owned))
     if not reserve:
         return area, None
     if reserve >= area.height:
@@ -258,12 +262,12 @@ def _point_lines(spec: Spec) -> list[str]:
     return [str(point) for point in points]
 
 
-def place_trailing(page: Page, spec: Spec, area: Rect | None) -> None:
-    """Put the table, the points and the reading under whatever the body actually used."""
+def place_trailing(page: Page, spec: Spec, area: Rect | None, owned: frozenset[str] = frozenset()) -> None:
+    """Put the table, the points and the reading under whatever the body actually used (= `owned` ones the type placed itself)."""
     if area is None:
         return
     top = used_bottom(page, area)
-    for what, gap, tall in _below(page, spec, area.width):
+    for what, gap, tall in _below(page, spec, area.width, owned):
         rect = Rect(area.left, top + gap, area.width, tall)
         if what == "table":
             rows = spec.rows()

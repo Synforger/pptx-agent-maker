@@ -29,6 +29,9 @@ EXTRA_KEYS = frozenset({"cards", "card_columns", "table", "table_columns", "note
 
 TYPES: dict[str, tuple[Filler, frozenset, bool]] = {}
 
+#: 頁の下に続く物 (= 表・要点・読み方) のうち、型が自分の段に置く物 (= 型の展開が持つ。頁は置かない)。型の名前から、その鍵
+OWNS: dict[str, frozenset[str]] = {}
+
 
 class PageTypeError(ValueError):
     """The declaration does not describe a page any type can build."""

@@ -187,7 +187,7 @@ class EveryPlaceATableCanBeWritten(_Assets):
         self.write("k,v\n" + "".join(f"r{n},{n}\n" for n in range(60)))
         with self.assertRaises(PageFullError) as refused:
             self.page({"type": "board", "title": "だい", "table": {"data": "results.csv"}})
-        self.assertIn("this is two pages, not one", str(refused.exception))
+        self.assertIn("or two pages; nothing will shrink", str(refused.exception))
 
 
 class WhatStopsTheTable(_Assets):

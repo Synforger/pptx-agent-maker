@@ -1,0 +1,33 @@
+# The page types written as compose rows (`expansion`): what each type expands to, and what the page leaves to the type.
+
+tests = ["tests/layout/test_types_as_rows.py"]
+
+[[mutant]]
+name = "a type that places its table itself has it placed a second time by the page"
+file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+old = "        OWNS[name] = frozenset(owns)"
+new = "        OWNS[name] = frozenset()"
+
+[[mutant]]
+name = "what the page keeps under the body counts what the type placed itself"
+file = "src/pptx_agent_maker/layout/types/core/frame.py"
+old = "            for index, (what, tall) in enumerate(found) if what not in owned]"
+new = "            for index, (what, tall) in enumerate(found)]"
+
+[[mutant]]
+name = "a board has no empty row before its table"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "    return {\"rows\": [{\"cells\": [{\"text\": \"\"}]}, {\"above\": \"m\", \"cells\": [table]}]}"
+new = "    return {\"rows\": [{\"cells\": [table]}]}"
+
+[[mutant]]
+name = "a board sets its table a gap under the body that is not the medium one"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "{\"above\": \"m\", \"cells\": [table]}"
+new = "{\"above\": \"l\", \"cells\": [table]}"
+
+[[mutant]]
+name = "a board forgets the shares of its columns"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "        table[\"table_columns\"] = spec.get(\"table_columns\")"
+new = "        pass"

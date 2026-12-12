@@ -1,0 +1,58 @@
+"""The page types written as compose rows: each type builds the page the rows it expands to would build, and keeps its keys.
+
+見張るのは、型が `compose` の段への展開として登録されていること (= 描く道は `compose` の 1 本) と、展開した頁が型の
+今までの頁と同じであること。型ごとの節が、その型の展開の決まり (= `board` は最初の空の段、など) を 1 つずつ固定する。
+"""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "src"))
+sys.path.insert(0, str(REPO / "tests"))
+from support.pages import build, named  # noqa: E402
+
+from pptx_agent_maker import DEFAULT  # noqa: E402
+
+TABLE = [["Part", "Is"], ["board", "a table"]]
+
+
+def of_kind(built, kind):
+    return [element for element in built.build() if element.kind == kind]
+
+
+class ABoardIsAnEmptyRowThenItsTable(unittest.TestCase):
+    """`board`: the table is the body, set `gap_m` under the top of the body as a table under a body is."""
+
+    def board(self, **extra):
+        return build({"type": "board", "title": "A page", "table": TABLE, "no_figure": "the table alone", **extra})
+
+    def test_it_is_the_page_of_an_empty_row_and_a_table_in_the_next(self) -> None:
+        rows = [{"cells": [{"text": ""}]}, {"above": "m", "cells": [{"table": TABLE}]}]
+        written = build({"type": "compose", "title": "A page", "rows": rows, "no_figure": "the table alone"})
+        self.assertEqual(written.build(), self.board().build())
+
+    def test_the_table_stands_a_gap_under_the_top_of_the_body(self) -> None:
+        built = self.board()
+        self.assertEqual(built.body.top + DEFAULT.spacing.gap_m, of_kind(built, "table")[0].rect.top)
+
+    def test_it_is_placed_once(self) -> None:
+        self.assertEqual(1, len(of_kind(self.board(note="How to read"), "table")))
+
+    def test_the_points_and_the_reading_follow_it_at_the_small_gap(self) -> None:
+        built = self.board(points=["One", "Two"], note="How to read")
+        table, points = of_kind(built, "table")[0].rect, of_kind(built, "points")[0].rect
+        self.assertEqual(table.bottom + DEFAULT.spacing.gap_s, points.top)
+        self.assertEqual(points.bottom + DEFAULT.spacing.gap_s, named(built, "How to read").rect.top)
+
+    def test_the_columns_of_the_table_are_read(self) -> None:
+        shares = self.board(table_columns=[1, 3])
+        even = self.board()
+        self.assertNotEqual(of_kind(shares, "table")[0], of_kind(even, "table")[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

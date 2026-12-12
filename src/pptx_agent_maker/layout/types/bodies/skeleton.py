@@ -8,6 +8,7 @@ from ...parts.look import Style
 from ...parts.page import Card, Page, PageFullError
 from ..core.read import Spec, read_tone
 from ..core.registry import PageTypeError, register
+from .compose import expansion
 from ..core.stack import card_height
 
 
@@ -25,13 +26,18 @@ def _cards(page: Page, spec: Spec, area: Rect) -> None:
         page.figure(area, source, aspect)
 
 
-@register("board", needs=["table"])
-def _board(page: Page, spec: Spec, area: Rect) -> None:
-    """One table as the body (= the figures are the numbers).
+@expansion("board", needs=["table"], figure=True, owns=["table"])
+def _board(spec: Spec) -> dict:
+    """One table as the body (= the figures are the numbers), written as rows: an empty row, then the table.
 
     表は図解に数えない。毎週積み上げる早見表のような頁も、絵かグラフと並べて組む
-    (= `figure`・`chart` の頁に表を添える、`compose` のマスに絵かグラフと並べる)。
+    (= `figure`・`chart` の頁に表を添える、`compose` のマスに絵かグラフと並べる)。最初の空の段は高さを取らず、
+    表の上に使い方の `gap_m` を置く (= 本体の下に続く表と同じ位置)。
     """
+    table = {"table": spec.get("table")}
+    if "table_columns" in spec.data:
+        table["table_columns"] = spec.get("table_columns")
+    return {"rows": [{"cells": [{"text": ""}]}, {"above": "m", "cells": [table]}]}
 
 
 #: 章の番号の出し方 (= `numbers`)。丸の数字は字として在るのが 20 まで

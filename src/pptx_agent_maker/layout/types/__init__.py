@@ -51,7 +51,7 @@ from ..tokens import DEFAULT, Theme
 from ..parts.page import Page
 from .core.frame import centre_body, place_cards, place_legend, place_trailing, reserve_legend, reserve_trailing
 from .core.read import MARKS, Spec
-from .core.registry import check_keys, EXTRA_KEYS, FRAME_KEYS, PageTypeError, TYPES
+from .core.registry import check_keys, EXTRA_KEYS, FRAME_KEYS, OWNS, PageTypeError, TYPES
 from . import bodies  # noqa: F401 (= 本体の file を読むと、その型が登録される)
 from .bodies import chart
 
@@ -93,6 +93,7 @@ def build(data: dict, asset: Callable[[str], Path], aspect: Callable[[Path], flo
             "placing shapes by hand."
         )
     filler, needs, takes, wants_figure = TYPES[name]
+    owned = OWNS.get(name, frozenset())
     check_keys(name, data, needs, takes)
     left_out = no_figure_reason(data)
     # 頁が使い方を名指していれば、その大きさで組む (= 映す資料の途中に挟む、詰めた 1 枚)
@@ -123,16 +124,16 @@ def build(data: dict, asset: Callable[[str], Path], aspect: Callable[[Path], flo
     if name == "cards" and theme.box_height == "page" and spec.get("figure") is None:
         # カードが本体そのもの: 表・読み方・凡例が要る高さを先に取り、残りをカードが使い切る。絵を書いた頁は、
         # 札を字の分の高さに留めて、残りに絵を置く
-        area, trailing = reserve_trailing(page, spec, whole)
+        area, trailing = reserve_trailing(page, spec, whole, owned)
         area, legend = reserve_legend(page, spec, area)
         area = place_cards(page, spec, area, fill=True)
     else:
         area = place_cards(page, spec, whole)
-        area, trailing = reserve_trailing(page, spec, area)
+        area, trailing = reserve_trailing(page, spec, area, owned)
         area, legend = reserve_legend(page, spec, area)
     filler(page, spec, area)
     place_legend(page, legend, Rect(area.left, whole.top, area.width, area.bottom - whole.top))
-    place_trailing(page, spec, trailing)
+    place_trailing(page, spec, trailing, owned)
     if theme.box_height == "middle":
         centre_body(page, whole, first)
     return page
