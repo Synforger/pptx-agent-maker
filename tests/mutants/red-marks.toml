@@ -1,27 +1,47 @@
-# The red marks an imported page brought with it are dropped; a declared page keeps every shape it was given.
+# The red marks an imported page brought with it (= a shape with a red line and no words) are dropped; a declared page
+# keeps every shape it was given, and so does a page the toolkit built and a person edited, and so does every shape that
+# has words or only a red ground.
 
-tests = ["tests/deck/test_deck.py"]
-
-[[mutant]]
-name = "a declared page loses its red shapes too"
-file = "src/pptx_agent_maker/deck/__init__.py"
-old = "        if not relayout:\n            page.drop_marks()"
-new = "        page.drop_marks()"
+tests = ["tests/deck/test_deck.py", "tests/review/test_apply_placed.py"]
 
 [[mutant]]
 name = "an imported page keeps the red marks it came with"
 file = "src/pptx_agent_maker/deck/__init__.py"
-old = "        if not relayout:\n            page.drop_marks()"
-new = "        pass"
+old = "                                                        relayout=relayout))\n        page.drop_marks()"
+new = "                                                        relayout=relayout))"
+
+[[mutant]]
+name = "a page the toolkit built loses its red shapes and words"
+file = "src/pptx_agent_maker/deck/pages/text.py"
+old = "    if any(name_tag(name) for name in _SHAPE_NAME.findall(text)):\n        return 0"
+new = "    if False:\n        return 0"
 
 [[mutant]]
 name = "one red is not dropped"
 file = "src/pptx_agent_maker/deck/pages/text.py"
-old = "(?:FF0000|C00000)"
-new = "(?:FF0000)"
+old = 'MARK_REDS = ("FF0000", "C00000")'
+new = 'MARK_REDS = ("FF0000",)'
+
+[[mutant]]
+name = "a red frame round words is dropped with its words"
+file = "src/pptx_agent_maker/deck/pages/text.py"
+old = "        if _RED_LINE.search(shape) and not _WORDS.search(shape):"
+new = "        if _RED_LINE.search(shape):"
+
+[[mutant]]
+name = "red words or a red ground make a shape a mark"
+file = "src/pptx_agent_maker/deck/pages/text.py"
+old = """_RED_LINE = re.compile(r'<a:ln\\b[^>]*>(?:(?!</a:ln>).)*?<a:srgbClr val="(?:%s)"' % "|".join(MARK_REDS), re.S)"""
+new = """_RED_LINE = re.compile(r'<a:srgbClr val="(?:%s)"' % "|".join(MARK_REDS), re.S)"""
+
+[[mutant]]
+name = "a shape with no words at all is the only one read as having none"
+file = "src/pptx_agent_maker/deck/pages/text.py"
+old = """_WORDS = re.compile(r"<a:t\\b[^>]*(?<!/)>[^<]*\\S[^<]*</a:t>")"""
+new = """_WORDS = re.compile(r"<a:t\\b[^>]*(?<!/)>[^<]+</a:t>")"""
 
 [[mutant]]
 name = "every shape of a page with a red mark is dropped"
 file = "src/pptx_agent_maker/deck/pages/text.py"
-old = 'r"<p:sp>(?:(?!</p:sp>).)*?(?:FF0000|C00000)(?:(?!</p:sp>).)*?</p:sp>", re.S)'
-new = 'r"<p:sp>.*(?:FF0000|C00000).*</p:sp>", re.S)'
+old = '_SHAPE = re.compile(r"<p:sp>.*?</p:sp>", re.S)'
+new = '_SHAPE = re.compile(r"<p:sp>.*</p:sp>", re.S)'

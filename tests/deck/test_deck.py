@@ -21,6 +21,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 
+from pptx import Presentation  # noqa: E402
+from pptx.dml.color import RGBColor  # noqa: E402
+from pptx.enum.shapes import MSO_SHAPE  # noqa: E402
+from pptx.util import Emu  # noqa: E402
+
 from pptx_agent_maker.deck.pages.slides import _rename_media
 from pptx_agent_maker import DEFAULT, Page, Palette, Theme, cm  # noqa: E402
 from pptx_agent_maker.layout.parts.look import Style  # noqa: E402
@@ -341,12 +346,23 @@ class PicturesNobodyKeepsAreDropped(unittest.TestCase):
 
 
 
+#: 過去の資料の頁に手で置いた、赤い枠だけの図形の名前
+MARK_NAME = "注目の枠"
+#: 空白だけの字を持つ、赤い枠の図形の名前 (= 字を持たないのと同じ)
+SPACED_MARK_NAME = "空白の注目の枠"
+#: 暗い赤 (`C00000`) の枠だけの図形と、赤い地だけで線も字も無い図形の名前
+DARK_MARK_NAME = "暗い注目の枠"
+GROUND_NAME = "赤い地だけの箱"
+
+
 class RedMarksAreDroppedOnlyFromImportedPages(unittest.TestCase):
     """過去の deck から輸入した頁の赤い注目マークは、元の絵を指していたもの ― 別の中身の上に残ると嘘に
-    なるので落とす。
+    なるので落とす。マークは「線が赤で、字を持たない図形」だけ。
 
     ⚠ **宣言で組んだ頁からは落とさない。**同じ処理が宣言の頁にも掛かっていた間は、案件が色の役を
     その赤に決めると、その色の箱が全部、何も言わずに頁から消えた。
+    ⚠ **道具が組んだ頁を人が直した版 (= 図形が `pam:` の名前を持つ) を持ち込む時も落とさない。**取り込みが頁を
+    `import` に凍らせると、その版がこの口を通る。赤い字を持つ図形は、過去の資料からの持ち込みでもマークではない。
     """
 
     RED = "C00000"
@@ -364,13 +380,53 @@ class RedMarksAreDroppedOnlyFromImportedPages(unittest.TestCase):
         add_page(deck, page.build(), theme)
         self.source = save(deck, self.dir / "source.pptx")
 
-    def _slide(self, relayout: bool) -> str:
+    def _slide(self, relayout: bool, source: Path | None = None) -> str:
         out = self.dir / "built.pptx"
         with Deck.open(self.specimen, out) as deck:
-            brought = deck.bring(self.source, 1, relayout="slideLayout1.xml" if relayout else None)
+            brought = deck.bring(source or self.source, 1, relayout="slideLayout1.xml" if relayout else None)
             name = brought.name
         with zipfile.ZipFile(out) as archive:
             return archive.read(f"ppt/slides/{name}").decode("utf-8")
+
+    def _earlier_deck(self) -> Path:
+        """A page drawn by hand in an earlier deck (= no name of the toolkit): a red frame round nothing, red words, a red ground, and a red frame round words."""
+        deck = Presentation()
+        slide = deck.slides.add_slide(deck.slide_layouts[6])
+        red = RGBColor(0xFF, 0x00, 0x00)
+
+        def box(left: int, words: str = "") -> object:
+            shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Emu(left), Emu(500000), Emu(900000), Emu(600000))
+            shape.fill.background()
+            shape.line.fill.background()
+            if words:
+                shape.text_frame.text = words
+            return shape
+
+        mark = box(100000)
+        mark.name = MARK_NAME
+        mark.line.color.rgb = red
+        mark.line.width = Emu(38100)
+        spaced = box(4500000, " ")
+        spaced.name = SPACED_MARK_NAME
+        spaced.line.color.rgb = red
+        spaced.line.width = Emu(38100)
+        dark = box(5600000)
+        dark.name = DARK_MARK_NAME
+        dark.line.color.rgb = RGBColor(0xC0, 0x00, 0x00)
+        dark.line.width = Emu(38100)
+        ground = box(6700000)
+        ground.name = GROUND_NAME
+        ground.fill.solid()
+        ground.fill.fore_color.rgb = red
+        said = box(1200000, "赤い字")
+        said.text_frame.paragraphs[0].runs[0].font.color.rgb = red
+        grounded = box(2300000, "赤い地の字")
+        grounded.fill.solid()
+        grounded.fill.fore_color.rgb = red
+        framed = box(3400000, "赤い枠の字")
+        framed.line.color.rgb = red
+        framed.line.width = Emu(38100)
+        return save(deck, self.dir / "earlier.pptx")
 
     def test_a_declared_page_keeps_a_box_whose_ground_the_project_made_red(self) -> None:
         slide = self._slide(relayout=True)
@@ -378,10 +434,36 @@ class RedMarksAreDroppedOnlyFromImportedPages(unittest.TestCase):
         self.assertIn("止まっている", slide)
         self.assertIn("進んでいる", slide)
 
-    def test_a_page_imported_from_an_earlier_deck_loses_its_red_marks(self) -> None:
+    def test_a_page_the_toolkit_built_with_a_red_frame_round_nothing_keeps_the_frame(self) -> None:
+        """案件が色の役を赤にし、カードを枠で描く資料 (= `card_look = "outlined"`) の箱は、赤い線で字を持たない図形。"""
+        theme = Theme(palette=Palette(bad=self.RED), card_look="outlined")
+        page = Page("赤い枠の頁", theme, needs_figure=False)
+        page.boxes(page.body.split_top(cm(3))[0], [Card("止まっている", "理由", Style(tone="bad")), Card("進んでいる")])
+        deck = new_deck(theme)
+        add_page(deck, page.build(), theme)
+        slide = self._slide(relayout=False, source=save(deck, self.dir / "outlined.pptx"))
+        self.assertIn(f'<a:srgbClr val="{self.RED}"/></a:solidFill></a:ln>', slide)
+        self.assertIn("止まっている", slide)
+
+    def test_a_page_the_toolkit_built_and_a_person_edited_keeps_its_red_shapes_and_words(self) -> None:
         slide = self._slide(relayout=False)
-        self.assertNotIn(self.RED, slide)
-        self.assertIn("進んでいる", slide, "a shape that is not red was dropped with the red one")
+        self.assertIn(self.RED, slide)
+        self.assertIn("止まっている", slide, "a word on a ground the project made red was dropped")
+        self.assertIn("進んでいる", slide)
+
+    def test_a_red_frame_round_nothing_is_dropped_from_a_page_of_an_earlier_deck(self) -> None:
+        slide = self._slide(relayout=False, source=self._earlier_deck())
+        self.assertNotIn(MARK_NAME, slide)
+        self.assertNotIn(SPACED_MARK_NAME, slide)
+        self.assertNotIn(DARK_MARK_NAME, slide)
+        self.assertIn(GROUND_NAME, slide, "a red ground with no line was taken for a mark")
+        self.assertIn("赤い字", slide, "a shape that is not a mark was dropped with it")
+
+    def test_red_words_a_red_ground_and_a_red_frame_round_words_stay_on_a_page_of_an_earlier_deck(self) -> None:
+        slide = self._slide(relayout=False, source=self._earlier_deck())
+        for words in ("赤い字", "赤い地の字", "赤い枠の字"):
+            with self.subTest(words=words):
+                self.assertIn(words, slide)
 
 
 class DeclaredPagesDoNotInheritALayout(unittest.TestCase):

@@ -74,7 +74,7 @@ class Slide:
         return _text.words(self.path)
 
     def drop_marks(self) -> int:
-        """Remove call-out boxes that came with an imported page."""
+        """Remove the red call-out frames (= a red line, no words) that came with a page imported from an earlier deck."""
         return _text.drop_annotation_marks(self.path)
 
 
@@ -128,14 +128,13 @@ class Deck:
         どのレイアウトの上に乗っていたかを引き継がせない。名前は `Under.layout`)。過去デッキからの輸入では
         None ― その頁は元のレイアウトの上で作られている。
 
-        ⚠ **赤い注目マークを落とすのは、過去デッキから輸入した頁だけ。**宣言で組んだ頁にも掛けていた間は、
-        案件が色の役をその赤に決めると、その色の箱が全部、何も言わずに消えた ― 宣言の頁の図形は
-        全部、いま書いた人が置いた物。
+        ⚠ **赤い注目マークを落とすのは、過去デッキから輸入した頁だけ。**見分けは図形の名前 1 か所
+        (= `drop_annotation_marks`): 道具が組んだ頁 (= 宣言の頁と、それを人が直した版) の図形は `pam:` の名前を持ち、
+        その頁からは何も落とさない。案件が色の役を赤に決めた頁の赤い箱と赤い字は、書いた人が置いた物。
         """
         page = Slide(self._archive, _slides.import_from(self._archive, Path(source), page_number,
                                                         relayout=relayout))
-        if not relayout:
-            page.drop_marks()
+        page.drop_marks()
         self._pages.append(page)
         return page
 
