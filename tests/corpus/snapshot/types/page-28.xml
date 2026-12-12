@@ -118,7 +118,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="5" name="pam:chevron:rows.0.cells.1:4"/>
+<p:cNvPr id="5" name="pam:chevron:rows.0.cells.0:4"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -161,7 +161,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="6" name="pam:chevron:rows.0.cells.2:5"/>
+<p:cNvPr id="6" name="pam:chevron:rows.0.cells.0:5"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>

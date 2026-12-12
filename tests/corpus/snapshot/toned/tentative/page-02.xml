@@ -110,7 +110,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="5" name="pam:text:rows.0.cells.2:4"/>
+<p:cNvPr id="5" name="pam:text:rows.0.cells.0:4"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -145,7 +145,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="6" name="pam:card:rows.1.cells.0.rows.0.cells.0:5"/>
+<p:cNvPr id="6" name="pam:card:rows.0.cells.0:5"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -175,7 +175,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="7" name="pam:card:rows.1.cells.0.rows.0.cells.0:6"/>
+<p:cNvPr id="7" name="pam:card:rows.0.cells.0:6"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -210,7 +210,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="8" name="pam:card:rows.1.cells.0.rows.0.cells.0:7"/>
+<p:cNvPr id="8" name="pam:card:rows.0.cells.0:7"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -245,7 +245,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="9" name="pam:text:rows.1.cells.1:8"/>
+<p:cNvPr id="9" name="pam:text:rows.0.cells.0:8"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -280,7 +280,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="10" name="pam:card:rows.1.cells.2.rows.0.cells.0:9"/>
+<p:cNvPr id="10" name="pam:card:rows.0.cells.0:9"/>
 <p:cNvSpPr/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -313,7 +313,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="11" name="pam:card:rows.1.cells.2.rows.0.cells.0:10"/>
+<p:cNvPr id="11" name="pam:card:rows.0.cells.0:10"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>
@@ -348,7 +348,7 @@
 </p:sp>
 <p:sp>
 <p:nvSpPr>
-<p:cNvPr id="12" name="pam:card:rows.1.cells.2.rows.0.cells.0:11"/>
+<p:cNvPr id="12" name="pam:card:rows.0.cells.0:11"/>
 <p:cNvSpPr txBox="1"/>
 <p:nvPr/>
 </p:nvSpPr>

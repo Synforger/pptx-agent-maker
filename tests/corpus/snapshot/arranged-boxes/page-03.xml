@@ -816,7 +816,7 @@
 </p:sp>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="26" name="pam:figure:lanes.0.bars.1.rows.0.cells.0:25"/>
+<p:cNvPr id="26" name="pam:figure:rows.0.cells.0:25"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
@@ -840,7 +840,7 @@
 </p:pic>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="27" name="pam:figure:lanes.0.bars.1.rows.0.cells.1:26"/>
+<p:cNvPr id="27" name="pam:figure:rows.0.cells.0:26"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
@@ -864,7 +864,7 @@
 </p:pic>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="28" name="pam:figure:lanes.0.bars.1.rows.0.cells.2:27"/>
+<p:cNvPr id="28" name="pam:figure:rows.0.cells.0:27"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
@@ -888,7 +888,7 @@
 </p:pic>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="29" name="pam:figure:lanes.0.bars.1.rows.0.cells.3:28"/>
+<p:cNvPr id="29" name="pam:figure:rows.0.cells.0:28"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
