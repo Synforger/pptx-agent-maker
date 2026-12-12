@@ -40,7 +40,7 @@ new = "        if False:"
 
 [[mutant]]
 name = "every depth is the same ground"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_palette.py"
 old = "return self.thinned(level / self.SHADES)"
 new = "return self.thinned(1 / self.SHADES)"
 

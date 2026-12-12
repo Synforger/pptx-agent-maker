@@ -144,7 +144,7 @@ file = "src/pptx_agent_maker/layout/types/bodies/chart/pointing.py"
 old = "if not isinstance(text, str) or not text.strip() or \"\\n\" in text:"
 new = "if not isinstance(text, str) or not text.strip():"
 
-# -- as written out (write/pptx.py) ----------------------------------------------
+# -- as written out (write/pptx/) ----------------------------------------------
 
 [[mutant]]
 name = "the chart and its words are separate shapes"

@@ -4,7 +4,7 @@ tests = ["tests/layout/test_look.py"]
 
 [[mutant]]
 name = "the line a project writes is not read"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "        strong_line_set=strong_line,\n"
 new = ""
 
@@ -16,6 +16,6 @@ new = "Emu(theme.spacing.strong_line if heavy else theme.spacing.hairline)"
 
 [[mutant]]
 name = "any thickness is let through"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "or not STRONG_LINES[0] <= value <= STRONG_LINES[1]:"
 new = "or False:"

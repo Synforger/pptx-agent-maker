@@ -3,7 +3,7 @@
 ⚠ **プロジェクトテンプレートが pptx を 1 枚も持たない間は、`init` した直後の案件で最初に出るのが
 「テンプレートが無い」だった。**プロジェクトテンプレートは「写せば動く」ところまでを持つ。
 
-⚠ **見本は `layout/tokens.py` から焼いた派生物**なので、色や書体を変えて焼き直しを
+⚠ **見本は `layout/tokens/` から焼いた派生物**なので、色や書体を変えて焼き直しを
 忘れると、複製した頁 (= 見本の見た目) と型で組んだ頁 (= tokens の見た目) が割れる。
 ここがその番人で、鳴ったら `task specimen` を実行する。
 """
@@ -145,7 +145,7 @@ class TheSpecimenMatchesTheTokensTest(unittest.TestCase):
                                 scheme.group(0)))
         self.assertEqual(found, {slot: getattr(DEFAULT.palette, name)
                                  for slot, name in _baker().SCHEME},
-                         "the specimen drifted from tokens.py — run task specimen")
+                         "the specimen drifted from layout/tokens/ — run task specimen")
 
     def test_reading_a_look_back_uses_the_same_table_that_wrote_it(self) -> None:
         """⚠ 焼く側と読む側で対応が割れると、テンプレートを差し替えたとき色が入れ替わる。"""

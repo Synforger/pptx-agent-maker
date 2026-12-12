@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Measure how far each character moves the line along, and print the tables tokens.py keeps.
+"""Measure how far each character moves the line along, and print the tables layout/tokens/_fonts.py keeps.
 
     uv run python scripts/generate/measure-advance.py GROUP=regular.ttf,bold.ttf[+regular.ttf,bold.ttf] ...
 
 A group is one row of `_ADVANCE` (= the regular faces) and of `_ADVANCE_BOLD` (= the bold ones) in
-`src/pptx_agent_maker/layout/tokens.py`: the typefaces that share one table (`+` joins several, and the
+`src/pptx_agent_maker/layout/tokens/_fonts.py`: the typefaces that share one table (`+` joins several, and the
 table takes the widest of them per character). The
 group named `any` is the one a typeface nobody measured falls back to, so give it the widest
 faces a deck is likely to use. It also prints `_SQUARE`: the symbols (= ■ ● → ※ — … ①) that any of its

@@ -25,6 +25,7 @@ from support.pages import box_of, named  # noqa: E402
 
 from pptx_agent_maker import checks  # noqa: E402
 from pptx_agent_maker.layout import tokens  # noqa: E402
+from pptx_agent_maker.layout.tokens import _fonts  # noqa: E402
 from pptx_agent_maker.layout import types  # noqa: E402
 from pptx_agent_maker.layout.parts.look import LIGHT, TONES  # noqa: E402
 from pptx_agent_maker.layout.parts.elements import Fill, Text  # noqa: E402
@@ -298,13 +299,13 @@ class TheWidthOfACharacter(unittest.TestCase):
     ASCII = string.ascii_letters + string.digits + " " + string.punctuation
 
     def test_every_printable_ascii_character_was_measured_in_every_table(self):
-        for weight, tables in (("regular", tokens._ADVANCE_OF), ("bold", tokens._ADVANCE_BOLD_OF)):
+        for weight, tables in (("regular", _fonts._ADVANCE_OF), ("bold", _fonts._ADVANCE_BOLD_OF)):
             for group, table in tables.items():
                 with self.subTest(weight=weight, group=group):
                     self.assertEqual([], [c for c in self.ASCII if c not in table])
 
     def test_no_character_is_in_a_table_twice(self):
-        for weight, tables in (("regular", tokens._ADVANCE), ("bold", tokens._ADVANCE_BOLD)):
+        for weight, tables in (("regular", _fonts._ADVANCE), ("bold", _fonts._ADVANCE_BOLD)):
             for group, table in tables.items():
                 with self.subTest(weight=weight, group=group):
                     listed = "".join(table.values())
@@ -316,7 +317,7 @@ class TheWidthOfACharacter(unittest.TestCase):
             self.assertEqual(tokens.advance(character, family="Arial"), tokens.advance(character, True, family="Arial"))
         self.assertGreater(tokens.advance("n", True, family="Arial"), tokens.advance("n", family="Arial"))
         self.assertGreater(tokens.advance("n", True), tokens.advance("n"))
-        self.assertEqual(tokens.advance("é") * tokens._BOLD["any"], tokens.advance("é", True),
+        self.assertEqual(tokens.advance("é") * _fonts._BOLD["any"], tokens.advance("é", True),
                          "a character no table holds is counted with the factor")
         self.assertEqual(1.0, tokens.advance("全", True))
 
@@ -369,9 +370,9 @@ class TheWidthOfACharacter(unittest.TestCase):
                 self.assertLess(tokens.advance(character), 1.0)
 
     def test_the_square_runs_are_in_order_and_stay_under_the_full_width_range(self):
-        ends = [last for _first, last in tokens._SQUARE]
+        ends = [last for _first, last in _fonts._SQUARE]
         self.assertEqual(sorted(ends), ends)
-        for first, last in tokens._SQUARE:
+        for first, last in _fonts._SQUARE:
             self.assertLessEqual(first, last)
             self.assertGreaterEqual(first, 0xA0)
             self.assertLess(last, 0x2E80)

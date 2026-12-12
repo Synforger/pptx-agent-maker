@@ -194,7 +194,7 @@ file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
 old = "**labelled(\"-\", palette.bad)),"
 new = "**labelled(\"+\", palette.bad)),"
 
-# -- as written out (write/pptx.py) ----------------------------------------------
+# -- as written out (write/pptx/) ----------------------------------------------
 
 [[mutant]]
 name = "the chart keeps the title PowerPoint gives it"

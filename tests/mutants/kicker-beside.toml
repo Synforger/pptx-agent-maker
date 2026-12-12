@@ -5,55 +5,55 @@ tests = ["tests/layout/test_kicker_beside.py"]
 
 [[mutant]]
 name = "the project says beside and the small words stay above"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "        kicker=kicker,\n"
 new = ""
 
 [[mutant]]
 name = "a place nobody knows is read as above"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "    if not isinstance(kicker, str) or kicker not in KICKERS:"
 new = "    if False:"
 
 [[mutant]]
 name = "the title is counted as if nothing stood beside it"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "            room -= self.kicker_lead(kicker)\n"
 new = ""
 
 [[mutant]]
 name = "small words above a title take room from it all the same"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = '        if not kicker or self.kicker != "beside":'
 new = "        if not kicker:"
 
 [[mutant]]
 name = "the small words are measured in the light weight"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "return self.spacing.text_inset + self.width(kicker, self.kicker_size, bold=True)"
 new = "return self.spacing.text_inset + self.width(kicker, self.kicker_size, bold=False)"
 
 [[mutant]]
 name = "the small words beside a title are measured in the title's size whatever the project says"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "return self.spacing.text_inset + self.width(kicker, self.kicker_size, bold=True)"
 new = "return self.spacing.text_inset + self.width(kicker, self.type.title, bold=True)"
 
 [[mutant]]
 name = "left unsaid, the small words beside a title take the caption's size"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = '        if self.type.kicker_set is None and self.kicker == "beside":'
 new = "        if False:"
 
 [[mutant]]
 name = "the project's size for the small words is not a size it may write"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_type.py"
 old = 'DERIVED = ("band", "display", "statement", "tag", "kicker")'
 new = 'DERIVED = ("band", "display", "statement", "tag")'
 
 [[mutant]]
 name = "beside a title, the row of the small words grows with their size and moves the band"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_spacing.py"
 old = 'small = type.kicker if kicker == "above" else type.caption'
 new = "small = type.kicker"
 
@@ -125,24 +125,24 @@ new = "title, str(entry.data.get(\"sticker\", \"\")).strip(), \"\") if title els
 
 [[mutant]]
 name = "the uses the project named keep the title's size for the small words"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "    scales = _kicked(scales, settings.get(\"type\"), named)\n"
 new = ""
 
 [[mutant]]
 name = "a use's own size for the small words gives way to the deck's"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "        if named[name].kicker_set is not None:\n            continue\n"
 new = ""
 
 [[mutant]]
 name = "a use takes a size below its floor"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "        if size < sized.minimum:"
 new = "        if False:"
 
 [[mutant]]
 name = "the toolkit's own uses take the deck's size too"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "    for name in named:\n        sized = kicked[name]"
 new = "    for name in kicked:\n        sized = kicked[name]"

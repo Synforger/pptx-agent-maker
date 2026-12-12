@@ -5,13 +5,13 @@ tests = ["tests/layout/test_table_columns.py", "tests/layout/test_table_widths.p
 
 [[mutant]]
 name = "the ratio is left to the words of the columns"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "            return self.shared_widths(shares, total)"
 new = "            pass"
 
 [[mutant]]
 name = "the last column does not take what rounding leaves"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "        return widths + [total - sum(widths)]"
 new = "        return widths + [round(total * shares[-1] / whole)]"
 

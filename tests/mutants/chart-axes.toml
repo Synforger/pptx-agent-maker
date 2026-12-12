@@ -118,7 +118,7 @@ old = "highlight_tone=highlight_tone(spec, written, highlight, what), titles=tit
 new = "highlight_tone=highlight_tone(spec, written, highlight, what), legend=legend,"
 
 
-# -- a log value axis on bars and columns (layout/types/bodies/chart.py, write/pptx.py) --------
+# -- a log value axis on bars and columns (layout/types/bodies/chart.py, write/pptx/) --------
 
 [[mutant]]
 name = "a chart that says an axis that is not log is read as a log axis"

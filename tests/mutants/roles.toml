@@ -16,7 +16,7 @@ new = "run.font.name = theme.type.family"
 
 [[mutant]]
 name = "the display size is the title's"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_type.py"
 old = "return self.title * 2"
 new = "return self.title"
 

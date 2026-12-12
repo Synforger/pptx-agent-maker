@@ -5,7 +5,7 @@ value between the two ends of the axis; and it says how the axis is written out 
 crosses it, the format of its numbers, whether a bar's number sits inside the end of the bar). The chart only receives
 a scale, so a new kind of axis is one class here and one row in `SCALES`.
 
-Called by `layout/types/bodies/chart` (to read and to place) and by `write/pptx.py` (to write out). This file stands
+Called by `layout/types/bodies/chart` (to read and to place) and by `write/pptx/` (to write out). This file stands
 below the page types, so it refuses with `ScaleError`; the chart turns that into the page's own error, word for word.
 """
 
