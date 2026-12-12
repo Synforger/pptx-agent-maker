@@ -7,40 +7,65 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 from ..geometry import Rect, pt
 from .scales import Scale
 
 
-#: 印を持つ図形の名前の頭 (= `pam:<印>:<頁の中の番号>`。人が付けた名前や、PowerPoint が付ける名前と見分ける)
+#: 図形の名前の頭 (= `pam:<印か部品の名前>:<位置>:<番号>`。人が付けた名前や、PowerPoint が付ける名前と見分ける)
 TAG_HEAD = "pam"
+#: 名前の区切り (= 印・部品の名前・位置は、これを含まない)
+NAME_SEPARATOR = ":"
+#: 重ねた部品の位置が通る鍵 (= 位置の中にこれが入っていれば、その図形は下の部品に重ねた物)
+LAYERS_KEY = "layers"
 
 
 @dataclass(frozen=True)
 class Element:
     """Anything placed on the page. `rect` always came from dividing the frame.
 
-    `tag` は、検査が書き出した pptx の上で見分ける要素の印 (= `"layer"`・`"cell-part"`)。印の付いた要素の図形は、
-    名前が `shape_name` になる。空なら印を持たない (= 図形の名前は書き出しの既定のまま)。
+    図形の名前は `shape_name` で、`pam:<印か部品の名前>:<位置>:<番号>`。**印** (`tag`) は、検査が書き出した pptx の上で
+    見分ける要素の印 (= `"cell-part"`)。**部品の名前** (`part`) と **位置** (`where`) は、マスの部品を置く口
+    (`core/rows.py` の `place_cell`) が、その部品が描いた要素全部に付ける (= 位置は宣言の木の道。`name_tag` が読む)。
+    どれも空なら、名前の頭は要素の種類 (`kind`)、位置は空になる。
     """
 
     kind: str
     rect: Rect
     tag: str = field(default="", kw_only=True)
+    part: str = field(default="", kw_only=True)
+    where: str = field(default="", kw_only=True)
+
+    def label(self) -> str:
+        """What the name of this element's shapes starts with: its tag, else the part that drew it, else its kind."""
+        return self.tag or self.part or self.kind
 
 
-def shape_name(tag: str, number: int) -> str:
-    """The name a shape of a tagged element is written with: `pam:<tag>:<number>` (= its place among the page's elements, from 1)."""
-    return f"{TAG_HEAD}:{tag}:{number}"
+class ShapeName(NamedTuple):
+    """What a shape's name says: the label (= a tag, a part's name or an element's kind), where in the declaration, and the number."""
+
+    label: str
+    where: str
+    number: int
+
+    @property
+    def laid_over(self) -> bool:
+        """Whether the shape belongs to a part laid over another one (= its place runs through `layers`)."""
+        return LAYERS_KEY in self.where.split(".")
 
 
-def name_tag(name: str) -> tuple[str, int] | None:
-    """The tag and the number a shape's name carries (= the pair of `shape_name`); None for a shape no tag names."""
-    head, _, rest = name.partition(":")
-    tag, _, number = rest.rpartition(":")
-    if head != TAG_HEAD or not tag or not number.isdigit():
+def shape_name(label: str, where: str, number: int) -> str:
+    """The name a shape of an element is written with: `pam:<label>:<where>:<number>` (= its place among the page's elements, from 1)."""
+    return NAME_SEPARATOR.join((TAG_HEAD, label, where, str(number)))
+
+
+def name_tag(name: str) -> ShapeName | None:
+    """The label, the place and the number a shape's name carries (= the parts of `shape_name`); None for a shape no element names."""
+    head, *rest = name.split(NAME_SEPARATOR)
+    if head != TAG_HEAD or len(rest) != 3 or not rest[0] or not rest[2].isdigit():
         return None
-    return tag, int(number)
+    return ShapeName(rest[0], rest[1], int(rest[2]))
 
 
 @dataclass(frozen=True)

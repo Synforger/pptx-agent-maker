@@ -1,9 +1,9 @@
-"""Parts laid over the part of a cell (= `layers`): where they stand, how tall they are, what is refused, and the tag they carry.
+"""Parts laid over the part of a cell (= `layers`): where they stand, how tall they are, what is refused, and the place they carry.
 
 重ねる部品は、下の部品が描いた枠 (= 描いた枠が無い部品はマス) に対する割合で置かれ (`at = [横, 縦]`・`width`)、
 高さは部品が測る → 幅から決まる → `height` の順で決まる。枠の外へ出る物・重ねる物どうしの重なり・入れ子は止まる。
-重ねた要素は印 `layer` を持ち、書き出した pptx の重なりの検査は、その組を数えない (= 印を外すと同じ頁が上がる
-ことも見て、試験が空振りでないことを確かめる)。
+重ねた要素は、位置が `layers` を通る (= `rows.0.cells.0.layers.0`)。書き出した pptx の重なりの検査は、その組を数えない
+(= 位置を外すと同じ頁が上がることも見て、試験が空振りでないことを確かめる)。
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from support.pages import box_of, build, named  # noqa: E402
 
 from pptx_agent_maker.checks.rules import overlap  # noqa: E402
 from pptx_agent_maker.layout.parts.page import Page, PageFullError  # noqa: E402
+from pptx_agent_maker.layout.parts.elements import LAYERS_KEY  # noqa: E402
 from pptx_agent_maker.layout.tokens import DEFAULT  # noqa: E402
 from pptx_agent_maker.layout.types.core.read import Spec  # noqa: E402
 from pptx_agent_maker.layout.types.core.registry import PageTypeError  # noqa: E402
@@ -46,8 +47,12 @@ def note(at, **more):
 
 
 def over_box(built):
-    """The box a layer drew (= the box tagged `layer`; the box under it holds its heading too)."""
-    return next(element for element in built.build() if element.kind == "box" and element.tag == "layer")
+    """The box a layer drew (= the box whose place runs through `layers`; the box under it holds its heading too)."""
+    return next(element for element in built.build() if element.kind == "box" and laid_over(element))
+
+
+def laid_over(element) -> bool:
+    return LAYERS_KEY in element.where.split(".")
 
 
 def refused(test: unittest.TestCase, error: type, *layers) -> str:
@@ -109,7 +114,7 @@ class HowTallALayerIs(unittest.TestCase):
 
     def test_a_picture_is_as_tall_as_its_width_makes_it(self):
         built = over_card({"at": [0.5, 0.1], "width": 0.2, "figure": "wide.png"})
-        picture = next(element for element in built.build() if element.kind == "figure" and element.tag == "layer")
+        picture = next(element for element in built.build() if element.kind == "figure" and laid_over(element))
         self.assertAlmostEqual(picture.rect.width / 4, picture.rect.height, delta=1)
 
     def test_a_part_that_takes_the_height_it_is_given_takes_its_share_of_the_height(self):
@@ -162,10 +167,12 @@ class WhatIsRefused(unittest.TestCase):
 
 
 class WhatALayerCarries(unittest.TestCase):
-    def test_what_a_layer_draws_carries_the_tag_and_the_part_under_it_does_not(self):
+    def test_what_a_layer_draws_carries_its_place_through_layers_and_the_part_under_it_does_not(self):
         built = over_card(note([0.5, 0.5]))
-        self.assertEqual(("layer", "layer", "", ""), (over_box(built).tag, named(built, "Over").tag,
-                                                      box_of(built, "Under").tag, named(built, "Under").tag))
+        self.assertEqual(("rows.0.cells.0.layers.0", "rows.0.cells.0.layers.0", "rows.0.cells.0", "rows.0.cells.0"),
+                         (over_box(built).where, named(built, "Over").where,
+                          box_of(built, "Under").where, named(built, "Under").where))
+        self.assertEqual(("card", "card"), (over_box(built).part, box_of(built, "Under").part))
 
     def test_an_arrow_ends_on_a_layer_that_has_an_id(self):
         built = compose({"card": UNDER, "layers": [note([0.6, 0.5], width=0.35, id="note")]},
@@ -188,11 +195,11 @@ class TheOverlapCheckOnAWrittenDeck(unittest.TestCase):
             path = save(deck, Path(folder) / "layers.pptx")
             return overlap.run(path)
 
-    def test_words_laid_over_words_are_not_found_and_are_found_without_the_tag(self):
+    def test_words_laid_over_words_are_not_found_and_are_found_without_the_place(self):
         elements = over_card(note([0.1, 0.05], width=0.5)).build()
         self.assertEqual([], self.findings(elements))
-        untagged = [dataclasses.replace(element, tag="") for element in elements]
-        self.assertTrue(self.findings(untagged))
+        unplaced = [dataclasses.replace(element, where="") for element in elements]
+        self.assertTrue(self.findings(unplaced))
 
 
 if __name__ == "__main__":

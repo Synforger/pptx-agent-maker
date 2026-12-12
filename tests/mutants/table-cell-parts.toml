@@ -26,7 +26,7 @@ new = 'if str(cell).strip() == "":'
 name = "a part over a cell is not marked as one"
 file = "src/pptx_agent_maker/layout/types/cells/table.py"
 old = "with tagged(page, CELL_PART):"
-new = 'with tagged(page, "layer"):'
+new = 'with tagged(page, "other"):'
 
 [[mutant]]
 name = "a part fills its cell to the edges, over the padding"

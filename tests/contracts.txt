@@ -11,6 +11,7 @@
 # Slow tests (Actions, PR #197, the ten slowest): test_line_breaks.py 3.84 s (every name of the corpus is built),
 # test_mutant_tables.py 1.59 s (the example table is run end to end). Every other test call is under 1 s.
 scripts/check                 | tests/scripts/check/test_snapshot_same_shapes.py | `snapshot.py --same-shapes` lets a page that draws the same shapes in another order through, unless shapes that lie over each other swap.
+scripts/check                 | tests/scripts/check/test_snapshot_names.py | `snapshot.py --same-but-names` lets a page through whose shapes differ in their names alone, and nothing else: not their order, places, words or numbers.
 
 # --- checks ---
 src/pptx_agent_maker/checks   | tests/checks/test_avoided_words.py             | A word the project has said not to use is stopped wherever it stands on a page.
@@ -65,7 +66,7 @@ src/pptx_agent_maker/layout   | tests/layout/test_boxes_hold_rows.py           |
 src/pptx_agent_maker/layout   | tests/layout/test_card_look.py                 | What a card and a band may be written with: their own sizes, no heading, a tag, a list of bullets.
 src/pptx_agent_maker/layout   | tests/layout/test_card_sizes.py                | The size of a tag, the look of a table a use picks, and the single words of a card standing in the middle of their frame.
 src/pptx_agent_maker/layout   | tests/layout/test_cell_parts.py                | A part a compose cell holds is added by one class and one line that registers it, and the rows inside it are walked box by box.
-src/pptx_agent_maker/layout   | tests/layout/test_cell_handles.py              | A part outside the rows is read, measured (by its words or its width) and placed as a cell is, finds the frame a cell drew by its id (a cell of a row below before it is drawn), and names its shapes by a tag.
+src/pptx_agent_maker/layout   | tests/layout/test_cell_handles.py              | A part outside the rows is read, measured (by its words or its width) and placed as a cell is, finds the frame a cell drew by its id (a cell of a row below before it is drawn), and names every shape by its label, its place in the declaration and its number.
 src/pptx_agent_maker/layout   | tests/layout/test_chevron_cell.py              | A `chevron` cell sets the arrowheads `roadmap` sets, its tip runs on by the gap it names, and it refuses what it cannot read.
 src/pptx_agent_maker/layout   | tests/layout/test_chart.py                     | A chart drawn from its numbers, which a person can still edit.
 src/pptx_agent_maker/layout   | tests/layout/test_chart_kinds.py                | A radar, a bubble chart and a histogram are drawn from their numbers, and a stack to 100%, error bars, a trendline and a target line stand on a chart of categories without PowerPoint repairing the file.
@@ -99,7 +100,8 @@ src/pptx_agent_maker/layout   | tests/layout/test_kicker_beside.py             |
 src/pptx_agent_maker/layout   | tests/layout/test_leading.py                   | A deck or a use may write the height of a line; the layout counts with it and the writer sets it.
 src/pptx_agent_maker/layout   | tests/layout/test_line_breaks.py               | A line break in a name is a line of its own wherever a name is written, not only in a bar.
 src/pptx_agent_maker/layout   | tests/layout/test_grid_inside.py               | A grid in a cell of the page's grid (no room kept twice, two deep at most), and backdrops over rows of a page written in rows.
-src/pptx_agent_maker/layout   | tests/layout/test_layers.py                    | Parts laid over the part of a cell (`layers`): where they stand on the frame it drew, how tall they are, what is refused, and the tag they carry.
+src/pptx_agent_maker/layout   | tests/layout/test_layers.py                    | Parts laid over the part of a cell (`layers`): where they stand on the frame it drew, how tall they are, what is refused, and the place they carry.
+src/pptx_agent_maker/layout   | tests/layout/test_where.py                     | Every element a part draws carries the path of its cell in the declaration (`rows.0.cells.1.panel.rows.0.cells.0`), in a panel, under layers, on a grid and in a table cell.
 src/pptx_agent_maker/layout   | tests/layout/test_link_ends.py                 | An arrow ends on the box a part is drawn in (a table, a text, a card, a tree, a picture), not on the empty rest of its cell.
 src/pptx_agent_maker/layout   | tests/layout/test_link_lines.py                | A line of a page written into the file: straight, bent at right angles, or hopping over the lines it crosses.
 src/pptx_agent_maker/layout   | tests/layout/test_link_routes.py               | The way an arrow runs between two cells that do not face each other: round the cells, through the gaps between them.
@@ -147,6 +149,7 @@ src/pptx_agent_maker/project  | tests/project/test_template.py                 |
 
 # --- review ---
 src/pptx_agent_maker/review   | tests/review/test_apply.py                     | Taking a PowerPoint edit back into the manifest (= `review --apply`).
+src/pptx_agent_maker/review   | tests/review/test_apply_placed.py              | An edit of a nested `compose` page goes into the cell that drew the shape (words, a swapped picture, chart numbers, the place of a layer); what the declaration has no word for keeps the page as edited.
 src/pptx_agent_maker/review   | tests/review/test_ledger.py                    | The ledger of what the toolkit last wrote matches a deck by name in one Unicode form.
 src/pptx_agent_maker/review   | tests/review/test_parts.py                     | The part-level comparison: it must not drop anything it was not told to drop.
 src/pptx_agent_maker/review   | tests/review/test_review.py                    | A person's edit must survive, be visible, and be foldable back in.

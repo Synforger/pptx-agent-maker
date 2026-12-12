@@ -1,0 +1,58 @@
+# The place of a drawn element in the declaration (= `where`): `place_cell` writes the part's name and the path of its
+# cell on every element the part draws; the path is the keys and numbers from the top of the declaration to the cell.
+
+tests = ["tests/layout/test_where.py", "tests/layout/test_layers.py"]
+
+[[mutant]]
+name = "the part of a cell draws elements that carry no place"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    with said_from(what, typed=True), drawn_at(spec, cell) as where, tagged(page, part=part.name, where=where):"
+new = "    with said_from(what, typed=True):"
+
+[[mutant]]
+name = "the elements of a part carry no part name"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "tagged(page, part=part.name, where=where)"
+new = "tagged(page, where=where)"
+
+[[mutant]]
+name = "what a type written in a cell draws carries the path of its own tree"
+file = "src/pptx_agent_maker/layout/types/core/where.py"
+old = "    stood = home if home is not None and home.data is not spec.data else _Home(spec.data, cell_path(spec, cell))"
+new = "    stood = _Home(spec.data, cell_path(spec, cell))"
+
+[[mutant]]
+name = "the cell after a type written in a cell keeps the path of the cell before"
+file = "src/pptx_agent_maker/layout/types/core/where.py"
+old = "        _HOME.reset(token)"
+new = "        pass"
+
+[[mutant]]
+name = "a path forgets the keys above the cell"
+file = "src/pptx_agent_maker/layout/types/core/where.py"
+old = '            _walk(value, f"{path}.{key}" if path else str(key), found)'
+new = "            _walk(value, str(key), found)"
+
+[[mutant]]
+name = "the cells of a list are numbered from 1"
+file = "src/pptx_agent_maker/layout/types/core/where.py"
+old = "        for number, value in enumerate(node):"
+new = "        for number, value in enumerate(node, start=1):"
+
+[[mutant]]
+name = "a cell outside the declaration is given the place of the first row"
+file = "src/pptx_agent_maker/layout/types/core/where.py"
+old = '    return spec.paths.get(id(cell), "")'
+new = '    return spec.paths.get(id(cell), "rows.0.cells.0")'
+
+[[mutant]]
+name = "the cells in a list are not walked"
+file = "src/pptx_agent_maker/layout/types/core/where.py"
+old = "    elif isinstance(node, list):\n        found.setdefault(id(node), path)"
+new = "    elif False:\n        found.setdefault(id(node), path)"
+
+[[mutant]]
+name = "a spec asks the path of a cell on a table that holds nothing"
+file = "src/pptx_agent_maker/layout/types/core/where.py"
+old = "    if not spec.paths:\n        _walk(spec.data, \"\", spec.paths)"
+new = "    if False:\n        _walk(spec.data, \"\", spec.paths)"

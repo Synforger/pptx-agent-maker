@@ -79,9 +79,9 @@ class APolygonIsWrittenAsOneFreeform(unittest.TestCase):
         shape = written_shape(Polygon("polygon", BOX, SLANTED, "FF0000"))
         self.assertIsNone(shape._element.find(qn("p:style")), "LibreOffice draws a shadow the style refers to")
 
-    def test_a_tagged_polygon_takes_the_name_of_its_tag(self) -> None:
-        shape = written_shape(Polygon("polygon", BOX, SLANTED, "FF0000", tag="cell-part"))
-        self.assertEqual(shape_name("cell-part", 1), shape.name)
+    def test_a_tagged_polygon_takes_the_name_of_its_tag_and_its_place(self) -> None:
+        shape = written_shape(Polygon("polygon", BOX, SLANTED, "FF0000", tag="cell-part", where="rows.0.cells.1"))
+        self.assertEqual(shape_name("cell-part", "rows.0.cells.1", 1), shape.name)
 
 
 class APageTakesAPolygon(unittest.TestCase):

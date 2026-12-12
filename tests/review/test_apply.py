@@ -357,7 +357,7 @@ class TakingAnEditIn(unittest.TestCase):
         self.assertEqual(self._run("build", str(self.root), "w3", "--skip-checks")[0], 0)
 
     def test_a_chart_whose_numbers_were_edited_is_not_taken_in_as_unchanged(self) -> None:
-        """グラフの値の直しは、頁の XML にも文言にも出ない ― 成功と言って黙って失わず、人の版を正にして知らせる。"""
+        """グラフの値の直しは、頁の XML にも文言にも出ない ― 黙って失わず、`compose` の頁なら系列の `values` に書く。"""
         self._built_with_a_chart()
         deck = Presentation(str(self.root / "w3.pptx"))
         data = CategoryChartData()
@@ -368,8 +368,8 @@ class TakingAnEditIn(unittest.TestCase):
         edited = self._chart_values("w3")
         code, said = self._apply("w3")
         self.assertEqual(code, 0, said)
-        self.assertEqual("import", self._pages("w3")[0]["kind"], "the edited chart was dropped from the manifest")
-        self.assertIn("chart", said)
+        self.assertEqual("declare", self._pages("w3")[0]["kind"], "the page was frozen though its numbers can be said")
+        self.assertEqual([30, 5], self._pages("w3")[0]["rows"][0]["cells"][0]["chart"]["series"][0]["values"])
         code, said = self._run("build", str(self.root), "w3", "--skip-checks")
         self.assertEqual(code, 0, said)
         self.assertEqual(edited, self._chart_values("w3"), "the next build put the old numbers back")
@@ -430,24 +430,21 @@ class TakingAnEditIn(unittest.TestCase):
         self.assertEqual(code, 0, said)
         self.assertEqual(["declare", "declare"], [p["kind"] for p in self._pages("w3")])
 
-    def test_a_word_that_stands_twice_and_was_edited_in_its_second_place_says_what_cannot_be_placed(self) -> None:
-        """置き換えは先に出る方にしか効かない ― 取り込めない時は、どの語が宣言のどこと結べなかったかを言う。"""
+    def test_a_word_that_stands_twice_and_was_edited_in_its_second_place_goes_into_the_cell_it_stands_in(self) -> None:
+        """同じ語が 2 つの箱に在る `compose` の頁は、図形の名前が言うマスの宣言の中で探すので、後ろの語の直しも書ける。"""
         (self.root / "w4.toml").write_text(W4, encoding="utf-8")
         code, said = self._run("build", str(self.root), "w4", "--skip-checks")
         self.assertEqual(code, 0, said)
-        before = (self.root / "w4.toml").read_bytes()
         deck = Presentation(str(self.root / "w4.pptx"))
         same = [run for slide in deck.slides for shape in slide.shapes if shape.has_text_frame
                 for paragraph in shape.text_frame.paragraphs for run in paragraph.runs if run.text == "同じ"]
         same[1].text = "違う"
         deck.save(str(self.root / "w4.pptx"))
         code, said = self._apply("w4")
-        self.assertEqual(1, code, said)
-        self.assertNotIn("missing: []", said)
-        self.assertIn("違う", said)
-        self.assertIn("同じ", said)
-        self.assertIn("nothing was written", said)
-        self.assertEqual(before, (self.root / "w4.toml").read_bytes())
+        self.assertEqual(0, code, said)
+        cells = self._pages("w4")[0]["rows"][0]["cells"]
+        self.assertEqual(["同じ", "違う"], [cells[0]["card"]["heading"], cells[1]["card"]["heading"]])
+        self.assertNotIn("replace", self._pages("w4")[0])
 
     def test_nothing_changed_is_said(self) -> None:
         code, said = self._apply()

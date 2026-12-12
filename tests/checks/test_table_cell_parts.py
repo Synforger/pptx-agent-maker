@@ -51,8 +51,8 @@ def written(placed: list, folder: Path, theme=DEFAULT) -> Path:
 
 def tag(shape) -> str | None:
     found = SHAPE_NAME.search(shape.xml)
-    tagged = name_tag(found.group(1)) if found else None
-    return tagged[0] if tagged else None
+    named = name_tag(found.group(1)) if found else None
+    return named.label if named else None
 
 
 class ThePartsStandInsideTheirCells(unittest.TestCase):

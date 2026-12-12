@@ -13,11 +13,13 @@
 **段の外で 1 マスの部品を扱う物** (= 表のセルの部品・重ねる部品) は、`cell_part` (読む)・`cell_height` (測る)・
 `cell_fit` (幅から決まる高さ)・`place_cell` (矩形に置く) を呼ぶ。どれも止める文の前置きと型の変換をここで付ける。
 後から描く部品は、描いた枠を `drawn_frame` で id から引き、自分の描く要素に `tagged` で印を付ける (= 書き出しが図形の名前に書き、検査が読む)。
+**位置を付けるのは `place_cell` の 1 か所**: 部品が描いた要素全部に、その部品の名前と、マスの宣言の木の道 (= `core/where.py`。
+`rows.0.cells.1.panel.rows.0.cells.0` の形) を付ける。中の部品が先に付けた要素は、中の物のまま残る。
 
 **マスは部品の上に別の部品を重ねられる (= `layers`)。**重ねる部品は、下の部品が描いた枠 (= 描いた枠が無い部品は
 マス) の中に、その枠に対する割合で置く (= `at` は `[横, 縦]` で左上が 0、右下が 1。幅は `width`、高さは部品が測る
 か、幅から決まるか、`height`)。枠の外へ出る物と、重ねる物どうしの重なりは止める。重ねた部品は入れ子にしない
-(= 中に `layers` を持てない)。描いた要素には印 `layer` が付き、重なりの検査はその組を数えない。
+(= 中に `layers` を持てない)。描いた要素の位置は `layers` を通り、重なりの検査はその組を数えない。
 
 **格子は入れ子にできる (= 格子のマスの部品 `grid`。`cells/grid.py`)。**格子の組み方 (`core/grid.py` の `lay_cells`) は、格子・マス・背景・
 枠・場所の名前・寄せ幅を引数で受ける。中の格子は寄せ幅 0 で割る (= 外のマスが既に寄せている)。段の頁は、段を
@@ -47,6 +49,7 @@ from .registry import PageTypeError
 from .row_keys import (CONTENT, ROW_KEYS, lay_columns, matched, read_snug, row_gap, row_gaps)
 from .shrink import bring_down
 from .stack import card_height, spread
+from .where import drawn_at
 
 #: 部品がマスより低い時に、マスの中で縦に置く位置 (= `valign`。書かなければ上端)
 VALIGNS = ("top", "middle", "bottom")
@@ -57,8 +60,6 @@ CELL_OWN_KEYS = ("valign", "id", "layers")
 LAYER_KEYS = ("at", "width", "height", "id")
 #: 重ねる部品の幅を書かない時の、下の部品が描いた枠の幅に対する割合
 LAYER_WIDTH = 0.3
-#: 重ねた部品の要素に付ける印 (= 重なりの検査が、下の部品との重なりを数えない)
-LAYER_TAG = "layer"
 #: 格子のマスの中身を、覆う範囲の四方から内側へ寄せる幅 (= 使い方の `gap_m` に対する比。隣り合う箱の間は、この幅の
 #: 2 つ分と列や行の間になる。背景は覆う範囲いっぱいのまま)
 GRID_INSET = 1 / 2
@@ -397,7 +398,7 @@ def place_cell(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | No
             "give the row a larger `weight`, or take something off the page; nothing will shrink"
             + (f" ({hint})" if hint else ""))
     fitted = rect if natural is None else standing(rect, min(natural, rect.height), cell.get("valign", "top"))
-    with said_from(what, typed=True):
+    with said_from(what, typed=True), drawn_at(spec, cell) as where, tagged(page, part=part.name, where=where):
         return part.draw(page, spec, part.read(spec, cell, what), rect, what,
                          Room(own_row, by_panel, seen, fitted, rect.bottom if floor is None else floor))
 
@@ -412,18 +413,19 @@ def drawn_frame(seen: list[LaidCell], cell_id: str) -> Rect | None:
 
 
 @contextmanager
-def tagged(page: Page, tag: str) -> Iterator[None]:
-    """Mark every element drawn on the page inside the block with `tag` (= `"layer"`, `"cell-part"`).
+def tagged(page: Page, tag: str = "", *, part: str = "", where: str = "") -> Iterator[None]:
+    """Mark every element drawn on the page inside the block with `tag` (= `"cell-part"`), the `part` that drew it, and `where` it stands.
 
-    書き出しが図形の名前に `pam:<印>:<頁の中の番号>` と書き、検査が pptx の上でどの図形が何かを読む。印の無い
-    頁は今まで通りに書き出される。中の塊で印を付けた要素は、その印のまま残す (= 重ねた表のセルの部品は
-    `cell-part`。一番内側の印がその図形が何かを言う)。
+    書き出しが図形の名前に `pam:<印か部品の名前>:<位置>:<番号>` と書き、検査が pptx の上でどの図形が何かを読む。
+    中の塊で印・部品の名前・位置を付けた要素は、その値のまま残す (= 表のセルに重ねた部品は `cell-part`、その位置は
+    一番内側の部品の物。一番内側が、その図形が何かを言う)。
     """
-    if not TAG_FORM.fullmatch(tag):
+    if tag and not TAG_FORM.fullmatch(tag):
         raise ValueError(f"a tag is lower-case words joined by '-', as in \"cell-part\", not {tag!r}")
     first = len(page.elements)
     yield
-    page.elements[first:] = [element if element.tag else dataclasses.replace(element, tag=tag)
+    page.elements[first:] = [dataclasses.replace(element, tag=element.tag or tag, part=element.part or part,
+                                                 where=element.where or where)
                              for element in page.elements[first:]]
 
 
@@ -461,8 +463,7 @@ def lay_layers(page: Page, spec: Spec, cell: dict, frame: Rect, what: str, seen:
         placed.append((f"layer {number}", rect))
         at = len(seen)
         seen.append(LaidCell(str(layer["id"]) if "id" in layer else None, rect, blank_cell(spec, layer, where), rect))
-        with tagged(page, LAYER_TAG):
-            drawn = place_cell(page, spec, layer, rect, natural, True, where, seen)
+        drawn = place_cell(page, spec, layer, rect, natural, True, where, seen)
         if drawn is not None:
             seen[at] = drawn_entry(seen[at], drawn, layer)
 
