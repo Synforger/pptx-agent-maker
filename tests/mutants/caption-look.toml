@@ -28,7 +28,7 @@ new = "return self.wrapped_height(caption, max(width - 2 * self.spacing.text_ins
 
 [[mutant]]
 name = "a label is grey"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = 'caption, size, p.ink if bold else p.muted, bold=bold,'
 new = 'caption, size, p.muted, bold=bold,'
 

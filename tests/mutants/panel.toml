@@ -7,7 +7,7 @@ tests = ["tests/layout/test_panel.py", "tests/layout/test_compose.py", "tests/la
 
 [[mutant]]
 name = "a panel is square in an outlined deck"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = '''dashed=look.dashed, heavy=look.heavy, rounded=outlined))
         inner = rect.inset(s.pad)'''
 new = '''dashed=look.dashed, heavy=look.heavy, rounded=False))
@@ -15,7 +15,7 @@ new = '''dashed=look.dashed, heavy=look.heavy, rounded=False))
 
 [[mutant]]
 name = "a panel is round in a filled deck"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = '''dashed=look.dashed, heavy=look.heavy, rounded=outlined))
         inner = rect.inset(s.pad)'''
 new = '''dashed=look.dashed, heavy=look.heavy, rounded=True))
@@ -23,7 +23,7 @@ new = '''dashed=look.dashed, heavy=look.heavy, rounded=True))
 
 [[mutant]]
 name = "a panel loses its dashes and its heavy line"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = '''dashed=look.dashed, heavy=look.heavy, rounded=outlined))
         inner = rect.inset(s.pad)'''
 new = '''rounded=outlined))
@@ -31,13 +31,13 @@ new = '''rounded=outlined))
 
 [[mutant]]
 name = "an outlined deck paints a panel the way a filled one does"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "look, head_ink = (self.outlined_look(panel.style, t.body, False) if outlined"
 new = "look, head_ink = (self.outlined_look(panel.style, t.body, False) if False"
 
 [[mutant]]
 name = "a panel is painted with the ground of a tone whose look is outlined"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "else (self.look(panel.style, t.body, False), None))"
 new = "else (self.look(Style(), t.body, False), None))"
 
@@ -45,79 +45,79 @@ new = "else (self.look(Style(), t.body, False), None))"
 
 [[mutant]]
 name = "the heading of a panel is not bold"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "panel.heading, t.heading, head_ink, bold=True))"
 new = "panel.heading, t.heading, head_ink, bold=False))"
 
 [[mutant]]
 name = "the heading of a panel is set at the body size"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "panel.heading, t.heading, head_ink, bold=True))"
 new = "panel.heading, t.body, head_ink, bold=True))"
 
 [[mutant]]
 name = "the heading of a panel is in the ink of the body"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "panel.heading, t.heading, head_ink, bold=True))"
 new = "panel.heading, t.heading, self.theme.palette.ink, bold=True))"
 
 [[mutant]]
 name = "the height of the heading is counted at the body size"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "return self.theme.wrapped_height(panel.heading, room, self.theme.type.heading, bold=True)"
 new = "return self.theme.wrapped_height(panel.heading, room, self.theme.type.body, bold=True)"
 
 [[mutant]]
 name = "the heading of a panel is counted without its bold"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "return self.theme.wrapped_height(panel.heading, room, self.theme.type.heading, bold=True)"
 new = "return self.theme.wrapped_height(panel.heading, room, self.theme.type.heading, bold=False)"
 
 [[mutant]]
 name = "the rule is drawn whether it was asked for or not"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "            if panel.rule:\n"
 new = "            if True:\n"
 
 [[mutant]]
 name = "the rule is never drawn"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "            if panel.rule:\n"
 new = "            if False:\n"
 
 [[mutant]]
 name = "the rule is in the colour of the rules of the page, not of the heading"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "inner.width, s.hairline), head_ink))"
 new = "inner.width, s.hairline), self.theme.palette.rule))"
 
 [[mutant]]
 name = "the rule is as thick as a strong line"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "inner.width, s.hairline), head_ink))"
 new = "inner.width, s.strong_line), head_ink))"
 
 [[mutant]]
 name = "the rule stands on the heading, not under it"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "Rect(inner.left, inner.top + TEXT_INSET_Y + tall,"
 new = "Rect(inner.left, inner.top + TEXT_INSET_Y,"
 
 [[mutant]]
 name = "the rows begin as high as if there were no rule"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "return tall + (TEXT_INSET_Y + s.hairline if panel.rule else 0) + s.gap_s"
 new = "return tall + s.gap_s"
 
 [[mutant]]
 name = "the rows begin right under the heading"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "return tall + (TEXT_INSET_Y + s.hairline if panel.rule else 0) + s.gap_s"
 new = "return tall + (TEXT_INSET_Y + s.hairline if panel.rule else 0)"
 
 [[mutant]]
 name = "a panel without a heading still keeps room for one"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = '''        tall = self._panel_heading_height(panel, width)
         if not tall:
             return 0'''
@@ -129,7 +129,7 @@ new = '''        tall = self._panel_heading_height(panel, width)
 
 [[mutant]]
 name = "the padding of a panel is the small gap"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = '''        inner = rect.inset(s.pad)
         tall = self._panel_heading_height(panel, inner.width)'''
 new = '''        inner = rect.inset(s.gap_s)
@@ -137,13 +137,13 @@ new = '''        inner = rect.inset(s.gap_s)
 
 [[mutant]]
 name = "the rows are divided over the heading too"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "return inner.inset(top=head)"
 new = "return inner"
 
 [[mutant]]
 name = "a heading that leaves no room inside is let through"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "if head >= inner.height:"
 new = "if False:"
 
@@ -265,19 +265,19 @@ new = "return \"caption\" not in read"
 
 [[mutant]]
 name = "a deep panel in an outlined deck is held to the same limit"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = 'if self.theme.card_look == "outlined" or style.tentative:'
 new = "if style.tentative:"
 
 [[mutant]]
 name = "a tentative panel is held to the limit of a deep ground"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = 'if self.theme.card_look == "outlined" or style.tentative:'
 new = 'if self.theme.card_look == "outlined":'
 
 [[mutant]]
 name = "every panel is let through the limit of a deep ground"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "return self.look(style, self.theme.type.body).ink == self.theme.palette.ink"
 new = "return True"
 
@@ -341,7 +341,7 @@ new = "page.boxes(box, [read.card], top=False)"
 
 [[mutant]]
 name = "an outlined card asked to start at the top still stands in the middle"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "middle = outlined and not top"
 new = "middle = outlined"
 
@@ -353,7 +353,7 @@ new = "if True:"
 
 [[mutant]]
 name = "an outlined box of a named ground of middle lightness is filled with it again"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = " or (style.tone not in LIGHT and not p.pale(fill)):"
 new = ":"
 
@@ -361,7 +361,7 @@ new = ":"
 
 [[mutant]]
 name = "a panel on the paper is not the paper"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = """        if tone == PAPER:
             # 紙の色そのものは自分の枠を導けない"""
 new = """        if False:
@@ -369,7 +369,7 @@ new = """        if False:
 
 [[mutant]]
 name = "a panel on the paper has the edge of the paper (= none to see)"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "return p.paper, p.ink, p.edge(p.wash)"
 new = "return p.paper, p.ink, p.edge(p.paper)"
 

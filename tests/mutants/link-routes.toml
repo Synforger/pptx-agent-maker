@@ -332,25 +332,25 @@ new = "    horizontal, vertical = (other, run)"
 
 [[mutant]]
 name = "a bent line is let run aslant"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = "                if first[0] != second[0] and first[1] != second[1]:"
 new = "                if False:"
 
 [[mutant]]
 name = "the box round a line leaves out its corners"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = "        left, right = min(x for x, _ in points), max(x for x, _ in points)\n        top, bottom = min(y for _, y in points), max(y for _, y in points)"
 new = "        left, right = min(start[0], end[0]), max(start[0], end[0])\n        top, bottom = min(start[1], end[1]), max(start[1], end[1])"
 
 [[mutant]]
 name = "the corners of a line are kept as places on the page, which do not move with its start"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = "corners=tuple((x - start[0], y - start[1]) for x, y in corners),"
 new = "corners=tuple(corners),"
 
 [[mutant]]
 name = "a line takes no colour of its own"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = "self.tone_ink(tone) if tone else self.theme.palette.muted, arrow=arrow,"
 new = "self.theme.palette.muted, arrow=arrow,"
 

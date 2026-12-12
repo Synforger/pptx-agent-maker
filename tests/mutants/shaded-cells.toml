@@ -22,19 +22,19 @@ new = "        return words"
 
 [[mutant]]
 name = "a table forgets which of its cells are shaded"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "tuple(widths), marks, shades, bands,"
 new = "tuple(widths), marks, {}, bands,"
 
 [[mutant]]
 name = "a cell of no depth is kept as a shaded cell"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "                  if isinstance(cell, Shade) and cell.level}"
 new = "                  if isinstance(cell, Shade)}"
 
 [[mutant]]
 name = "a heading cell takes a shade"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
 old = "        if header and any(r == 0 for r, _c in shades):"
 new = "        if False:"
 

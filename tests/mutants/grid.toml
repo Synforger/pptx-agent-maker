@@ -140,7 +140,7 @@ new = "        rects.append("
 
 [[mutant]]
 name = "a backdrop is drawn with no edge"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
 old = 'self.elements.append(Fill("backdrop", rect, fill, outline=edge))'
 new = 'self.elements.append(Fill("backdrop", rect, fill, outline=""))'
 
@@ -262,19 +262,19 @@ new = "        rows = None"
 
 [[mutant]]
 name = "a legend set down puts the entries side by side"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "        columns = 1 if down else self._legend_columns(wides, rect.width)"
 new = "        columns = self._legend_columns(wides, rect.width)"
 
 [[mutant]]
 name = "a legend set down puts the entries on the same line"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "rect.top + line * (number // columns), wide"
 new = "rect.top, wide"
 
 [[mutant]]
 name = "the width of a legend is its narrowest entry"
-file = "src/pptx_agent_maker/layout/parts/page.py"
+file = "src/pptx_agent_maker/layout/parts/page/_looks.py"
 old = "return max(key + s.gap_s + self.theme.width(name, self.theme.type.body) for name, key in _entries(names, dotted, s.swatch))"
 new = "return min(key + s.gap_s + self.theme.width(name, self.theme.type.body) for name, key in _entries(names, dotted, s.swatch))"
 
