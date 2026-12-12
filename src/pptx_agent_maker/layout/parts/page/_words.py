@@ -23,7 +23,7 @@ class _Words:
         """
         t = self.theme.type
         return {"display": (t.display, True), "statement": (t.statement, True), "label": (t.stage, True),
-                "note": (t.caption, False)}.get(role, (t.body, False))
+                "note": (t.caption, False), "stage": (t.stage, True), "name": (t.stage, True)}.get(role, (t.body, False))
 
     def text(self, rect: Rect, text: str, *, role: str | None = None, tone: str | None = None,
              align: str = "left") -> None:

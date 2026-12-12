@@ -21,7 +21,7 @@ from pptx_agent_maker.layout.types.bodies import chart as charts  # noqa: E402
 from pptx_agent_maker.layout.types.bodies.arrange import LINK_KEYS  # noqa: E402
 from pptx_agent_maker.layout.types.cells.text import ROLES, TEXT_LOOKS  # noqa: E402
 from pptx_agent_maker.layout.types.core.part import PARTS  # noqa: E402
-from pptx_agent_maker.layout.types.core.rows import BACKDROP_KEYS, GRID_KEYS  # noqa: E402
+from pptx_agent_maker.layout.types.core.grid import BACKDROP_KEYS, GRID_KEYS  # noqa: E402
 from pptx_agent_maker.layout.parts.look import TONES  # noqa: E402
 from pptx_agent_maker.layout.types.core.registry import TYPES, EXTRA_KEYS, FRAME_KEYS  # noqa: E402
 from pptx_agent_maker.layout.tokens import DERIVED  # noqa: E402

@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import itertools
 import sys
 import unittest
 from pathlib import Path
@@ -228,8 +229,43 @@ class TheRolesOfAMarkAndAReading(Refusing):
         built = compose([row(PICTURE, weight=1), row(text("Small", role="note"))])
         self.assertEqual(DEFAULT.type.caption, named(built, "Small").size)
 
+    def test_a_stage_is_a_centred_heading_in_the_whole_cell_and_as_tall_as_its_longest_name(self) -> None:
+        built = compose([row(text("Short", role="stage"), text("A long name that wraps in a narrow cell " * 2, role="stage")),
+                         row(PICTURE, weight=1)])
+        short, long = of_kind(built, "stage")
+        self.assertEqual((DEFAULT.type.stage, True, "center"), (short.size, short.bold, short.align))
+        self.assertEqual(short.rect.height, long.rect.height)
+        self.assertEqual(DEFAULT.wrapped_height(long.text, long.rect.width, DEFAULT.type.stage, bold=True), long.rect.height)
+
+    def test_a_remark_is_the_note_of_the_body_size_in_the_whole_cell_of_its_row(self) -> None:
+        built = compose([row(PICTURE, weight=1), row(text("One", role="remark"), text("Two " * 30, role="remark"))])
+        one, two = of_kind(built, "note")
+        self.assertEqual((DEFAULT.type.body, DEFAULT.palette.muted), (one.size, one.colour))
+        self.assertEqual(one.rect.height, two.rect.height)
+        room = two.rect.width - 2 * DEFAULT.spacing.text_inset
+        self.assertEqual(DEFAULT.wrapped_height(two.text, room, DEFAULT.type.body), two.rect.height)
+
+    def test_a_stage_and_a_remark_are_as_tall_as_they_fold_in_the_frame_they_are_drawn_in(self) -> None:
+        """測った高さと、置いた枠の幅から折った高さが、どの長さ・どの幅でも同じ (= 太字の測り違いも余白の数え違いも出る)。"""
+        for role, bold, inset in (("stage", True, 0), ("remark", False, DEFAULT.spacing.text_inset)):
+            size = DEFAULT.type.stage if role == "stage" else DEFAULT.type.body
+            for share, length in itertools.product((1, 2, 3, 5), range(1, 90, 2)):
+                with self.subTest(role=role, share=share, length=length):
+                    words = "word " * length
+                    built = compose([row(text(words, role=role, weight=share), text("x", role=role)),
+                                     row(PICTURE, weight=1)])
+                    shape = of_kind(built, "stage" if role == "stage" else "note")[0]
+                    self.assertEqual(DEFAULT.wrapped_height(words, shape.rect.width - 2 * inset, size, bold=bold),
+                                     shape.rect.height)
+
+    def test_a_name_is_one_line_per_line_it_is_written_in_and_does_not_fold(self) -> None:
+        built = compose([row(text("A name\non two lines", role="name", weight=0.1)), row(PICTURE, weight=1)])
+        (name,) = of_kind(built, "label")
+        self.assertEqual(2 * DEFAULT.line_height(DEFAULT.type.stage), name.rect.height)
+        self.assertTrue(name.bold)
+
     def test_they_are_set_one_way_so_no_tone_or_align_is_written(self) -> None:
-        for role in ("marker", "reading"):
+        for role in ("marker", "reading", "stage", "remark", "name"):
             for key, value in (("tone", "accent"), ("align", "center")):
                 with self.subTest(role=role, key=key):
                     self.refused([row(text("x", role=role, **{key: value})), row(PICTURE)],
@@ -347,11 +383,64 @@ class AGridAsTallAsItsCells(Refusing):
         self.refused_grid([{"at": [1, 1], "chart": {"kind": "column", "categories": ["a"], "series": [
             {"name": "s", "values": [1]}]}}, {"at": [1, 2], **PICTURE}], "cannot be told from its width")
 
+    def test_a_column_of_content_holding_no_text_is_refused(self) -> None:
+        cells = [{"at": [1, 1], **card("A", "a")}, {"at": [1, 2], **PICTURE}]
+        with self.assertRaises(PageTypeError) as stopped:
+            build({"type": "compose", "title": "A page", "grid": {"columns": ["content", 1], "rows": "content"},
+                   "cells": cells})
+        self.assertIn("takes the width of the words a text holds", str(stopped.exception))
+
+    def test_a_column_of_content_with_no_cell_standing_in_it_alone_and_a_grid_of_nothing_else_are_refused(self) -> None:
+        for columns, cells, words in (
+                (["content", 1], [{"at": [1, 1], "span": [1, 2], **text("x")}], "no cell stands in it alone"),
+                (["content", "content"], [{"at": [1, 1], **text("a")}, {"at": [1, 2], **text("b")}], "all \"content\"")):
+            with self.subTest(columns=columns), self.assertRaises(PageTypeError) as stopped:
+                build({"type": "compose", "title": "A page", "no_figure": "x",
+                       "grid": {"columns": columns, "rows": "content"}, "cells": cells})
+            self.assertIn(words, str(stopped.exception))
+
     def test_rows_as_shares_are_written_as_before_and_other_words_are_refused(self) -> None:
         self.grid([{"at": [1, 1], **card("A", "a")}, {"at": [1, 2], **PICTURE}], rows=[1]).build()
         with self.assertRaises(PageTypeError) as stopped:
             self.grid([{"at": [1, 1], **card("A", "a")}], rows="full").build()
         self.assertIn("or \"content\"", str(stopped.exception))
+
+
+class TheGapsOfAGrid(Refusing):
+    """`grid.gap`: one name sets the gap across and down, a pair sets them apart; without it, the deck's `gap_x` and `gap_y`."""
+
+    CELLS = [{"at": [1, 1], **card("A", "a")}, {"at": [1, 2], **card("B", "b")},
+             {"at": [2, 1], **card("C", "c")}, {"at": [2, 2], **card("D", "d")}]
+
+    def grid(self, gap=None, theme=DEFAULT, rows="content"):
+        grid = {"columns": [1, 1], "rows": rows, **({"gap": gap} if gap is not None else {})}
+        return build({"type": "compose", "title": "A page", "no_figure": "cards", "grid": grid, "cells": self.CELLS}, theme)
+
+    def between(self, built):
+        a, b, c = (box_of(built, heading).rect for heading in "ABC")
+        return b.left - a.right, c.top - a.bottom
+
+    def test_a_pair_names_the_gap_across_and_the_gap_down(self) -> None:
+        across, down = self.between(self.grid(["l", "s"]))
+        s = DEFAULT.spacing
+        inset = round(s.gap_m / 2)
+        self.assertEqual((s.gap_l + 2 * inset, s.gap_s + 2 * inset), (across, down))
+
+    def test_one_name_sets_both_and_none_leaves_the_decks_own(self) -> None:
+        s = DEFAULT.spacing
+        inset = round(s.gap_m / 2)
+        self.assertEqual((s.gap_m + 2 * inset,) * 2, self.between(self.grid("m")))
+        self.assertEqual((s.gap_x + 2 * inset, s.gap_y + 2 * inset), self.between(self.grid()))
+
+    def test_the_rows_as_shares_use_the_gap_too(self) -> None:
+        s = DEFAULT.spacing
+        inset = round(s.gap_m / 2)
+        self.assertEqual((s.gap_l + 2 * inset, s.gap_l + 2 * inset), self.between(self.grid("l", rows=[1, 1])))
+
+    def test_a_name_that_is_no_gap_is_refused(self) -> None:
+        for gap in ("xl", 1, ["m"], ["m", "s", "l"], ["m", 2]):
+            with self.subTest(gap=gap), self.assertRaises(PageTypeError):
+                self.grid(gap)
 
 
 class RowsThatDoNotAllFit(Refusing):
@@ -382,6 +471,47 @@ class RowsThatDoNotAllFit(Refusing):
         self.assertEqual([7, 14], bring_down([10, 20], [4, 8], 9))
         self.assertEqual([4, 8], bring_down([10, 20], [4, 8], 18))
         self.assertIsNone(bring_down([10, 20], [9, 19], 3))
+
+
+class ACardAsTallAsWhatItHolds(Refusing):
+    """A card with `fit = true` stands as tall as its rows by what they fit, and its pictures come down when the rows do not fit."""
+
+    @staticmethod
+    def with_picture(heading, **more):
+        return {**card(heading, "words", **more), "card": {"heading": heading, "body": "words", "rows": [row(PICTURE)]}}
+
+    def stack_of(self, count):
+        cards = [{"card": {"heading": f"Node {n}", "body": "words", "rows": [row(PICTURE)]}, "fit": True}
+                 for n in range(1, count + 1)]
+        return compose([row({"rows": [row(each) for each in cards], "weight": 1}, {"rows": [row(each) for each in cards]})])
+
+    def test_it_is_as_tall_as_its_words_and_the_picture_by_its_width(self) -> None:
+        built = compose([row({"card": {"heading": "Node", "body": "words", "rows": [row(PICTURE)]}, "fit": True}, text("x"))])
+        (frame,) = [e for e in built.build() if e.kind == "box"]
+        (picture,) = of_kind(built, "figure")
+        self.assertLess(picture.rect.bottom, frame.rect.bottom)
+        self.assertGreater(picture.rect.height, DEFAULT.spacing.icon)
+
+    def test_stacks_that_do_not_fit_come_down_with_their_pictures_and_do_not_stop_the_page(self) -> None:
+        few, many = self.stack_of(1), self.stack_of(3)
+        pictures = lambda page: [e.rect.height for e in of_kind(page, "figure")]
+        self.assertLess(max(pictures(many)), max(pictures(few)))
+        self.assertLessEqual(max(e.rect.bottom for e in many.build()), many.body.bottom)
+
+    def test_stacks_that_do_not_fit_even_brought_down_stop_the_page(self) -> None:
+        with self.assertRaises(PageFullError) as stopped:
+            self.stack_of(8).build()
+        self.assertIn("before any picture or diagram gets room", str(stopped.exception))
+
+    def test_it_is_written_true_or_false_and_only_on_a_card(self) -> None:
+        self.refused([row({**card("A", "a"), "fit": "yes"}), row(PICTURE)], "`fit` is true or false")
+        self.refused([row({"text": "x", "fit": True}), row(PICTURE)], "`fit` belongs to a card, and this cell holds text")
+
+    def test_the_cells_inside_it_name_no_arrow_and_hold_no_legend(self) -> None:
+        inside = {"card": {"heading": "A", "rows": [row({**PICTURE, "id": "p"})]}, "fit": True}
+        self.refused([row(inside), row(PICTURE)], "an arrow can reach")
+        legend = {"card": {"heading": "A", "rows": [row({"legend": True})]}, "fit": True}
+        self.refused([row(legend), row(PICTURE)], "a legend cell inside")
 
 
 class ATypeWrittenAsRows(unittest.TestCase):

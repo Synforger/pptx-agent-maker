@@ -71,14 +71,14 @@ new = "return named + said + 2 * s.pad"
 [[mutant]]
 name = "a line is drawn under a name that has none"
 file = "src/pptx_agent_maker/layout/types/cells/numbered.py"
-old = "        if read.get(\"summary\"):\n            page.elements.append(Text(\"agenda_summary\""
-new = "        if True:\n            page.elements.append(Text(\"agenda_summary\""
+old = "        if read.get(\"summary\"):\n            page.elements.append(Text(\"numbered_summary\""
+new = "        if True:\n            page.elements.append(Text(\"numbered_summary\""
 
 [[mutant]]
 name = "the ground of a card has square corners"
 file = "src/pptx_agent_maker/layout/types/cells/numbered.py"
-old = "Fill(\"agenda_card\", rect, card, rounded=True)"
-new = "Fill(\"agenda_card\", rect, card, rounded=False)"
+old = "Fill(\"numbered_card\", rect, card, rounded=True)"
+new = "Fill(\"numbered_card\", rect, card, rounded=False)"
 
 [[mutant]]
 name = "the number is set at the left of its disc"

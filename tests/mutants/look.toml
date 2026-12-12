@@ -101,18 +101,6 @@ old = "tallest = max(tallest, tall, s.icon if card.style.icon else 0)"
 new = "tallest = max(tallest, tall)"
 
 [[mutant]]
-name = "a stage's icon takes no room from its name"
-file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
-old = "room = max(room - (theme.line_height(size) + s.gap_s if style.icon else 0), 1)"
-new = "room = max(room, 1)"
-
-[[mutant]]
-name = "the goal is not dark when it names no tone"
-file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
-old = '"accent" if last and goal else "band"'
-new = '"band"'
-
-[[mutant]]
 name = "a bar that names a tone is painted in its lane's"
 file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
 old = "return Style(self.style.tone or lane,"

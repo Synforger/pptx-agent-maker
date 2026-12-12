@@ -109,6 +109,23 @@ class Part(Protocol):
         """
         return None
 
+    def least(self, page: Page, spec: Spec, read: Any, width: int, what: str) -> int | None:
+        """The lowest a part of its own height can be brought when its row does not fit, None for a part that is not brought down.
+
+        自分の高さを持つ部品のうち、中の絵を縮められる箱 (= `fit` を書いたカード) と、その箱を持つ入れ子の段だけが書く
+        (= 字と自分の高さの段と、絵に 0 を配った時の高さ)。入らない時、組み方 (`core/rows.py` の `stack`) が、高さと下限の
+        差の比で配って縮める。書かない部品は縮めない。
+        """
+        return None
+
+    def overflow_hint(self, page: Page, spec: Spec, read: Any, width: int, what: str) -> str | None:
+        """What to say after the stop of a part of its own height that does not fit its row, so the one who writes it knows what to cut.
+
+        書かなければ None (= 高さの数字だけを言う)。一覧のように、行の数や折れた行が高さを決める部品が、数えた中身を言う
+        (= `place_cell` が、止める文の後ろに付ける)。
+        """
+        return None
+
     def natural_width(self, page: Page, spec: Spec, read: Any, what: str) -> int | None:
         """The width the part takes for its own words when its cell says `weight = "content"`; None for a part that has none.
 

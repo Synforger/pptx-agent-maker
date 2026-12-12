@@ -117,13 +117,11 @@ def load_parts(root: Path | str) -> dict[str, dict]:
 
 
 def expand_parts(where: str, page: dict, parts: dict[str, dict]) -> dict:
-    """The page with every cell that names a part written out (= in the rows or grid cells, and inside cells and parts too)."""
-    expanded = dict(page)
-    if "rows" in page:
-        expanded["rows"] = _rows(where, page["rows"], parts, ())
-    if "cells" in page:
-        expanded["cells"] = _cells(where, page["cells"], parts, ())
-    return expanded
+    """The page with every cell that names a part written out, the page walked as one box by the rows it holds (= like a cell is).
+
+    頁の直下の `rows` も格子の `cells` も、入れ物 (= 入れ子の段・入れ物・格子) の中と同じに `inner_rows` で歩く。
+    """
+    return _inside(where, dict(page), parts, ())
 
 
 def _rows(where: str, rows, parts: dict[str, dict], calling: tuple[str, ...]):

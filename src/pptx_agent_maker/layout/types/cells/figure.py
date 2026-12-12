@@ -70,7 +70,10 @@ class Figure(Part):
         frame = rect.inset(x=inset)
         block = min(_wanted(page, frame.width, aspect, caption), frame.height)
         stood = standing(frame, block, read.get("valign", "top"))
-        placed = page.figure(stood, source, aspect, caption=caption)
+        words = page.theme.spacing.gap_s + page.theme.caption_height(caption, frame.width) if caption else 0
+        # 絵の枠は、絵が立つ所でなく、マスいっぱい (= 名の行を除く。絵を作る人が縦横比を合わせる枠)
+        placed = page.figure(stood, source, aspect, caption=caption,
+                             frame=Rect(frame.left, frame.top, frame.width, max(frame.height - words, 0)))
         shares, tone = _guides(spec, read, what)
         for share in shares:
             y = placed.top + round(share * placed.height)

@@ -51,6 +51,18 @@ def box(built, heading: str):
     return next(e.rect for e in built.build() if e.kind == "box" and e.rect.contains(head))
 
 
+class TheNodesOfAStage(unittest.TestCase):
+    def test_stand_side_by_side_a_gap_apart(self) -> None:
+        built = page([stage("one", ["左", "a"], ["右", "b"]), stage("two", ["次", "c"])])
+        left, right = box(built, "左"), box(built, "右")
+        self.assertEqual(DEFAULT.spacing.gap_m, right.left - left.right)
+        self.assertEqual(left.top, right.top)
+
+    def test_a_stage_with_none_says_so(self) -> None:
+        with self.assertRaisesRegex(PageTypeError, "has no nodes"):
+            page([stage("empty"), stage("full", ["a", "b"])])
+
+
 class WhereThingsLand(unittest.TestCase):
     def test_the_stages_run_from_the_top_down(self) -> None:
         built = page(THREE)
@@ -146,7 +158,7 @@ class WhatItRefuses(unittest.TestCase):
         many = [stage(f"段 {number}", ["見出し", LONG]) for number in range(1, 9)]
         with self.assertRaises(PageFullError) as stopped:
             page(many)
-        self.assertIn("flow", str(stopped.exception))
+        self.assertIn("the rows of the grid need", str(stopped.exception))
 
     def test_a_stage_with_no_nodes_and_a_flow_of_one_stage(self) -> None:
         with self.assertRaises(PageTypeError):

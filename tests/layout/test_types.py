@@ -316,14 +316,14 @@ class WhatTheTypesRefuse(unittest.TestCase):
         chapters = [[f"しょう {number}", []] for number in range(1, 15)]
         with self.assertRaises(PageFullError) as stopped:
             build({"type": "agenda", "title": "だい", "buckets": chapters})
-        self.assertIn("agenda: chapter 1 needs", str(stopped.exception))
+        self.assertIn("this card needs", str(stopped.exception))
         self.assertTrue(build({"type": "agenda", "title": "だい", "buckets": chapters[:6]}).build())
 
     def test_an_agenda_with_more_items_than_fit_stops(self):
         items = [f"こうもく {number}" for number in range(1, 16)]
         with self.assertRaises(PageFullError) as stopped:
             build({"type": "agenda", "title": "だい", "buckets": [["しょう 1", items], ["しょう 2", items]]})
-        self.assertIn("agenda: the list of items needs", str(stopped.exception))
+        self.assertIn("this points needs", str(stopped.exception))
         self.assertTrue(build({"type": "agenda", "title": "だい",
                                "buckets": [["しょう 1", items[:8]], ["しょう 2", items[:8]]]}).build())
 
@@ -351,7 +351,7 @@ class WhatTheTypesRefuse(unittest.TestCase):
             found.append((box, head, body))
         return found
 
-    def test_an_agenda_marks_its_chapter_in_words_unless_told_a_ground(self):
+    def test_an_outline_marks_its_chapter_in_words_unless_told_a_ground(self):
         chapters = self._chapters(build(self.AGENDA))
         self.assertEqual(["1. しょう 1", "2. しょう 2", "3. しょう 3"], [head.text for _b, head, _w in chapters])
         self.assertEqual([None, "◀ この章", None], [body.text if body else None for _b, _h, body in chapters])
@@ -402,19 +402,19 @@ class WhatTheTypesRefuse(unittest.TestCase):
     def test_the_cards_share_the_height_of_their_column(self):
         """骨組みの目次は、 右のカードが列の高さを章の数で等分して使い切る (= 字の高さに縮まない)。"""
         page = build(self.CARDS)
-        cards = sorted(self._kind(page, "agenda_card"), key=lambda e: e.rect.top)
+        cards = sorted(self._kind(page, "numbered_card"), key=lambda e: e.rect.top)
         self.assertEqual(3, len(cards))
         tall = [card.rect.height for card in cards]
         self.assertLessEqual(max(tall) - min(tall), 1, "the column is shared equally (= one EMU left over at most)")
         self.assertTrue(all(card.rounded for card in cards))
         self.assertEqual(Page("だい", DEFAULT).body.bottom, cards[-1].rect.bottom)
-        self.assertEqual(["アジェンダ"], [e.text for e in self._kind(page, "agenda_heading")])
+        self.assertEqual(["アジェンダ"], [e.text for e in self._kind(page, "text") if e.size == DEFAULT.type.stage and e.bold][:1])
 
     def test_the_chapter_in_hand_is_drawn_in_the_accent_and_the_others_in_grey(self):
         page, p = build(self.CARDS), DEFAULT.palette
-        cards = sorted(self._kind(page, "agenda_card"), key=lambda e: e.rect.top)
-        discs = sorted(self._kind(page, "agenda_disc"), key=lambda e: e.rect.top)
-        numbers = sorted(self._kind(page, "agenda_number"), key=lambda e: e.rect.top)
+        cards = sorted(self._kind(page, "numbered_card"), key=lambda e: e.rect.top)
+        discs = sorted(self._kind(page, "numbered_disc"), key=lambda e: e.rect.top)
+        numbers = sorted(self._kind(page, "numbered_number"), key=lambda e: e.rect.top)
         self.assertEqual([p.wash, p.thinned(p.FAINT), p.wash], [card.colour for card in cards])
         self.assertEqual([p.rule, p.accent, p.rule], [disc.colour for disc in discs])
         self.assertEqual([("1", p.ink), ("2", p.paper), ("3", p.ink)], [(n.text, n.colour) for n in numbers])
@@ -424,8 +424,8 @@ class WhatTheTypesRefuse(unittest.TestCase):
         """(card, disc, number, name) of the chapter in hand, as drawn."""
         page = build({**self.CARDS, **more}, TONED)
         pick = lambda kind, text=None: sorted(self._kind(page, kind), key=lambda e: e.rect.top)[1]  # noqa: E731
-        return (pick("agenda_card").colour, pick("agenda_disc").colour, pick("agenda_number").colour,
-                pick("agenda_chapter").colour)
+        return (pick("numbered_card").colour, pick("numbered_disc").colour, pick("numbered_number").colour,
+                pick("numbered_name").colour)
 
     def test_the_chapter_in_hand_takes_the_colour_of_the_tone_a_page_names(self):
         p = TONED.palette
@@ -438,8 +438,8 @@ class WhatTheTypesRefuse(unittest.TestCase):
     def test_the_other_chapters_stay_grey_whatever_the_tone(self):
         p = TONED.palette
         page = build({**self.CARDS, "highlight_tone": "good"}, TONED)
-        cards = sorted(self._kind(page, "agenda_card"), key=lambda e: e.rect.top)
-        discs = sorted(self._kind(page, "agenda_disc"), key=lambda e: e.rect.top)
+        cards = sorted(self._kind(page, "numbered_card"), key=lambda e: e.rect.top)
+        discs = sorted(self._kind(page, "numbered_disc"), key=lambda e: e.rect.top)
         self.assertEqual([p.wash, p.wash], [cards[0].colour, cards[2].colour])
         self.assertEqual([p.rule, p.rule], [discs[0].colour, discs[2].colour])
 
@@ -462,9 +462,9 @@ class WhatTheTypesRefuse(unittest.TestCase):
     def test_a_chapter_name_and_its_summary_are_two_lines(self):
         """`名前 ― 要旨` は、 名前を太字の 1 行目、 要旨を 2 行目にする。 要旨の無い章は名前だけ。"""
         page = build(self.CARDS)
-        self.assertEqual(["しょう 1", "しょう 2", "しょう 3"], [e.text for e in self._kind(page, "agenda_chapter")])
-        self.assertEqual(["ようし", "ようし"], [e.text for e in self._kind(page, "agenda_summary")])
-        self.assertTrue(all(e.bold for e in self._kind(page, "agenda_chapter")))
+        self.assertEqual(["しょう 1", "しょう 2", "しょう 3"], [e.text for e in self._kind(page, "numbered_name")])
+        self.assertEqual(["ようし", "ようし"], [e.text for e in self._kind(page, "numbered_summary")])
+        self.assertTrue(all(e.bold for e in self._kind(page, "numbered_name")))
 
     def test_the_list_marks_the_chapter_in_hand_and_greys_only_the_marks_of_items(self):
         """骨組みの左の一覧は、 今の章だけ差し色の太字。 ほかの章と小項目は本文の色で、 小項目の印だけ灰。
@@ -473,14 +473,14 @@ class WhatTheTypesRefuse(unittest.TestCase):
         替わり、 左の一覧は替わらなかった (= 差し替えは run の文言全体が一致した時だけ)。 印は別の箱に置く。
         """
         page, p, t = build(self.CARDS), DEFAULT.palette, DEFAULT.type
-        rows = self._kind(page, "agenda_item")
+        rows = self._kind(page, "outline_line")
         self.assertEqual(["しょう 1", "こうもく", "しょう 2", "こうもく", "つぎ", "しょう 3"], [e.text for e in rows])
-        self.assertEqual(sorted(e.text for e in self._kind(page, "agenda_chapter")),
+        self.assertEqual(sorted(e.text for e in self._kind(page, "numbered_name")),
                          sorted(e.text for e in rows if e.size == t.stage), "a chapter is named alike on both sides")
         self.assertEqual([p.ink, p.ink, p.accent, p.ink, p.ink, p.ink], [e.colour for e in rows])
         self.assertEqual([False, False, True, False, False, False], [e.bold for e in rows])
         self.assertEqual([t.stage, t.body, t.stage, t.body, t.body, t.stage], [e.size for e in rows])
-        marks = self._kind(page, "agenda_mark")
+        marks = self._kind(page, "outline_mark")
         self.assertEqual(["\u2022", "\u2013", "\u2022", "\u2013", "\u2013", "\u2022"], [e.text for e in marks])
         self.assertEqual([p.ink, p.muted, p.accent, p.muted, p.muted, p.ink], [e.colour for e in marks])
         self.assertFalse(any(e.bold for e in marks))
@@ -488,9 +488,9 @@ class WhatTheTypesRefuse(unittest.TestCase):
     def test_an_item_of_the_chapter_in_hand_can_be_marked(self):
         """章の途中から入り直す頁は、 今の章の小項目を 1 つ差し色の太字にする (= 印も差し色)。"""
         page, p = build({**self.CARDS, "highlight_item": 2}), DEFAULT.palette
-        picked = [e for e in self._kind(page, "agenda_item") if e.bold]
+        picked = [e for e in self._kind(page, "outline_line") if e.bold]
         self.assertEqual(["しょう 2", "つぎ"], [e.text for e in picked])
-        self.assertEqual([p.accent, p.muted, p.accent], [e.colour for e in self._kind(page, "agenda_mark")][2:5])
+        self.assertEqual([p.accent, p.muted, p.accent], [e.colour for e in self._kind(page, "outline_mark")][2:5])
 
     NESTED = [["しょう 1", [["なか 1", ["ページ a", "ページ b"]], "こうもく"]],
               ["しょう 2", [["なか 2", ["ページ c"]], ["なか 3", ["ページ d", "ページ e"]]]]]
@@ -498,10 +498,10 @@ class WhatTheTypesRefuse(unittest.TestCase):
     def test_an_item_can_hold_the_names_under_it_and_only_the_chapter_in_hand_shows_them(self):
         """小項目の下の段は今の章だけ、 小項目よりもう一段下げて並ぶ (= 字は本文の色、 印だけ灰)。"""
         page, p = build({**self.CARDS, "buckets": self.NESTED, "highlight": 2}), DEFAULT.palette
-        rows = self._kind(page, "agenda_item")
+        rows = self._kind(page, "outline_line")
         self.assertEqual(["しょう 1", "なか 1", "こうもく", "しょう 2", "なか 2", "ページ c", "なか 3", "ページ d",
                           "ページ e"], [e.text for e in rows])
-        marks = self._kind(page, "agenda_mark")
+        marks = self._kind(page, "outline_mark")
         left = [mark.rect.left for mark in marks]
         self.assertTrue(left[0] < left[1] == left[4] < left[5] == left[7] == left[8], "three steps in, one per level")
         self.assertEqual([p.muted, p.muted], [marks[7].colour, marks[8].colour])
@@ -523,11 +523,11 @@ class WhatTheTypesRefuse(unittest.TestCase):
         色と太字の決まりは印のままと同じ (= 今の章の印は差し色、 小項目の印は灰)。
         """
         page, p = build({**self.CARDS, "buckets": self.NESTED, "highlight": 2, "list_marks": "numbers"}), DEFAULT.palette
-        marks = self._kind(page, "agenda_mark")
+        marks = self._kind(page, "outline_mark")
         self.assertEqual(["1", "(1)", "(2)", "2", "(1)", "(2)"], [e.text for e in marks])
         self.assertEqual([p.ink, p.muted, p.muted, p.accent, p.muted, p.muted], [e.colour for e in marks])
-        self.assertEqual([e.text for e in self._kind(page, "agenda_number")], [e.text for e in marks if "(" not in e.text])
-        rows = {e.text: e for e in self._kind(page, "agenda_item")}
+        self.assertEqual([e.text for e in self._kind(page, "numbered_number")], [e.text for e in marks if "(" not in e.text])
+        rows = {e.text: e for e in self._kind(page, "outline_line")}
         self.assertEqual(rows["ページ c"].rect.left, rows["ページ d"].rect.left)
         self.assertLess(rows["ページ c"].rect.left, rows["なか 2"].rect.left + rows["なか 2"].rect.width)
 
@@ -535,13 +535,13 @@ class WhatTheTypesRefuse(unittest.TestCase):
         """「(9)」 と 「(10)」 の後の字の頭が揃う (= 印の幅は段ごとに一番広い物)。"""
         chapter = ["しょう", [f"こうもく {index}" for index in range(1, 11)]]
         page = build({**self.CARDS, "buckets": [chapter], "highlight": 1, "list_marks": "numbers"})
-        items = [e for e in self._kind(page, "agenda_item") if e.text.startswith("こうもく")]
+        items = [e for e in self._kind(page, "outline_line") if e.text.startswith("こうもく")]
         self.assertEqual(1, len({e.rect.left for e in items}))
 
     def test_the_marks_stay_as_they_are_when_the_list_is_not_numbered(self):
         plain, said = build(self.CARDS), build({**self.CARDS, "list_marks": "marks"})
-        self.assertEqual([(e.text, e.rect) for e in self._kind(plain, "agenda_mark")],
-                         [(e.text, e.rect) for e in self._kind(said, "agenda_mark")])
+        self.assertEqual([(e.text, e.rect) for e in self._kind(plain, "outline_mark")],
+                         [(e.text, e.rect) for e in self._kind(said, "outline_mark")])
 
     def test_list_marks_is_refused_outside_the_cards_and_in_a_word_it_does_not_read(self):
         with self.assertRaisesRegex(PageTypeError, r"`list_marks` sets the marks of the list `look = \"cards\"`"):
@@ -555,24 +555,24 @@ class WhatTheTypesRefuse(unittest.TestCase):
         """`list_only` の章は左の一覧にだけ出て、 右のカードは残りの章で列を等分する (= 丸の数は章の番号のまま)。"""
         page = build(self.APPENDIX)
         self.assertEqual(["しょう 1", "こうもく", "しょう 2", "こうもく", "つぎ", "しょう 3", "ふろく", "しりょう a",
-                          "しりょう b"], [e.text for e in self._kind(page, "agenda_item")])
-        self.assertEqual(["しょう 1", "しょう 2", "しょう 3"], [e.text for e in self._kind(page, "agenda_chapter")])
-        self.assertEqual(["1", "2", "3"], [e.text for e in self._kind(page, "agenda_number")])
-        shared, unsaid = (sorted(self._kind(build(spec), "agenda_card"), key=lambda e: e.rect.top)
+                          "しりょう b"], [e.text for e in self._kind(page, "outline_line")])
+        self.assertEqual(["しょう 1", "しょう 2", "しょう 3"], [e.text for e in self._kind(page, "numbered_name")])
+        self.assertEqual(["1", "2", "3"], [e.text for e in self._kind(page, "numbered_number")])
+        shared, unsaid = (sorted(self._kind(build(spec), "numbered_card"), key=lambda e: e.rect.top)
                           for spec in (self.APPENDIX, self.CARDS))
         self.assertEqual([card.rect for card in unsaid], [card.rect for card in shared])
         middle = build({**self.APPENDIX, "list_only": [2], "list_marks": "numbers"})
-        self.assertEqual(["1", "3", "4"], [e.text for e in self._kind(middle, "agenda_number")])
-        self.assertIn("2", [e.text for e in self._kind(middle, "agenda_mark")])
+        self.assertEqual(["1", "3", "4"], [e.text for e in self._kind(middle, "numbered_number")])
+        self.assertIn("2", [e.text for e in self._kind(middle, "outline_mark")])
 
     def test_a_chapter_in_list_only_named_by_highlight_is_marked_in_the_list_and_no_card_is(self):
         page, p = build({**self.APPENDIX, "highlight": 4}), DEFAULT.palette
-        self.assertEqual(["ふろく"], [e.text for e in self._kind(page, "agenda_item") if e.bold])
-        self.assertEqual({p.wash}, {card.colour for card in self._kind(page, "agenda_card")})
-        self.assertEqual({p.rule}, {disc.colour for disc in self._kind(page, "agenda_disc")})
-        self.assertEqual({p.muted}, {e.colour for e in self._kind(page, "agenda_chapter")})
+        self.assertEqual(["ふろく"], [e.text for e in self._kind(page, "outline_line") if e.bold])
+        self.assertEqual({p.wash}, {card.colour for card in self._kind(page, "numbered_card")})
+        self.assertEqual({p.rule}, {disc.colour for disc in self._kind(page, "numbered_disc")})
+        self.assertEqual({p.muted}, {e.colour for e in self._kind(page, "numbered_name")})
         self.assertEqual(["しりょう b"], [e.text for e in self._kind(build({**self.APPENDIX, "highlight": 4,
-                                                                         "highlight_item": 2}), "agenda_item")
+                                                                         "highlight_item": 2}), "outline_line")
                                          if e.bold and e.text != "ふろく"])
 
     def test_list_only_is_refused_outside_the_cards_and_in_a_shape_it_does_not_read(self):
@@ -589,12 +589,12 @@ class WhatTheTypesRefuse(unittest.TestCase):
     def test_highlight_can_name_several_chapters_and_marks_each_as_the_one_in_hand(self):
         """`highlight = [1, 2]` は並べた章を全部今の章と同じに描く (= 左の一覧の章の名前と、 右のカード)。"""
         page, p = build({**self.APPENDIX, "highlight": [1, 2]}), DEFAULT.palette
-        self.assertEqual(["しょう 1", "しょう 2"], [e.text for e in self._kind(page, "agenda_item") if e.bold])
-        cards = sorted(self._kind(page, "agenda_card"), key=lambda e: e.rect.top)
-        discs = sorted(self._kind(page, "agenda_disc"), key=lambda e: e.rect.top)
+        self.assertEqual(["しょう 1", "しょう 2"], [e.text for e in self._kind(page, "outline_line") if e.bold])
+        cards = sorted(self._kind(page, "numbered_card"), key=lambda e: e.rect.top)
+        discs = sorted(self._kind(page, "numbered_disc"), key=lambda e: e.rect.top)
         self.assertEqual([p.thinned(p.FAINT), p.thinned(p.FAINT), p.wash], [card.colour for card in cards])
         self.assertEqual([p.accent, p.accent, p.rule], [disc.colour for disc in discs])
-        self.assertEqual([p.accent, p.accent, p.muted], [e.colour for e in self._kind(page, "agenda_chapter")])
+        self.assertEqual([p.accent, p.accent, p.muted], [e.colour for e in self._kind(page, "numbered_name")])
 
     def test_a_list_of_one_chapter_is_the_chapter_named_alone(self):
         for spec in (self.CARDS, self.AGENDA):
@@ -608,7 +608,7 @@ class WhatTheTypesRefuse(unittest.TestCase):
     def test_the_names_under_an_item_stand_in_every_chapter_highlight_names(self):
         page = build({**self.CARDS, "buckets": self.NESTED + [["しょう 3", [["なか 4", ["ページ f"]]]]],
                       "highlight": [1, 2]})
-        texts = [e.text for e in self._kind(page, "agenda_item")]
+        texts = [e.text for e in self._kind(page, "outline_line")]
         self.assertTrue({"ページ a", "ページ c", "ページ e"} <= set(texts))
         self.assertNotIn("ページ f", texts)
 
@@ -619,9 +619,9 @@ class WhatTheTypesRefuse(unittest.TestCase):
 
     def test_a_tone_goes_to_the_named_chapters_that_have_a_card(self):
         page, p = build({**self.APPENDIX, "highlight": [3, 4], "highlight_tone": "good"}, TONED), TONED.palette
-        discs = sorted(self._kind(page, "agenda_disc"), key=lambda e: e.rect.top)
+        discs = sorted(self._kind(page, "numbered_disc"), key=lambda e: e.rect.top)
         self.assertEqual([p.rule, p.rule, p.good], [disc.colour for disc in discs])
-        self.assertEqual(["しょう 3", "ふろく"], [e.text for e in self._kind(page, "agenda_item") if e.bold])
+        self.assertEqual(["しょう 3", "ふろく"], [e.text for e in self._kind(page, "outline_line") if e.bold])
 
     def test_several_chapters_in_highlight_are_refused_in_a_shape_it_does_not_read_and_with_an_item(self):
         for numbers in ([], [0], [5], ["1"], [True], [[1]]):
@@ -633,7 +633,7 @@ class WhatTheTypesRefuse(unittest.TestCase):
 
     def test_an_item_to_mark_is_counted_among_the_items_not_the_names_under_them(self):
         page = build({**self.CARDS, "buckets": self.NESTED, "highlight": 2, "highlight_item": 2})
-        self.assertEqual(["しょう 2", "なか 3"], [e.text for e in self._kind(page, "agenda_item") if e.bold])
+        self.assertEqual(["しょう 2", "なか 3"], [e.text for e in self._kind(page, "outline_line") if e.bold])
 
     def test_folding_the_other_chapters_lets_a_long_list_stand(self):
         """全部の章の下の段を並べると頁に入らない目次が、 今の章の分だけなら入る。"""
@@ -666,19 +666,26 @@ class WhatTheTypesRefuse(unittest.TestCase):
         items = [f"こうもく {number}" for number in range(1, 16)]
         with self.assertRaises(PageFullError) as stopped:
             build({**self.CARDS, "buckets": [["しょう 1", items], ["しょう 2", items]]})
-        self.assertIn("agenda: the list of items needs", str(stopped.exception))
+        self.assertIn("this outline needs", str(stopped.exception))
 
     def test_cards_that_do_not_fit_say_how_many_lines_and_which_fold(self):
         """⚠ **足りない高さだけを言っていた。**直す側は行を削っては数字が動くかを試すしかなかった。"""
         items = [f"こうもく {number}" for number in range(1, 16)]
         with self.assertRaises(PageFullError) as stopped:
             build({**self.CARDS, "buckets": [["しょう 1", items], ["しょう 2", items]]})
-        self.assertIn("it holds 32 lines (2 chapters and 30 items under them), none of them folded", str(stopped.exception))
+        said = str(stopped.exception)
+        self.assertRegex(said, r"row 1, cell 1: this outline needs \d+ EMU of height and its row has \d+")
+        self.assertIn("it holds 32 lines (2 at the first level and 30 under them), none of them folded", said)
         long = "ながい こうもく " * 12
         with self.assertRaises(PageFullError) as stopped:
             build({**self.CARDS, "buckets": [["しょう 1", [long] + items], ["しょう 2", items]]})
-        said = str(stopped.exception)
-        self.assertRegex(said, r"and 1 of them fold: 'ながい こうもく ながい こうもく なが' takes [2-9] lines")
+        self.assertRegex(str(stopped.exception), r"and 1 of them fold: 'ながい こうもく ながい こうもく なが' takes [2-9] lines")
+
+    def test_a_part_with_nothing_to_add_stops_with_the_height_alone(self):
+        with self.assertRaises(PageFullError) as stopped:
+            build({"type": "compose", "title": "A page", "rows": [
+                {"cells": [{"points": [f"line {n}" for n in range(60)]}]}, {"cells": [{"figure": "wide.png"}]}]})
+        self.assertNotIn("it holds", str(stopped.exception))
 
     def test_only_the_agenda_takes_its_looks(self):
         for key, value in (("highlight_tone", "accent"), ("numbers", "circled")):

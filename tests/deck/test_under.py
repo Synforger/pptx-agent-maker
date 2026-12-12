@@ -395,7 +395,7 @@ class ThePageEndsAboveTheLayoutsFoot(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(Page(ONE).body.bottom, Page(ONE, self.over(thing)).body.bottom)
 
-    def test_the_requested_case_the_agenda_cards_stop_short_of_the_line(self) -> None:
+    def test_the_requested_case_the_numbered_cards_stop_short_of_the_line(self) -> None:
         """実際に出た形: 目次をカードで描くと (= `look = "cards"`)、右の列のカードが下の線の手前まで下りた。"""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "project"

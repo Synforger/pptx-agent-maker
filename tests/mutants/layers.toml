@@ -21,10 +21,8 @@ new = "rect = Rect(frame.left + round(frame.width * down), frame.top + round(fra
 [[mutant]]
 name = "a layer stands on the cell, not on the frame its part drew"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = """            if "layers" in cell:
-                _lay_layers(page, spec, cell, seen[at].drawn, what, seen)"""
-new = """            if "layers" in cell:
-                _lay_layers(page, spec, cell, seen[at].rect, what, seen)"""
+old = "            if \"layers\" in cell:\n                lay_layers(page, spec, cell, seen[at].drawn, what, seen)"
+new = "            if \"layers\" in cell:\n                lay_layers(page, spec, cell, seen[at].rect, what, seen)"
 
 [[mutant]]
 name = "at beyond 0 to 1 is taken"
@@ -83,10 +81,8 @@ new = "LAYER_TAG = \"laid\""
 [[mutant]]
 name = "the id of a layer is not among the cells an arrow can reach"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "        seen.append(LaidCell(str(layer[\"id\"]) if \"id\" in layer else None, rect, _blank(spec, layer, where), rect))"
-new = "        seen.append(LaidCell(None, rect, _blank(spec, layer, where), rect))"
-
-# -- the overlap check --
+old = "        seen.append(LaidCell(str(layer[\"id\"]) if \"id\" in layer else None, rect, blank_cell(spec, layer, where), rect))"
+new = "        seen.append(LaidCell(None, rect, blank_cell(spec, layer, where), rect))"
 
 [[mutant]]
 name = "the overlap check counts a layer with what is under it"

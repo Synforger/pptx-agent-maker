@@ -101,15 +101,17 @@ class WhereAGridMayNotStand(unittest.TestCase):
                      columns=(1,), rows=(1,))
         self.assertIn("grids nest two deep at most", refused(self, lambda: grid_page(deep)))
 
-    def test_a_grid_in_a_cell_of_rows_is_refused(self):
-        said = refused(self, lambda: rows_page(rows=[{"cells": [{"grid": {"columns": [1], "rows": [1]},
-                                                                  "cells": [card("x", at=[1, 1])]}]}]))
-        self.assertIn("a `grid` stands in a cell of a grid", said)
+    def test_a_grid_in_a_cell_of_rows_is_laid_on_the_whole_cell(self):
+        page = rows_page(rows=[{"weight": 1, "cells": [{"grid": {"columns": [1], "rows": [1]},
+                                                         "cells": [card("x", at=[1, 1])]}]}, {"cells": [{"figure": "dot.png"}]}])
+        (box,) = [e for e in page.build() if e.kind == "box"]
+        self.assertEqual(box.rect.left, page.body.left)
+        self.assertEqual(box.rect.right, page.body.right)
 
     def test_a_grid_laid_over_a_part_is_refused(self):
         layer = {"at": [0, 0], "height": 0.5, "grid": {"columns": [1], "rows": [1]}, "cells": [card("x", at=[1, 1])]}
         said = refused(self, lambda: grid_page(card("Under", at=[1, 2], layers=[layer])))
-        self.assertIn("a `grid` stands in a cell of a grid", said)
+        self.assertIn("a `grid` is laid over a part", said)
 
     def test_a_grid_with_no_cells_is_refused(self):
         said = refused(self, lambda: grid_page({"at": [1, 2], "grid": {"columns": [1], "rows": [1]}}))

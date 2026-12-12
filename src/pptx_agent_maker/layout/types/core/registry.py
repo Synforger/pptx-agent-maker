@@ -29,6 +29,13 @@ EXTRA_KEYS = frozenset({"cards", "card_columns", "table", "table_columns", "note
 
 TYPES: dict[str, tuple[Filler, frozenset, bool]] = {}
 
+#: 木に割れない型 (= `timeline`・`chart`) の描き手: 名前から (描き手, 必須のキー, 任意のキー)。型は 1 マスの段へ展開し、
+#: マスの部品 (`cells/body.py`) がここの描き手を呼ぶ
+DRAWERS: dict[str, tuple[Filler, frozenset, frozenset]] = {}
+
+#: 頁の下に続く物 (= 表・要点・読み方) のうち、型が自分の段に置く物 (= 型の展開が持つ。頁は置かない)。型の名前から、その鍵
+OWNS: dict[str, frozenset[str]] = {}
+
 
 class PageTypeError(ValueError):
     """The declaration does not describe a page any type can build."""
@@ -44,6 +51,14 @@ def register(name: str, *, needs: Iterable[str], takes: Iterable[str] = (),
     """
     def decorate(filler: Filler) -> Filler:
         TYPES[name] = (filler, frozenset(needs), frozenset(takes), figure)
+        return filler
+    return decorate
+
+
+def drawer(name: str, *, needs: Iterable[str], takes: Iterable[str] = ()) -> Callable[[Filler], Filler]:
+    """Declare how a type that cannot be split into rows draws itself in the cell its expansion is (= not a page type by itself)."""
+    def decorate(filler: Filler) -> Filler:
+        DRAWERS[name] = (filler, frozenset(needs), frozenset(takes))
         return filler
     return decorate
 

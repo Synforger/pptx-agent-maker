@@ -1,0 +1,18 @@
+# Cards that stand alone with a table and a reading under them: the cards, then one gap, then the table (= the same gap
+# every type sets between its body and what follows it).
+
+specimen = "specimen.pptx"
+out = "cards-trailing.pptx"
+
+[[pages]]
+kind = "declare"
+type = "cards"
+title = "Three cards, the week's numbers under them, and how to read them"
+no_figure = "asked for the cards and the table alone"
+cards = [
+  ["Plan", "What the week was to bring"],
+  ["Done", "What it brought"],
+  ["Left", "What goes over to the next"],
+]
+table = [["Week", "Planned", "Done"], ["1", "4", "4"], ["2", "6", "5"]]
+note = "Read the table as what each week was asked, then what it gave."

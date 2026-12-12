@@ -51,7 +51,7 @@ from ..tokens import DEFAULT, Theme
 from ..parts.page import Page
 from .core.frame import centre_body, place_cards, place_legend, place_trailing, reserve_legend, reserve_trailing
 from .core.read import MARKS, Spec
-from .core.registry import check_keys, EXTRA_KEYS, FRAME_KEYS, PageTypeError, TYPES
+from .core.registry import check_keys, EXTRA_KEYS, FRAME_KEYS, OWNS, PageTypeError, TYPES
 from . import bodies  # noqa: F401 (= 本体の file を読むと、その型が登録される)
 from .bodies import chart
 
@@ -93,6 +93,7 @@ def build(data: dict, asset: Callable[[str], Path], aspect: Callable[[Path], flo
             "placing shapes by hand."
         )
     filler, needs, takes, wants_figure = TYPES[name]
+    owned = OWNS.get(name, frozenset())
     check_keys(name, data, needs, takes)
     left_out = no_figure_reason(data)
     # 頁が使い方を名指していれば、その大きさで組む (= 映す資料の途中に挟む、詰めた 1 枚)
@@ -120,19 +121,13 @@ def build(data: dict, asset: Callable[[str], Path], aspect: Callable[[Path], flo
     spec = Spec(data, asset, aspect, theme)
     whole = page.body
     first = len(page.elements)
-    if name == "cards" and theme.box_height == "page" and spec.get("figure") is None:
-        # カードが本体そのもの: 表・読み方・凡例が要る高さを先に取り、残りをカードが使い切る。絵を書いた頁は、
-        # 札を字の分の高さに留めて、残りに絵を置く
-        area, trailing = reserve_trailing(page, spec, whole)
-        area, legend = reserve_legend(page, spec, area)
-        area = place_cards(page, spec, area, fill=True)
-    else:
-        area = place_cards(page, spec, whole)
-        area, trailing = reserve_trailing(page, spec, area)
-        area, legend = reserve_legend(page, spec, area)
+    # 添えのカードは本体の上に置く。カードが本体そのもの (= `cards` の型) は、型が自分の段に置く (= `owns`)
+    area = whole if "cards" in owned else place_cards(page, spec, whole)
+    area, trailing = reserve_trailing(page, spec, area, owned)
+    area, legend = reserve_legend(page, spec, area)
     filler(page, spec, area)
     place_legend(page, legend, Rect(area.left, whole.top, area.width, area.bottom - whole.top))
-    place_trailing(page, spec, trailing)
+    place_trailing(page, spec, trailing, owned)
     if theme.box_height == "middle":
         centre_body(page, whole, first)
     return page
@@ -157,6 +152,18 @@ def describe() -> str:
                  'on = "y2" (= a line on the second value axis, on the right) }], y2 (= the name of that axis), x, y')
     lines.append(f'  a pie, a donut: kind = "pie" | "donut", categories (= the slices, at most {chart.MOST_SLICES}), '
                  "series = [one { name, values }] or data, highlight, highlight_tone")
+    lines.append('  on a chart of categories: percent = true (= stacked columns or areas to 100%), '
+                 'target = [{ value, name }] (= a line across a column, line or area chart), '
+                 'a series\' error = a number or one for each category (= error bars on a bar, column or line) and trend = '
+                 '"linear" | "exponential" | "logarithmic" | "polynomial" | "power" | "moving_average" (= a trendline on a column or line); '
+                 'kind = "radar" (= one spoke for each category), kind = "bubble" (= points = [[x, y, size], …]), '
+                 'kind = "histogram" (= series = [{ name, values = [the raw numbers] }], bins = how many intervals)')
+    lines.append('  drawn with shapes, the numbers written as a table like any chart (series = [{ name, values }], categories): '
+                 'treemap (= one rectangle for each category, its area its share), funnel (= one stage under another, as wide as '
+                 'its value), heatmap (= a cell for each series and category, as deep as its value), gauge (= a half-ring dial for '
+                 'each category, filled from `min` to `max` (= 0 to 100 unwritten)), boxplot (= five series in order: the smallest, the first quartile, the median, '
+                 'the third quartile, the largest), sankey (= each series a node a flow leaves, each category a node it enters, the '
+                 'value the flow), stock (= four series in order: opening, high, low, closing)')
     lines.append('  a scatter:   kind = "scatter", x, y (= the names of its axes), '
                  'series = [{ name, points = [[x, y] or [x, y, "its name"], …], tone }] or data = "x.csv", '
                  "highlight, grid")

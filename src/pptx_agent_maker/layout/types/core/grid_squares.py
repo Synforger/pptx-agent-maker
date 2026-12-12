@@ -1,6 +1,6 @@
 """The squares of a grid: which squares a cell covers, the room kept round it, and the widths of columns that hold what they have to.
 
-格子の升の数え方 (= 純粋な幾何。部品も頁も知らない)。呼ぶのは格子の組み方 (`core/rows.py` の `lay_cells`・
+格子の升の数え方 (= 純粋な幾何。部品も頁も知らない)。呼ぶのは格子の組み方 (`core/grid.py` の `lay_cells`・
 `_content_rows`・入る列の比の探索)。升は (行, 列) の組で 0 から、`at`・`span` は 1 から。
 """
 

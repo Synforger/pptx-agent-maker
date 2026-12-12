@@ -3,10 +3,11 @@
 `grid = { columns = [1, 1], rows = [1, 2] }` と `cells = [ { at = [1, 1], card = … }, … ]` (= 頁の格子と同じ書き方)、
 任意の `backdrops`。中の格子は、外のマスが寄せた枠をそのまま割る (= 寄せ幅 0)。ただし背景の有る升を覆うマスは、
 覆う範囲の四方から `gap_m` の `GRID_INSET` だけ内へ寄せる (= 背景の縁が見える。段の背景と同じ決まり)。組み方は
-`core/rows.py` の `lay_cells`。
+`core/grid.py` の `lay_cells`。
 
-⚠ **置けるのは頁の格子のマスだけで、入れ子は 2 段まで** (= 中の格子のマスは格子を持てない)。段のマスと、重ねる
-部品には置けない (= `core/rows.py` が止める)。
+段のマスにも置ける (= 流れ図の揃えた形と下向きは、本体を 1 つの段に取る 1 マスの中に格子を持つ。寄せ幅 0 で、段のマスの
+矩形をそのまま割る)。⚠ **入れ子は 2 段まで** (= 中の格子のマスは格子を持てない)。重ねる部品には置けない (= `core/rows.py` が
+止める)。
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from ...parts.page import Page
 from ..core.part import Part, PartTraits, Room
 from ..core.read import Spec
 from ..core.registry import PageTypeError
-from ..core.rows import GRID_INSET, lay_cells
+from ..core.grid import lay_cells
+from ..core.rows import GRID_INSET
 
 
 class Grid(Part):

@@ -72,6 +72,17 @@ def legend_cells(spec: Spec) -> int:
     return (_legend_cells([{"cells": spec.get("cells")}]) + _legend_cells(spec.get("rows")))
 
 
+def no_legend(spec: Spec, rows: list, where: str, box: str) -> None:
+    """Stop a legend cell in the rows a box of a page type holds (= `box` names it: a node, a bar).
+
+    ⚠ **型の箱の中に凡例のマスを置かない。**頁の凡例の数え方は型の中まで歩かないので、頁の下にも同じ凡例が出て
+    2 度並ぶ。呼ぶのは流れ図のノードと線表の棒。
+    """
+    if rows and legend_cells(Spec({"rows": rows}, spec.asset, spec.aspect, spec.theme)):
+        raise PageTypeError(f"{where}: a legend cell inside a {box} would list the grounds a second time, under the page "
+                            "too — the legend stands under the page, or in a cell of a compose page")
+
+
 def _legend_cells(lines) -> int:
     """The cells that hold the legend under these rows (a row is `{ cells = [ … ] }`), however deep they nest.
 
@@ -173,12 +184,8 @@ def place_legend(page: Page, legend: Legend | None, area: Rect) -> None:
     page.legend(Rect(area.left, used + page.theme.spacing.gap_s, area.width, height), legend.names, dotted=legend.dotted)
 
 
-def place_cards(page: Page, spec: Spec, area: Rect, *, fill: bool = False) -> Rect:
-    """Cards above the body, only as tall as their own words.
-
-    `fill` は、カードが頁の本体そのもの (= `cards` の型。`box_height = "page"` の資料) の時 ― 字の分の
-    高さを超えたぶんは、カードの行が等しく受けて、`area` を使い切る (= 残りは、高さの無い枠)。
-    """
+def place_cards(page: Page, spec: Spec, area: Rect) -> Rect:
+    """Cards above the body, only as tall as their own words (= the cards of the `cards` type are rows of its own: `bodies/skeleton.py`)."""
     if spec.get("cards") is None:
         return area
     cards = spec.cards()
@@ -190,11 +197,6 @@ def place_cards(page: Page, spec: Spec, area: Rect, *, fill: bool = False) -> Re
     lines = -(-len(cards) // columns)
     tall = card_height(page, cards, area.width, columns)
     wanted = tall * lines + page.theme.spacing.gap_m * (lines - 1)
-    if fill and wanted <= area.height:
-        rest = Rect(area.left, area.bottom, area.width, 0)
-        for index, row in enumerate(area.rows(lines, gap=page.theme.spacing.gap_m)):
-            page.boxes(row, cards[index * columns:(index + 1) * columns])
-        return rest
     if wanted >= area.height:
         raise PageFullError(
             f"the cards alone need {wanted} EMU and the body has {area.height} — "
@@ -206,7 +208,7 @@ def place_cards(page: Page, spec: Spec, area: Rect, *, fill: bool = False) -> Re
     return rest
 
 
-def _below(page: Page, spec: Spec, width: int) -> list[tuple[str, int, int]]:
+def _below(page: Page, spec: Spec, width: int, owned: frozenset[str] = frozenset()) -> list[tuple[str, int, int]]:
     """What sits under the body, top to bottom: (what it is, the gap above it, its own height).
 
     ⚠ **取る側と置く側が、同じ並びを読む。**別々に勘定していた間は、本体のすぐ下の空き (= 広い方) を
@@ -230,13 +232,17 @@ def _below(page: Page, spec: Spec, width: int) -> list[tuple[str, int, int]]:
         found.append(("points", theme.text_height("\n".join(_point_lines(spec)), width)))
     if spec.text("note"):
         found.append(("note", theme.text_height(spec.text("note"), width)))
-    # 本体との間は広く、下に続く物どうしの間は狭く
-    return [(what, s.gap_m if index == 0 else s.gap_s, tall) for index, (what, tall) in enumerate(found)]
+    # 本体との間は広く、下に続く物どうしの間は狭く。型が自分の段に置く物 (= `owned`) は数えるだけで、返さない
+    # (= その下に続く物は、型が置いた物の次として、狭い間で置く)
+    return [(what, s.gap_m if index == 0 else s.gap_s, tall)
+            for index, (what, tall) in enumerate(found) if what not in owned]
 
 
-def reserve_trailing(page: Page, spec: Spec, area: Rect) -> tuple[Rect, Rect | None]:
-    """Keep room under the body for the table, the points and the reading (= as much as `_below` says)."""
-    reserve = sum(gap + tall for _what, gap, tall in _below(page, spec, area.width))
+def reserve_trailing(page: Page, spec: Spec, area: Rect, owned: frozenset[str] = frozenset()) -> tuple[Rect, Rect | None]:
+    """Keep room under the body for the table, the points and the reading (= as much as `_below` says).
+
+    `owned` は、型が自分の段に置く物 (= 取っておかない)。"""
+    reserve = sum(gap + tall for _what, gap, tall in _below(page, spec, area.width, owned))
     if not reserve:
         return area, None
     if reserve >= area.height:
@@ -258,12 +264,12 @@ def _point_lines(spec: Spec) -> list[str]:
     return [str(point) for point in points]
 
 
-def place_trailing(page: Page, spec: Spec, area: Rect | None) -> None:
-    """Put the table, the points and the reading under whatever the body actually used."""
+def place_trailing(page: Page, spec: Spec, area: Rect | None, owned: frozenset[str] = frozenset()) -> None:
+    """Put the table, the points and the reading under whatever the body actually used (= `owned` ones the type placed itself)."""
     if area is None:
         return
     top = used_bottom(page, area)
-    for what, gap, tall in _below(page, spec, area.width):
+    for what, gap, tall in _below(page, spec, area.width, owned):
         rect = Rect(area.left, top + gap, area.width, tall)
         if what == "table":
             rows = spec.rows()

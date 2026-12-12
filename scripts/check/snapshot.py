@@ -32,7 +32,9 @@ import sys
 import tempfile
 import time
 import tomllib
+import xml.etree.ElementTree as ET
 import zipfile
+from copy import deepcopy
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -164,8 +166,122 @@ def _keep(path: Path, xml: bytes) -> Path:
     return path
 
 
-def differences(kept: Path, baked: Path) -> list[str]:
-    """What separates two snapshots: a line per file that changed, went missing, or is new."""
+#: 頁の XML の名前空間 (= 図形の木 `p:spTree` と、図形の位置 `a:off`・`a:ext`、絵や表の指し `r:`)
+_NAMESPACES = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main",
+               "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+               "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
+#: 頁の図形の木に並ぶ物 (= 1 つ 1 つが上下の順を持つ)
+_SHAPE_TAGS = frozenset({"sp", "pic", "graphicFrame", "cxnSp", "grpSp"})
+_REL = re.compile(r"<Relationship\b[^>]*>")
+_REL_ATTRIBUTE = re.compile(r'(\w+)="([^"]*)"')
+_PAGE_FILE = re.compile(r"page-\d+\.xml")
+
+Box = tuple[int, int, int, int]
+
+
+def _targets(rels: str) -> dict[str, str]:
+    """What each relationship id of a page points at (= the file, and the digest of a picture that follows it)."""
+    found = {}
+    for tag in _REL.findall(rels):
+        attributes = dict(_REL_ATTRIBUTE.findall(tag))
+        if "Id" in attributes:
+            found[attributes["Id"]] = attributes.get("Target", "")
+    return found
+
+
+def _box(shape: ET.Element) -> Box | None:
+    """Where a shape stands (= left, top, right, bottom), None for one that has no place of its own (= a placeholder)."""
+    offset, extent = shape.find(".//a:off", _NAMESPACES), shape.find(".//a:ext", _NAMESPACES)
+    if offset is None or extent is None:
+        return None
+    left, top = int(offset.get("x", 0)), int(offset.get("y", 0))
+    return left, top, left + int(extent.get("cx", 0)), top + int(extent.get("cy", 0))
+
+
+def _canonical(shape: ET.Element, targets: dict[str, str]) -> str:
+    """A shape as it is drawn: without its number and name, and with the files it points at in place of relationship ids."""
+    copy = deepcopy(shape)
+    for element in copy.iter():
+        if element.tag == f"{{{_NAMESPACES['p']}}}cNvPr":
+            element.attrib.pop("id", None)
+            element.attrib.pop("name", None)
+        for key, value in element.attrib.items():
+            if key.startswith(f"{{{_NAMESPACES['r']}}}") and value in targets:
+                element.set(key, targets[value])
+    return ET.tostring(copy, encoding="unicode")
+
+
+def _is_shape(element: ET.Element) -> bool:
+    """Whether an element of the shape tree is a shape (= not the tree's own properties)."""
+    return isinstance(element.tag, str) and element.tag.rpartition("}")[2] in _SHAPE_TAGS
+
+
+def _split_page(xml: str, rels: str) -> tuple[str, list[tuple[str, Box | None]]]:
+    """A page as (everything but its shapes, its shapes from the bottom up, each as drawn and where it stands)."""
+    root = ET.fromstring(xml)
+    tree = root.find("p:cSld/p:spTree", _NAMESPACES)
+    if tree is None:
+        return ET.tostring(root, encoding="unicode"), []
+    targets = _targets(rels)
+    shapes = [(_canonical(child, targets), _box(child)) for child in tree if _is_shape(child)]
+    for child in [child for child in tree if _is_shape(child)]:
+        tree.remove(child)
+    return ET.tostring(root, encoding="unicode"), shapes
+
+
+def _span_meets(first: tuple[int, int], second: tuple[int, int]) -> bool:
+    """Whether two stretches share some length (= or touch, when one of them has none: a line)."""
+    low, high = max(first[0], second[0]), min(first[1], second[1])
+    return low < high or (low == high and (first[0] == first[1] or second[0] == second[1]))
+
+
+def _overlap(first: Box | None, second: Box | None) -> bool:
+    """Whether two shapes may lie one over the other (= a shape with no place of its own may lie over any)."""
+    if first is None or second is None:
+        return True
+    return _span_meets((first[0], first[2]), (second[0], second[2])) and _span_meets((first[1], first[3]), (second[1], second[3]))
+
+
+def same_shapes(kept_xml: str, baked_xml: str, kept_rels: str = "", baked_rels: str = "") -> bool:
+    """Whether two baked pages draw the same shapes: the same ones, in the same up-and-down order where they lie over each other.
+
+    図形の番号と名前は比べない (= 並びで決まる)。並び順は、重ならない図形どうしなら無視する (= 見た目に効かない)。
+    重なる 2 つの上下が入れ替われば、同じと言わない (= 下の図形が上の図形に隠れる)。絵を指す id は、指す先の file で読む。
+    """
+    kept_rest, kept_shapes = _split_page(kept_xml, kept_rels)
+    baked_rest, baked_shapes = _split_page(baked_xml, baked_rels)
+    if kept_rest != baked_rest or sorted(shape for shape, _box in kept_shapes) != sorted(shape for shape, _box in baked_shapes):
+        return False
+    # 同じ図形が複数あれば、現れた順に対応づける (= 同じ物どうしの入れ替えは見分けられず、見た目も同じ)
+    places: dict[str, list[int]] = {}
+    for position, (shape, _box) in enumerate(baked_shapes):
+        places.setdefault(shape, []).append(position)
+    taken: dict[str, int] = {}
+    moved = []
+    for shape, _box in kept_shapes:
+        index = taken.get(shape, 0)
+        taken[shape] = index + 1
+        moved.append(places[shape][index])
+    return all(moved[first] < moved[second]
+               for first in range(len(kept_shapes)) for second in range(first + 1, len(kept_shapes))
+               if _overlap(kept_shapes[first][1], kept_shapes[second][1]))
+
+
+def _same_relationships(kept: str, baked: str) -> bool:
+    """Whether two lists of relationships point at the same files (= the ids may be numbered in another order)."""
+    def pointed(rels: str) -> list[str]:
+        return sorted(f"{attributes.get('Type')} {attributes.get('Target')}"
+                      for attributes in (dict(_REL_ATTRIBUTE.findall(tag)) for tag in _REL.findall(rels)))
+    digests = lambda rels: sorted(re.findall(r"<!-- .*? -->", rels))
+    return pointed(kept) == pointed(baked) and digests(kept) == digests(baked)
+
+
+def differences(kept: Path, baked: Path, *, ignoring_order: bool = False, tolerated: list[str] | None = None) -> list[str]:
+    """What separates two snapshots: a line per file that changed, went missing, or is new.
+
+    `ignoring_order` は、頁 (`page-NN.xml` とその `.rels`) を `same_shapes` で比べる (= 並び順だけの違いは違いに数えない)。
+    そう数えた頁の名前は `tolerated` へ入れる。
+    """
     def files(root: Path) -> set[str]:
         return {str(path.relative_to(root)) for path in root.rglob("*") if path.is_file()}
 
@@ -174,6 +290,10 @@ def differences(kept: Path, baked: Path) -> list[str]:
     found += [f"new      {name}  (= baked, but not kept yet)" for name in sorted(new - old)]
     for name in sorted(old & new):
         if filecmp.cmp(kept / name, baked / name, shallow=False):
+            continue
+        if ignoring_order and _only_in_another_order(kept, baked, name):
+            if tolerated is not None and _PAGE_FILE.fullmatch(Path(name).name):
+                tolerated.append(name)
             continue
         before = (kept / name).read_text(encoding="utf-8").splitlines()
         after = (baked / name).read_text(encoding="utf-8").splitlines()
@@ -185,14 +305,31 @@ def differences(kept: Path, baked: Path) -> list[str]:
     return found
 
 
+def _only_in_another_order(kept: Path, baked: Path, name: str) -> bool:
+    """Whether a page of the two snapshots (or the relationships of one) differ only in the order its shapes are drawn in."""
+    path = Path(name)
+    if path.suffix == ".rels" and (kept / name.replace(".rels", ".xml")).is_file():
+        return _same_relationships((kept / name).read_text(encoding="utf-8"), (baked / name).read_text(encoding="utf-8"))
+    if not _PAGE_FILE.fullmatch(path.name):
+        return False
+    rels = name.replace(".xml", ".rels")
+    read = lambda root, file: (root / file).read_text(encoding="utf-8") if (root / file).is_file() else ""
+    return same_shapes(read(kept, name), read(baked, name), read(kept, rels), read(baked, rels))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true",
                         help="compare with the kept snapshot instead of rewriting it")
+    parser.add_argument("--same-shapes", action="store_true",
+                        help="with --check: a page that draws the same shapes in another order (= where they do not "
+                             "lie over each other) is not a difference")
     parser.add_argument("--corpus", type=Path, default=CORPUS, help="the corpus to bake")
     parser.add_argument("--kept", type=Path, default=None,
                         help="where the snapshot is kept (default: <corpus>/snapshot)")
     args = parser.parse_args(argv)
+    if args.same_shapes and not args.check:
+        parser.error("--same-shapes compares with the kept snapshot: write it with --check")
     kept = args.kept or args.corpus / "snapshot"
 
     started = time.monotonic()
@@ -205,9 +342,12 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         took = f"{time.monotonic() - started:.1f}s"
         if args.check:
-            found = differences(kept, baked)
+            tolerated: list[str] = []
+            found = differences(kept, baked, ignoring_order=args.same_shapes, tolerated=tolerated)
             for line in found:
                 print(line)
+            if args.same_shapes:
+                print(f"snapshot: {len(tolerated)} pages draw the same shapes in another order")
             print(f"snapshot: {len(written)} files baked, {len(found)} differ from {kept} ({took})")
             return 1 if found else 0
         if kept.exists():

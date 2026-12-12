@@ -1,6 +1,6 @@
 # What sits under a body (= the table, the points, the reading): the room kept is the room it is placed in.
 
-tests = ["tests/layout/test_types.py"]
+tests = ["tests/layout/test_types.py", "tests/layout/test_types_as_rows.py"]
 
 [[mutant]]
 name = "the room for the points is measured from the list written out as one string"
@@ -41,14 +41,14 @@ new = "s.gap_m"
 [[mutant]]
 name = "the room kept leaves the gaps out"
 file = "src/pptx_agent_maker/layout/types/core/frame.py"
-old = "reserve = sum(gap + tall for _what, gap, tall in _below(page, spec, area.width))"
-new = "reserve = sum(tall for _what, gap, tall in _below(page, spec, area.width))"
+old = "reserve = sum(gap + tall for _what, gap, tall in _below(page, spec, area.width, owned))"
+new = "reserve = sum(tall for _what, gap, tall in _below(page, spec, area.width, owned))"
 
 [[mutant]]
 name = "the room kept counts the wide gap for a table only"
 file = "src/pptx_agent_maker/layout/types/core/frame.py"
-old = "reserve = sum(gap + tall for _what, gap, tall in _below(page, spec, area.width))"
-new = "reserve = sum((gap if what == \"table\" else page.theme.spacing.gap_s) + tall for what, gap, tall in _below(page, spec, area.width))"
+old = "reserve = sum(gap + tall for _what, gap, tall in _below(page, spec, area.width, owned))"
+new = "reserve = sum((gap if what == \"table\" else page.theme.spacing.gap_s) + tall for what, gap, tall in _below(page, spec, area.width, owned))"
 
 [[mutant]]
 name = "the things under the body are placed from the top of its area, not from what it used"

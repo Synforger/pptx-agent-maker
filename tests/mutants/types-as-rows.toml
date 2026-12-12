@@ -1,0 +1,201 @@
+# The page types written as compose rows (`expansion`): what each type expands to, and what the page leaves to the type.
+
+tests = ["tests/layout/test_types_as_rows.py"]
+
+[[mutant]]
+name = "a type that places its table itself has it placed a second time by the page"
+file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
+old = "        OWNS[name] = frozenset(owns)"
+new = "        OWNS[name] = frozenset()"
+
+[[mutant]]
+name = "what the page keeps under the body counts what the type placed itself"
+file = "src/pptx_agent_maker/layout/types/core/frame.py"
+old = "            for index, (what, tall) in enumerate(found) if what not in owned]"
+new = "            for index, (what, tall) in enumerate(found)]"
+
+[[mutant]]
+name = "a board has no empty row before its table"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "    return {\"rows\": [{\"cells\": [{\"text\": \"\"}]}, {\"above\": \"m\", \"cells\": [table]}]}"
+new = "    return {\"rows\": [{\"cells\": [table]}]}"
+
+[[mutant]]
+name = "a board sets its table a gap under the body that is not the medium one"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "{\"above\": \"m\", \"cells\": [table]}"
+new = "{\"above\": \"l\", \"cells\": [table]}"
+
+[[mutant]]
+name = "a board forgets the shares of its columns"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "        table[\"table_columns\"] = spec.get(\"table_columns\")"
+new = "        pass"
+
+[[mutant]]
+name = "a picture of a body stands at the top of its cell"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "    cell: dict = {\"figure\": source, \"valign\": \"middle\"}"
+new = "    cell: dict = {\"figure\": source, \"valign\": \"top\"}"
+
+[[mutant]]
+name = "the caption of a picture is dropped"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "        cell[\"caption\"] = caption"
+new = "        pass"
+
+[[mutant]]
+name = "figures stand a small gap apart, not a medium one"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "{\"gap\": \"m\", \"cells\": [_picture(source, caption) for source, caption in items]}"
+new = "{\"gap\": \"s\", \"cells\": [_picture(source, caption) for source, caption in items]}"
+
+[[mutant]]
+name = "figures may be one"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "    if len(items) < 2:"
+new = "    if False:"
+
+[[mutant]]
+name = "the short last row of a grid loses the width of its column"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "        band += [{\"text\": \"\"}] * (columns - len(band))"
+new = "        pass"
+
+[[mutant]]
+name = "the rows of a grid stand a medium gap apart"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "rows.append({\"gap\": \"s\", \"above\": \"s\", \"weight\": 1, \"cells\": band})"
+new = "rows.append({\"gap\": \"s\", \"above\": \"m\", \"weight\": 1, \"cells\": band})"
+
+[[mutant]]
+name = "a grid may have no column"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "    if columns < 1:"
+new = "    if False:"
+
+[[mutant]]
+name = "a pair of figures is read one caption at a time wrongly"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = "(item[0], str(item[1]) if len(item) > 1 else \"\")"
+new = "(item[0], \"\")"
+
+[[mutant]]
+name = "the timeline cell is given the whole page's keys"
+file = "src/pptx_agent_maker/layout/types/bodies/timeline.py"
+old = "if key in needs | takes}}]}"
+new = "if True}}]}"
+
+[[mutant]]
+name = "the cards stand one to a row when no columns are written"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "columns = int(spec.get(\"card_columns\", len(cards)))"
+new = "columns = int(spec.get(\"card_columns\", 1))"
+
+[[mutant]]
+name = "the rows of cards are not as tall as the tallest"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "{\"match\": \"cards\", \"gap\": \"m\", \"above\": \"m\", \"cells\""
+new = "{\"gap\": \"m\", \"above\": \"m\", \"cells\""
+
+[[mutant]]
+name = "the cards of a row stand a small gap apart"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "{\"match\": \"cards\", \"gap\": \"m\", \"above\": \"m\", \"cells\""
+new = "{\"match\": \"cards\", \"gap\": \"s\", \"above\": \"m\", \"cells\""
+
+[[mutant]]
+name = "the rows of cards stand a small gap apart"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "{\"match\": \"cards\", \"gap\": \"m\", \"above\": \"m\", \"cells\""
+new = "{\"match\": \"cards\", \"gap\": \"m\", \"above\": \"s\", \"cells\""
+
+[[mutant]]
+name = "the picture stands a small gap under the cards"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "rows.append({\"above\": \"m\", \"cells\": [{\"figure\": spec.get(\"figure\"), \"valign\": \"middle\"}]})"
+new = "rows.append({\"above\": \"s\", \"cells\": [{\"figure\": spec.get(\"figure\"), \"valign\": \"middle\"}]})"
+
+[[mutant]]
+name = "the cards are not read before they are written out"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "    spec.cards()                              # 札の書き方の誤りは、ここで言う (= 札は言葉とアイコンだけ。`rows` は持てない)\n"
+new = "\n"
+
+[[mutant]]
+name = "a list of no cards is let through"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "    if not cards:\n        raise PageTypeError(\"cards: the list is empty\")"
+new = "    if False:\n        raise PageTypeError(\"cards: the list is empty\")"
+
+[[mutant]]
+name = "no column is let through for the cards"
+file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
+old = "    if columns < 1:\n        raise PageTypeError(\"`card_columns` must be at least 1\")"
+new = "    if False:\n        raise PageTypeError(\"`card_columns` must be at least 1\")"
+
+[[mutant]]
+name = "the frame of a picture in a cell is the room the picture stands in"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
+old = "                             frame=Rect(frame.left, frame.top, frame.width, max(frame.height - words, 0)))"
+new = "                             frame=stood)"
+
+[[mutant]]
+name = "the arrowheads of a road do not reach into the next column"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "            arrow[\"reach\"] = \"m\"              # 先は次の段の切り欠きに入る (= 次の列の頭まで)"
+new = "            pass"
+
+[[mutant]]
+name = "the first arrowhead of a road is not the flat one"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "            arrow[\"first\"] = True"
+new = "            pass"
+
+[[mutant]]
+name = "the goal of a road is not set apart"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "            arrow[\"goal\"] = True"
+new = "            pass"
+
+[[mutant]]
+name = "the nodes of a road are not stood under their stage by the small gap"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "rows.append({\"gap\": \"m\", \"above\": \"s\", \"cells\": stacks})"
+new = "rows.append({\"gap\": \"m\", \"above\": \"l\", \"cells\": stacks})"
+
+[[mutant]]
+name = "the nodes of a road that lines up are set apart by the medium gap"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "            rows.append({\"gap\": \"m\", \"above\": \"s\", \"cells\": ["
+new = "            rows.append({\"gap\": \"m\", \"above\": \"m\", \"cells\": ["
+
+[[mutant]]
+name = "the stacks of nodes of a road are not laid by the small gap between them"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "[{\"above\": \"s\", \"cells\": [{\"card\": node}]} for node in column]"
+new = "[{\"above\": \"m\", \"cells\": [{\"card\": node}]} for node in column]"
+
+[[mutant]]
+name = "the weights of the stages are not given to the nodes of a stage"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "if column else {\"text\": \"\", \"weight\": weight} for column, weight in zip(nodes, weights)]"
+new = "if column else {\"text\": \"\"} for column, weight in zip(nodes, weights)]"
+
+[[mutant]]
+name = "a node of a road may hold rows"
+file = "src/pptx_agent_maker/layout/types/bodies/roadmap.py"
+old = "            read_card(spec, node, f\"roadmap: stage {number}, node {index}\")"
+new = "            pass"
+
+[[mutant]]
+name = "a chart page puts its chart in a cell that is not the chart's"
+file = "src/pptx_agent_maker/layout/types/bodies/figures.py"
+old = '    return {"rows": [{"cells": [{"chart": spec.get("chart")}]}]}'
+new = '    return {"rows": [{"cells": [{"text": "chart"}]}]}'
+
+[[mutant]]
+name = "a flow that runs right is not told the gaps between the cells of its rows"
+file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
+old = '    rows = [{"gap": "s", "cells": heading}, {"gap": "s", "above": "s", "cells": stacks}]'
+new = '    rows = [{"cells": heading}, {"above": "s", "cells": stacks}]'

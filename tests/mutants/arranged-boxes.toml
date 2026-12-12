@@ -120,24 +120,6 @@ old = "        band = rect if words is None else Rect(rect.left, rect.top + self
 new = "        band = rect"
 
 [[mutant]]
-name = "a flow whose rows line up is not brought down"
-file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
-old = "        capped = capped_rows if aligned else capped_columns"
-new = "        capped = (lambda page, spec, stacks, stack, room, wide: (stacks, stack)) if aligned else capped_columns"
-
-[[mutant]]
-name = "a row gives what its lowest node could, not what its highest floor lets it"
-file = "src/pptx_agent_maker/layout/types/core/shrink.py"
-old = "    floors = [max(lowest(page, spec, column[index][0], wide) for column in stacks if index < len(column))"
-new = "    floors = [min(lowest(page, spec, column[index][0], wide) for column in stacks if index < len(column))"
-
-[[mutant]]
-name = "a flow that runs down is not brought down"
-file = "src/pptx_agent_maker/layout/types/bodies/flow.py"
-old = "    cut = bring_down([tall for _n, _c, tall, _s, _u in rows], floors, wanted - area.height) if wanted > area.height else None"
-new = "    cut = None"
-
-[[mutant]]
 name = "what is missing is shared out equally, not by what each can give"
 file = "src/pptx_agent_maker/layout/types/core/shrink.py"
 old = "    cuts = [over * give // sum(gives) for give in gives]"

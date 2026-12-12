@@ -6,7 +6,11 @@
 `role = "marker"` は段の間の向きの 1 字 (= 「→」「↓」): 折り返さず、マスの全高の枠の中央に、本文と同じ濃さの太字で
 置く (= 要素の種類 `marker`)。高さは 1 行。`role = "reading"` は図や表の読み方の 1〜2 行: 頁の読み方 (`note`) と同じ
 要素を、置いた所から段の並びの下端まで (= 使い方の `box_height = "middle"` の時だけ字の分) の枠に置く。
-この 2 つは見え方が決まっているので、`tone`・`align` は書けない。
+`role = "stage"` は段の見出し (= 流れ図の段の名前): 中央に太字で段の大きさ、折り返しの高さは枠の幅いっぱい、枠はマスの
+全高 (= 要素の種類 `stage`)。`role = "remark"` は段の下に添える字: 本文の大きさの灰、枠はマスの全高 (= 要素の種類 `note`)。`role = "name"` は行の名前: 折り返さない
+1 行で、段の大きさの太字を、マスの全高の枠の縦の中央に置く (= 要素の種類 `label`。下向きの流れ図の段の名。幅は格子の
+`columns = ["content", 1]` が字の幅ちょうどに取る)。
+どれも見え方が決まっているので、`tone`・`align` は書けない。
 
 マスの `weight = "content"` の文章は、折り返さない行として置く (= 要素の種類 `label`。幅が字の幅ちょうどなので、折り返す
 枠では 1 文字ずつ折れる)。幅は一番長い行の字の幅 (= `natural_width`)、高さは行数 × 1 行。色の役 (`tone`) は書けず、
@@ -28,10 +32,10 @@ from ..core.registry import PageTypeError
 #: 文章の役 (= `role`)。書かなければ本文の色と大きさ。`display` = 頁の主役の数字を特大で、`statement` = 頁の主役の
 #: 1 文を大きな太字で、`label` = 列や行の見出しを太字で、`note` = 添える小さい字を灰で、`mono` = コード・コマンド・
 #: 数式の行を等幅で、折らずに薄い地の枠に、`marker` = 段の間の向きの 1 字を、`reading` = 図や表の読み方を
-ROLES = ("display", "statement", "label", "note", "mono", "marker", "reading")
+ROLES = ("display", "statement", "label", "note", "mono", "marker", "reading", "stage", "remark", "name")
 #: 見え方が決まっていて、色の役 (`tone`) も寄せ (`align`) も書けない役 (= `mono` のほかに)。`marker` は中央に太字で、
 #: `reading` は頁の読み方と同じ灰で置く
-FIXED_ROLES = ("marker", "reading")
+FIXED_ROLES = ("marker", "reading", "stage", "remark", "name")
 #: 文章が読むキーのうち、字の見え方 (= 色の役と寄せ。`mono` は枠の中に等幅で置くので読まない)
 TEXT_LOOKS = ("tone", "align")
 
@@ -73,6 +77,13 @@ class Text(Part):
             return len(str(read["text"]).split("\n")) * page.theme.line_height(page.theme.type.marker)
         if read.get("role") == "reading":
             return page.theme.text_height(str(read["text"]), width)
+        if read.get("role") == "name":
+            return len(str(read["text"]).split("\n")) * page.theme.line_height(page.theme.type.stage)
+        if read.get("role") == "stage":
+            return page.theme.wrapped_height(str(read["text"]), width, page.theme.type.stage, bold=True)
+        if read.get("role") == "remark":
+            return page.theme.wrapped_height(str(read["text"]), max(width - 2 * page.theme.spacing.text_inset, 1),
+                                             page.theme.type.body)
         size, bold = page.text_face(read.get("role"))
         if read.get("weight") == CONTENT:
             return len(str(read["text"]).split("\n")) * page.theme.line_height(size)
@@ -90,6 +101,15 @@ class Text(Part):
             return rect
         if read.get("role") == "reading":
             return self._reading(page, read, room)
+        if read.get("role") == "name":
+            page.label(rect, str(read["text"]), size=page.theme.type.stage, bold=True)
+            return rect
+        if read.get("role") == "stage":
+            page.stage(rect, str(read["text"]))
+            return rect
+        if read.get("role") == "remark":
+            page.note(rect, str(read["text"]))
+            return rect
         if read.get("weight") == CONTENT:
             role, align = read.get("role"), read.get("align", "left")
             size, bold = page.text_face(role)
