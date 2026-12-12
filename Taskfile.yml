@@ -97,6 +97,11 @@ tasks:
     cmds:
       - uv run python scripts/check/snapshot.py --check
 
+  snapshot:same:
+    desc: Bake the corpus and compare it with the kept slide XML, a page that draws the same shapes in another order (= where they do not lie over each other) counting as unchanged
+    cmds:
+      - uv run python scripts/check/snapshot.py --check --same-shapes
+
   mutate:
     desc: Break the code the ways a table lists and see the tests go red (= task mutate -- tests/mutants/_example.toml)
     cmds:

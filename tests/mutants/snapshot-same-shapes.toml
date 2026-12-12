@@ -1,0 +1,69 @@
+# `snapshot.py --same-shapes`: what the comparison lets through (= the same shapes in another order, where they do not lie over each other) and what it does not.
+
+tests = ["tests/scripts/check/test_snapshot_same_shapes.py"]
+
+[[mutant]]
+name = "overlapping shapes may swap"
+file = "scripts/check/snapshot.py"
+old = "    return all(moved[first] < moved[second]\n"
+new = "    return all(True or moved[first] < moved[second]\n"
+
+[[mutant]]
+name = "shapes that touch are over each other"
+file = "scripts/check/snapshot.py"
+old = "    low, high = max(first[0], second[0]), min(first[1], second[1])\n    return low < high or"
+new = "    low, high = max(first[0], second[0]), min(first[1], second[1])\n    return low <= high or"
+
+[[mutant]]
+name = "a line through a shape is not over it"
+file = "scripts/check/snapshot.py"
+old = "or (low == high and (first[0] == first[1] or second[0] == second[1]))"
+new = "or False"
+
+[[mutant]]
+name = "a shape with no place of its own is over nothing"
+file = "scripts/check/snapshot.py"
+old = "    if first is None or second is None:\n        return True"
+new = "    if first is None or second is None:\n        return False"
+
+[[mutant]]
+name = "the number of a shape is compared"
+file = "scripts/check/snapshot.py"
+old = "            element.attrib.pop(\"id\", None)\n"
+new = "            pass\n"
+
+[[mutant]]
+name = "the name of a shape is compared"
+file = "scripts/check/snapshot.py"
+old = "            element.attrib.pop(\"name\", None)\n"
+new = "            pass\n"
+
+[[mutant]]
+name = "a picture is read by its id, not by the file it points at"
+file = "scripts/check/snapshot.py"
+old = "                element.set(key, targets[value])"
+new = "                pass"
+
+[[mutant]]
+name = "what is not a shape of the page is not compared"
+file = "scripts/check/snapshot.py"
+old = "    if kept_rest != baked_rest or sorted("
+new = "    if sorted("
+
+[[mutant]]
+name = "the shapes are not counted"
+file = "scripts/check/snapshot.py"
+old = "sorted(shape for shape, _box in kept_shapes) != sorted(shape for shape, _box in baked_shapes):"
+new = "False:"
+
+[[mutant]]
+name = "a file that is not a page is let through"
+file = "scripts/check/snapshot.py"
+old = "    if not _PAGE_FILE.fullmatch(path.name):\n        return False"
+new = "    if not _PAGE_FILE.fullmatch(path.name):\n        return True"
+
+[[mutant]]
+name = "the pages let through are not named"
+file = "scripts/check/snapshot.py"
+old = "            if tolerated is not None and _PAGE_FILE.fullmatch(Path(name).name):\n                tolerated.append(name)"
+new = "            pass"

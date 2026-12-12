@@ -10,6 +10,7 @@
 #
 # Slow tests (Actions, PR #197, the ten slowest): test_line_breaks.py 3.84 s (every name of the corpus is built),
 # test_mutant_tables.py 1.59 s (the example table is run end to end). Every other test call is under 1 s.
+scripts/check                 | tests/scripts/check/test_snapshot_same_shapes.py | `snapshot.py --same-shapes` lets a page that draws the same shapes in another order through, unless shapes that lie over each other swap.
 
 # --- checks ---
 src/pptx_agent_maker/checks   | tests/checks/test_avoided_words.py             | A word the project has said not to use is stopped wherever it stands on a page.
