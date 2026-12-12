@@ -17,6 +17,7 @@ from ..core.frame import legend_cells
 from ..core.read import Spec, read_box
 from ..core.registry import PageTypeError, register
 from ..core.rows import Box, fitted_box_height, place_box
+from ..core.shrink import bring_down, capped_columns, capped_rows, lowest
 from ..core.stack import aligned_rows, card_height, fill_stacks, place_stack, spread, stage_stacks, stood
 
 #: 流れの向き。`right` は段を左から右 (= 既定)、`down` は段を上から下
@@ -73,7 +74,7 @@ def _flow(page: Page, spec: Spec, area: Rect) -> None:
     wanted = head_height + gap + stack + (gap + settled_height if settled_height else 0)
     if wanted > area.height:
         room = area.height - (wanted - stack)
-        capped = _capped_rows if aligned else _capped
+        capped = capped_rows if aligned else capped_columns
         stacks, stack = capped(page, spec, stacks, stack, room, wide)
         wanted = head_height + gap + stack + (gap + settled_height if settled_height else 0)
     if wanted > area.height:
@@ -134,7 +135,7 @@ def _down(page: Page, spec: Spec, stages: list, area: Rect) -> None:
         if any(node.rows for node in nodes):
             widths = Rect(0, 0, nodes_area.width, 1).columns(len(nodes), s.gap_m)
             tall = max(_node_height(page, spec, node, column.width) for node, column in zip(nodes, widths))
-            floors.append(max(_least(page, spec, node, column.width) for node, column in zip(nodes, widths)))
+            floors.append(max(lowest(page, spec, node, column.width) for node, column in zip(nodes, widths)))
         else:
             tall = card_height(page, [node.card for node in nodes], nodes_area.width, len(nodes))
             floors.append(tall)
@@ -145,7 +146,7 @@ def _down(page: Page, spec: Spec, stages: list, area: Rect) -> None:
     arrow = theme.line_height(theme.type.marker)
     wanted = (sum(tall + (gap + under if under else 0) for _n, _c, tall, _s, under in rows)
               + (len(rows) - 1) * (arrow + 2 * gap))
-    cut = _cut([tall for _n, _c, tall, _s, _u in rows], floors, wanted - area.height) if wanted > area.height else None
+    cut = bring_down([tall for _n, _c, tall, _s, _u in rows], floors, wanted - area.height) if wanted > area.height else None
     if cut is not None:
         rows = [(name, nodes, tall, settled, under) for (name, nodes, _tall, settled, under), tall in zip(rows, cut)]
         wanted = area.height
@@ -200,59 +201,6 @@ def no_legend(spec: Spec, rows: list, where: str, box: str) -> None:
 def _node_height(page: Page, spec: Spec, node: Box, width: int) -> int:
     """How tall a node stands at `width`: its words, and its rows counted by what they fit (= never the rest)."""
     return fitted_box_height(page, spec, node, width)
-
-
-def _capped(page: Page, spec: Spec, stacks: list, stack: int, room: int, wide: int) -> tuple[list, int]:
-    """The stacks of a flow that runs right with each stage taller than `room` brought down to it, as far as they can be.
-
-    縮めるのは、幅から高さを決めた段 (= 中の絵) だけで、縮められる分 (= 箱の高さと、その段に 0 を配った時の高さの差) に
-    比例して分ける。縮めきっても入らない段は、そのまま残す (= 呼ぶ側が止める)。
-    """
-    gap = page.theme.spacing.gap_s
-    capped = []
-    for column in stacks:
-        over = stood([tall for _node, tall in column], gap) - room
-        cut = _cut([tall for _node, tall in column], [_least(page, spec, node, wide) for node, _tall in column],
-                   over) if over > 0 else None
-        capped.append(column if cut is None else [(node, tall) for (node, _tall), tall in zip(column, cut)])
-    return capped, max(stood([tall for _node, tall in column], gap) for column in capped)
-
-
-def _capped_rows(page: Page, spec: Spec, stacks: list, stack: int, room: int, wide: int) -> tuple[list, int]:
-    """The stacks of a flow whose rows line up, brought down to `room` row by row, as far as they can be.
-
-    行は段をまたいで同じ高さなので、縮める単位は行。行の縮められる分は、行の高さと、その行のノードの下限の最大の差
-    (= 一番縮められないノードが決める)。入らなければ、そのまま返す (= 呼ぶ側が止める)。
-    """
-    gap = page.theme.spacing.gap_s
-    count = max(map(len, stacks))
-    heights = [next(column[index][1] for column in stacks if index < len(column)) for index in range(count)]
-    floors = [max(_least(page, spec, column[index][0], wide) for column in stacks if index < len(column))
-              for index in range(count)]
-    cut = _cut(heights, floors, stack - room)
-    if cut is None:
-        return stacks, stack
-    return [[(node, cut[index]) for index, (node, _tall) in enumerate(column)] for column in stacks], stood(cut, gap)
-
-
-def _cut(heights: list[int], floors: list[int], over: int) -> list[int] | None:
-    """Heights brought down by `over` in all, each by its share of what it can give above its floor.
-
-    縮められる分 (= 高さ − 下限) の比で配る。足りなければ None (= 縮めきっても入らない)。
-    """
-    gives = [tall - floor for tall, floor in zip(heights, floors)]
-    if sum(gives) < over:
-        return None
-    cuts = [over * give // sum(gives) for give in gives]
-    # 割り切れずに残った分は、縮められる最後の箱が持つ
-    last = max(index for index, give in enumerate(gives) if give)
-    cuts[last] += over - sum(cuts)
-    return [tall - cut for tall, cut in zip(heights, cuts)]
-
-
-def _least(page: Page, spec: Spec, node: Box, width: int) -> int:
-    """How low a node may be brought (= its words and the rows of their own height, the rows a picture takes at none)."""
-    return fitted_box_height(page, spec, node, width, least=True)
 
 
 def _place_node(page: Page, spec: Spec, node: Box, rect: Rect) -> None:
