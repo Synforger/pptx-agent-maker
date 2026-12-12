@@ -32,8 +32,9 @@ from pptx_agent_maker.checks.rules import near_alignment  # noqa: E402
 from pptx_agent_maker.layout.geometry import Rect  # noqa: E402
 from pptx_agent_maker.layout.parts.page import Page, PageFullError  # noqa: E402
 from pptx_agent_maker.layout.tokens import theme_from  # noqa: E402
-from pptx_agent_maker.layout.types.core import grid_squares, rows as rows_module  # noqa: E402
-from pptx_agent_maker.layout.types.core.rows import GRID_INSET, GRID_KEEP_SHARE  # noqa: E402
+from pptx_agent_maker.layout.types.core import grid as grid_module, grid_squares  # noqa: E402
+from pptx_agent_maker.layout.types.core.grid import GRID_KEEP_SHARE  # noqa: E402
+from pptx_agent_maker.layout.types.core.rows import GRID_INSET  # noqa: E402
 from pptx_agent_maker.layout.types.core.frame import legend_cells  # noqa: E402
 from pptx_agent_maker.layout.types.core.read import Spec  # noqa: E402
 from pptx_agent_maker.layout.types.core.registry import PageTypeError  # noqa: E402
@@ -674,7 +675,7 @@ class AGridThatStopsSaysWhichColumnsFit(unittest.TestCase):
     def test_a_grid_of_more_cells_than_the_search_may_try_stops_with_its_own_words_only(self) -> None:
         cells = [card("Tall", "word " * 400, at=[1, 1]), card("Next", "w", at=[1, 2])]
         self.assertIn("no ratio", self.stopped(cells, (1, 1)))
-        with mock.patch.object(rows_module, "GRID_PROBE_LIMIT", 2 * (rows_module.GRID_SEARCH_STEPS + 2) - 1):
+        with mock.patch.object(grid_module, "GRID_PROBE_LIMIT", 2 * (grid_module.GRID_SEARCH_STEPS + 2) - 1):
             words = self.stopped(cells, (1, 1))
         self.assertNotIn("columns = [", words)
         self.assertNotIn("no ratio", words)

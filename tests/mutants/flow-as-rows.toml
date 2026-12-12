@@ -78,30 +78,31 @@ new = "return page.theme.line_height(page.theme.type.stage)"
 
 [[mutant]]
 name = "the column of names is as wide as the first name"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
+file = "src/pptx_agent_maker/layout/types/core/grid.py"
 old = "        taken[first[1]] = max(taken[first[1]] or 0, wide + 2 * cell_inset(first, last, backed, insets))"
 new = "        taken[first[1]] = taken[first[1]] or (wide + 2 * cell_inset(first, last, backed, insets))"
 
 [[mutant]]
 name = "rows as tall as their cells are not brought down when they do not fit"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
+file = "src/pptx_agent_maker/layout/types/core/grid.py"
 old = "    if needs > area.height and any(brings):"
 new = "    if False:"
 
 [[mutant]]
 name = "rows as tall as their cells are not grown to the page in a deck that uses the page's height"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
+file = "src/pptx_agent_maker/layout/types/core/grid.py"
 old = "    if needs < area.height and page.theme.box_height == \"page\" and any(grows):"
 new = "    if False:"
 
 [[mutant]]
 name = "the rows of a grid that grow share the rest by the row, not by the gap"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
+file = "src/pptx_agent_maker/layout/types/core/grid.py"
 old = "more = iter(spread(area.height - needs, sum(grows)))"
 new = "more = iter(spread(area.height - needs - gap, sum(grows)))"
 
 [[mutant]]
 name = "a part that is brought down stops at the height it had before"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
+file = "src/pptx_agent_maker/layout/types/core/grid.py"
 old = "            natural = min(natural, rect.height)             # 詰められる部品は、行が詰めた高さで立つ"
 new = "            pass"
+

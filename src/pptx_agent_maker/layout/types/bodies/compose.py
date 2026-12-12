@@ -83,7 +83,8 @@ from .. import cells  # noqa: F401 (= 読むと、マスに置ける部品が登
 from ..core.frame import legend_cells
 from ..core.read import Spec
 from ..core.registry import OWNS, PageTypeError, register
-from ..core.rows import lay_grid, stack
+from ..core.grid import lay_grid
+from ..core.rows import stack
 from . import arrange
 
 
