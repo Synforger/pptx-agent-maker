@@ -7,8 +7,8 @@ tests = ["tests/deck/test_deck.py", "tests/review/test_apply_placed.py"]
 [[mutant]]
 name = "an imported page keeps the red marks it came with"
 file = "src/pptx_agent_maker/deck/__init__.py"
-old = "        if not relayout:\n            page.drop_marks()"
-new = "        pass"
+old = "                                                        relayout=relayout))\n        page.drop_marks()"
+new = "                                                        relayout=relayout))"
 
 [[mutant]]
 name = "a page the toolkit built loses its red shapes and words"
