@@ -449,7 +449,7 @@
 <a:r>
 <a:rPr sz="1200" b="0">
 <a:solidFill>
-<a:srgbClr val="1F5FA9"/>
+<a:srgbClr val="6B6B6B"/>
 </a:solidFill>
 <a:latin typeface="Meiryo"/>
 </a:rPr>
@@ -482,9 +482,9 @@
 <a:p>
 <a:pPr algn="l"/>
 <a:r>
-<a:rPr sz="1200" b="1">
+<a:rPr sz="1200" b="0">
 <a:solidFill>
-<a:srgbClr val="1F5FA9"/>
+<a:srgbClr val="1A1A1A"/>
 </a:solidFill>
 <a:latin typeface="Meiryo"/>
 </a:rPr>
@@ -1299,7 +1299,7 @@
 </a:avLst>
 </a:prstGeom>
 <a:solidFill>
-<a:srgbClr val="EFF4F9"/>
+<a:srgbClr val="F3F3F3"/>
 </a:solidFill>
 <a:ln>
 <a:noFill/>
@@ -1329,7 +1329,7 @@
 <a:avLst/>
 </a:prstGeom>
 <a:solidFill>
-<a:srgbClr val="1F5FA9"/>
+<a:srgbClr val="D9D9D9"/>
 </a:solidFill>
 <a:ln>
 <a:noFill/>
@@ -1370,7 +1370,7 @@
 <a:r>
 <a:rPr sz="1600" b="1">
 <a:solidFill>
-<a:srgbClr val="FFFFFF"/>
+<a:srgbClr val="1A1A1A"/>
 </a:solidFill>
 <a:latin typeface="Meiryo"/>
 </a:rPr>
@@ -1405,7 +1405,7 @@
 <a:r>
 <a:rPr sz="1400" b="1">
 <a:solidFill>
-<a:srgbClr val="1F5FA9"/>
+<a:srgbClr val="6B6B6B"/>
 </a:solidFill>
 <a:latin typeface="Meiryo"/>
 </a:rPr>
@@ -1431,7 +1431,7 @@
 </a:avLst>
 </a:prstGeom>
 <a:solidFill>
-<a:srgbClr val="EAF0F8"/>
+<a:srgbClr val="F3F3F3"/>
 </a:solidFill>
 <a:ln>
 <a:noFill/>
@@ -1461,7 +1461,7 @@
 <a:avLst/>
 </a:prstGeom>
 <a:solidFill>
-<a:srgbClr val="81A5D5"/>
+<a:srgbClr val="D9D9D9"/>
 </a:solidFill>
 <a:ln>
 <a:noFill/>
@@ -1537,7 +1537,7 @@
 <a:r>
 <a:rPr sz="1400" b="1">
 <a:solidFill>
-<a:srgbClr val="1A1A1A"/>
+<a:srgbClr val="6B6B6B"/>
 </a:solidFill>
 <a:latin typeface="Meiryo"/>
 </a:rPr>
@@ -1572,7 +1572,7 @@
 <a:r>
 <a:rPr sz="1200" b="0">
 <a:solidFill>
-<a:srgbClr val="1A1A1A"/>
+<a:srgbClr val="6B6B6B"/>
 </a:solidFill>
 <a:latin typeface="Meiryo"/>
 </a:rPr>
