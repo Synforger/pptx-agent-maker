@@ -1,0 +1,75 @@
+# A polygon drawn on a page and written as one freeform, and a chart kind handed to what draws it.
+
+tests = ["tests/layout/test_drawn_polygon.py"]
+
+[[mutant]]
+name = "two points are enough for a polygon"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
+old = "if len(points) < 3:"
+new = "if len(points) < 2:"
+
+[[mutant]]
+name = "points on a horizontal or a vertical line are drawn"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
+old = "if not box.width or not box.height:"
+new = "if not box.width and not box.height:"
+
+[[mutant]]
+name = "the polygon's box starts at the origin instead of at its points"
+file = "src/pptx_agent_maker/layout/parts/page/_marks.py"
+old = "box = Rect(min(across), min(down),"
+new = "box = Rect(0, 0,"
+
+[[mutant]]
+name = "the path of a polygon is left open"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
+old = "builder.add_line_segments(others, close=True)"
+new = "builder.add_line_segments(others, close=False)"
+
+[[mutant]]
+name = "the polygon is drawn at twice the size its points say"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
+old = "build_freeform(first[0], first[1], scale=1.0)"
+new = "build_freeform(first[0], first[1], scale=2.0)"
+
+[[mutant]]
+name = "the polygon keeps the theme's shape style"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
+old = "    _edge(shape, element.outline, theme)\n    _plain(shape)\n    shape.text_frame.paragraphs[0].text = \"\"\n\n\ndef _diamond"
+new = "    _edge(shape, element.outline, theme)\n    shape.text_frame.paragraphs[0].text = \"\"\n\n\ndef _diamond"
+
+[[mutant]]
+name = "the polygon's outline is not written"
+file = "src/pptx_agent_maker/write/pptx/_shapes.py"
+old = "    _edge(shape, element.outline, theme)\n    _plain(shape)\n    shape.text_frame.paragraphs[0].text = \"\"\n\n\ndef _diamond"
+new = "    shape.line.fill.background()\n    _plain(shape)\n    shape.text_frame.paragraphs[0].text = \"\"\n\n\ndef _diamond"
+
+[[mutant]]
+name = "a page's polygon is not written at all"
+file = "src/pptx_agent_maker/write/pptx/_deck.py"
+old = "        elif isinstance(element, Polygon):\n            _polygon(slide, element, theme)"
+new = "        elif isinstance(element, Polygon):\n            pass"
+
+[[mutant]]
+name = "a drawn chart is not counted as a diagram"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/__init__.py"
+old = "        page.drew_a_diagram()  # 数字を形で見せているので、グラフと同じに図解に数える"
+new = "        pass"
+
+[[mutant]]
+name = "a drawn chart is let stand over a table's columns"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/__init__.py"
+old = "        if aligned is not None:\n            raise PageTypeError(f\"{what}: `align_to` takes a column or a line chart, and this is a {kind}\")"
+new = "        if False:\n            raise PageTypeError(f\"{what}: `align_to` takes a column or a line chart, and this is a {kind}\")"
+
+[[mutant]]
+name = "a drawn chart is not handed to the placer of its kind"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/__init__.py"
+old = "if isinstance(kind, str) and kind in DRAWN_KINDS:"
+new = "if isinstance(kind, str) and kind in ():"
+
+[[mutant]]
+name = "the kinds a chart can be leave out the drawn ones"
+file = "src/pptx_agent_maker/layout/types/bodies/chart/bars.py"
+old = "\"scatter\", \"strip\",\n         *DRAWN_KINDS)"
+new = "\"scatter\", \"strip\")"

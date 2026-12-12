@@ -16,6 +16,7 @@ from ....parts.scales import Measured, Value
 from ...core.read import Spec, only_keys
 from ...core.registry import PageTypeError
 from .combined import read_combined
+from .drawn import DRAWN_KINDS
 from .numbers import (highlight_tone, plain_number, read_file, read_scale, read_unit, read_units, read_written,
                       series_colour, standing_colour, value_format)
 from .plan import Plan
@@ -24,8 +25,10 @@ from .slices import SLICED, read_slices
 
 #: グラフの種類。`bar` は横棒、`column` は縦棒、`line` は折れ線、`area` は面、`stacked_area` は積んだ面、
 #: `stacked` は積み上げた縦棒、`waterfall` は滝グラフ、`pie` と `donut` は内訳の割合、`scatter` は点
-#: (= 2 つの量の関係)、`strip` は行ごとの点の列 (= 1 件 1 点を、対数の軸に並べる)
-KINDS = ("bar", "column", "line", "area", "stacked_area", "stacked", "waterfall", "pie", "donut", "scatter", "strip")
+#: (= 2 つの量の関係)、`strip` は行ごとの点の列 (= 1 件 1 点を、対数の軸に並べる)、
+#: そのあとは図形で描く種類 (= `drawn/`)
+KINDS = ("bar", "column", "line", "area", "stacked_area", "stacked", "waterfall", "pie", "donut", "scatter", "strip",
+         *DRAWN_KINDS)
 #: 知らないキーを書いた時に、グラフが絵や文を持たないことと、それを置ける所を言う文
 CHART_HINT = (" A chart draws its numbers and its `callouts` and holds nothing else: a card, a picture or words go in "
               "cells beside it, or in a `panel` that holds the chart with them. Areas stacked are "
