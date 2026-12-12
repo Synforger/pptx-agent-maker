@@ -78,6 +78,20 @@ cells = [
 [[pages]]
 kind = "declare"
 type = "compose"
+title = "The gaps of a grid: across the columns wide, down the rows narrow (`gap = [\"l\", \"s\"]`)"
+condition = "The columns stand a large gap apart, the rows a small one; one name, `gap = \"m\"`, sets both"
+grid = { columns = [1, 1, 1], rows = "content", gap = ["l", "s"] }
+cells = [
+  { at = [1, 1], card = { heading = "Gather", body = "The readings of the week" } },
+  { at = [1, 2], card = { heading = "Clean", body = "Drop the moved ones" } },
+  { at = [2, 1], card = { heading = "Count", body = "How many are left" } },
+  { at = [2, 2], card = { heading = "Report", body = "One line" } },
+  { at = [1, 3], span = [2, 1], figure = "square.png" },
+]
+
+[[pages]]
+kind = "declare"
+type = "compose"
 title = "Two pictures that do not both fit come down by the same share"
 condition = "Each is brought down by the same share of the height it fits, so they stand as wide as each other"
 rows = [

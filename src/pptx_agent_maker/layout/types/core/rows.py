@@ -46,7 +46,7 @@ from .frame import used_bottom
 from .grid_squares import (cell_inset, frame_of, mark_cover, read_pair, span_of, squares_of, widths_near)
 from .read import Spec, only_keys, read_tone, read_weight
 from .registry import PageTypeError
-from .row_keys import (CONTENT, ROW_KEYS, lay_columns, matched, read_snug, row_gap, row_gaps)
+from .row_keys import (CONTENT, ROW_KEYS, lay_columns, matched, read_gap, read_snug, row_gap, row_gaps)
 from .shrink import bring_down
 from .stack import card_height, spread
 
@@ -62,7 +62,7 @@ LAYER_WIDTH = 0.3
 #: 重ねた部品の要素に付ける印 (= 重なりの検査が、下の部品との重なりを数えない)
 LAYER_TAG = "layer"
 #: 格子の頁の `grid` が読むキー (= 列と行の幅と高さの比。`rows` は比の並びのほかに `"content"` を書ける)
-GRID_KEYS = ("columns", "rows")
+GRID_KEYS = ("columns", "rows", "gap")
 #: 格子のマスの中身を、覆う範囲の四方から内側へ寄せる幅 (= 使い方の `gap_m` に対する比。隣り合う箱の間は、この幅の
 #: 2 つ分と列や行の間になる。背景は覆う範囲いっぱいのまま)
 GRID_INSET = 1 / 2
@@ -472,10 +472,10 @@ def lay_cells(page: Page, spec: Spec, grid, cells, backdrops, area: Rect, where:
     一番高いマス。行をまたぐマスは決めない)。行は上から詰め、間は `gap_y`。
     """
     s = page.theme.spacing
-    widths, heights = _read_grid(grid, where)
+    widths, heights, (gap_x, gap_y) = _read_grid(page, grid, where)
     try:
-        across = area.columns(widths, gap=s.gap_x)
-        down = [] if heights == CONTENT else area.rows(heights, gap=s.gap_y)
+        across = area.columns(widths, gap=gap_x)
+        down = [] if heights == CONTENT else area.rows(heights, gap=gap_y)
     except ValueError as reason:
         raise PageFullError(f"{where}: the grid is {len(widths)} columns by {len(heights)} rows, and the gaps between "
                             f"them are wider than the {area.width} x {area.height} EMU of the body — fewer columns "
@@ -485,12 +485,12 @@ def lay_cells(page: Page, spec: Spec, grid, cells, backdrops, area: Rect, where:
     if not cells:
         raise PageTypeError(f"{where}: `cells` is empty — write at least one [[cells]]")
     if heights == CONTENT:
-        down = _content_rows(page, spec, area, across, backdrops, cells, insets, where)
+        down = _content_rows(page, spec, area, across, backdrops, cells, insets, gap_y, where)
     try:
         _lay(page, spec, (across, down), backdrops, cells, insets, seen, where)
     except PageFullError as reason:
         raise PageFullError(
-            f"{reason}{_columns_that_fit(page, spec, area, widths, down, backdrops, cells, insets, where)}") from reason
+            f"{reason}{_columns_that_fit(page, spec, area, widths, down, backdrops, cells, insets, gap_x, where)}") from reason
 
 
 def _drawn(seen: LaidCell, drawn: Rect, cell: dict) -> LaidCell:
@@ -665,7 +665,7 @@ def _off_the_grid(cell: dict, what: str) -> None:
 
 
 def _columns_that_fit(page: Page, spec: Spec, area: Rect, written: list[float], down: list[Rect], backdrops: list,
-                      cells: list, insets: tuple[int, int], where: str) -> str:
+                      cells: list, insets: tuple[int, int], gap: int, where: str) -> str:
     """The end of the words a grid stops with: the columns that make it fit, or that no columns do (= '' for neither).
 
     入らないマスが 1 つでもあれば、どのマスもそれぞれ入る最小の幅を測り、書いた比に近いまま全部の幅を満たす列の比を
@@ -675,7 +675,7 @@ def _columns_that_fit(page: Page, spec: Spec, area: Rect, written: list[float], 
     if len(cells) * (GRID_SEARCH_STEPS + 2) > GRID_PROBE_LIMIT:
         return ""
     try:
-        shares = _fitting_shares(page, spec, area, written, down, backdrops, cells, insets, where)
+        shares = _fitting_shares(page, spec, area, written, down, backdrops, cells, insets, gap, where)
     except PageTypeError:
         return ""
     if shares is None:
@@ -685,9 +685,8 @@ def _columns_that_fit(page: Page, spec: Spec, area: Rect, written: list[float], 
 
 
 def _fitting_shares(page: Page, spec: Spec, area: Rect, written: list[float], down: list[Rect], backdrops: list,
-                    cells: list, insets: tuple[int, int], where: str) -> list[float] | None:
+                    cells: list, insets: tuple[int, int], gap: int, where: str) -> list[float] | None:
     """Shares of the columns, to one decimal and in the sum of the written ones, that the grid is built with; None when none is found."""
-    gap = page.theme.spacing.gap_x
     across = area.columns(written, gap=gap)
     total = sum(column.width for column in across)
     base = [column.width for column in across]
@@ -766,12 +765,16 @@ def _scratch(page: Page) -> Page:
     return copied
 
 
-def _read_grid(grid, where: str) -> tuple[list[float], list[float] | str]:
-    """The shares the columns and the rows of a grid take: `{ columns = [1, 3], rows = [1, 1] }`, or the rows as `"content"`."""
+def _read_grid(page: Page, grid, where: str) -> tuple[list[float], list[float] | str, tuple[int, int]]:
+    """The shares the columns and the rows of a grid take, and the gaps between them.
+
+    `{ columns = [1, 3], rows = [1, 1], gap = "s" }`。行は `"content"` とも書ける。`gap` は列の間と行の間 (= 書かなければ
+    使い方の `gap_x` と `gap_y`)。`"s"`・`"m"`・`"l"` 1 つなら両方、`["m", "s"]` なら (列の間, 行の間)。
+    """
     what = f"{where}: grid"
     only_keys(grid, set(GRID_KEYS), what)
     shares = []
-    for key in GRID_KEYS:
+    for key in ("columns", "rows"):
         written = grid.get(key)
         if key == "rows" and written == CONTENT:
             shares.append(CONTENT)
@@ -781,11 +784,19 @@ def _read_grid(grid, where: str) -> tuple[list[float], list[float] | str]:
                                 f"as in {key} = [1, 1]" + (f", or \"{CONTENT}\" (= each row as tall as its cells)"
                                                            if key == "rows" else ""))
         shares.append([read_weight({"weight": share}, f"{what}, {key}") for share in written])
-    return shares[0], shares[1]
+    s = page.theme.spacing
+    gaps = (s.gap_x, s.gap_y)
+    if "gap" in grid:
+        written = grid["gap"]
+        pair = written if isinstance(written, list) else [written, written]
+        if len(pair) != 2:
+            raise PageTypeError(f"{what}: `gap` is one of 's', 'm', 'l', or a pair [across, down] of them, not {written!r}")
+        gaps = tuple(read_gap(page, {"gap": each}, "gap", 0, what) for each in pair)
+    return shares[0], shares[1], gaps
 
 
 def _content_rows(page: Page, spec: Spec, area: Rect, across: list[Rect], backdrops: list, cells: list,
-                  insets: tuple[int, int], where: str) -> list[Rect]:
+                  insets: tuple[int, int], gap: int, where: str) -> list[Rect]:
     """The rows of a grid that is as tall as its cells (= `rows = "content"`): each as tall as its tallest cell that stands in it alone.
 
     マスの高さは、覆う範囲の幅から中身の言葉の高さで数え (= 残りを取る部品は、幅から決まる高さ)、四方の寄せ幅を足す。
@@ -819,14 +830,14 @@ def _content_rows(page: Page, spec: Spec, area: Rect, across: list[Rect], backdr
             raise PageTypeError(f"{where}: row {row} of the grid holds no cell that stands in it alone — a grid whose "
                                 "rows are as tall as their cells takes each row's height from them, and a cell "
                                 "across rows decides none")
-    needs = sum(heights) + s.gap_y * (count - 1)
+    needs = sum(heights) + gap * (count - 1)
     if needs > area.height:
         raise PageFullError(f"{where}: the rows of the grid need {needs} EMU of height for their cells and there are "
                             f"{area.height} — fewer or shorter cells; nothing will shrink")
     rows, top = [], area.top
     for height in heights:
         rows.append(Rect(area.left, top, area.width, height))
-        top += height + s.gap_y
+        top += height + gap
     return rows
 
 

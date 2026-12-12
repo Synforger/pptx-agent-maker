@@ -9,7 +9,7 @@ kind = "declare"
 type = "compose"
 title = "Boxes on a grid over a backdrop, one of them on the paper"
 condition = "A box fills the squares it covers; a panel may stand on the paper, with the edge of a pale one"
-grid = { columns = [1, 1, 1], rows = [1, 1, 0.55] }
+grid = { columns = [1, 1, 1], rows = [1, 1, 0.55], gap = "s" }
 links = [
   { from = "first", to = "second", tone = "accent" },
   { from = "second", to = "third" },

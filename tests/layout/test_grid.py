@@ -254,7 +254,7 @@ class WhatMayBeWritten(unittest.TestCase):
         for grid, pattern in (({"columns": [1]}, "`rows` is a list of shares"),
                               ({"rows": [1]}, "`columns` is a list of shares"),
                               ({"columns": [], "rows": [1]}, "`columns` is a list of shares"),
-                              ({"columns": [1], "rows": [1], "gap": 1}, "grid does not take gap"),
+                              ({"columns": [1], "rows": [1], "spacing": 1}, "grid does not take spacing"),
                               ({"columns": [1, 0], "rows": [1]}, "`weight` is a number above 0"),
                               ({"columns": [1], "rows": ["a"]}, "`weight` is a number above 0")):
             with self.subTest(grid=grid):

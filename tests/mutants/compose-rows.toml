@@ -181,7 +181,7 @@ new = "        heights[first[0]] = natural + 2 * inset"
 [[mutant]]
 name = "the rows of a grid as tall as its cells touch"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "        top += height + s.gap_y"
+old = "        top += height + gap"
 new = "        top += height"
 
 [[mutant]]
@@ -279,3 +279,21 @@ name = "a fit that is not true or false is let through"
 file = "src/pptx_agent_maker/layout/types/cells/card.py"
 old = "        if not isinstance(fit, bool):\n"
 new = "        if False:\n"
+
+[[mutant]]
+name = "the rows of a grid as tall as their cells keep the deck's gap down"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "cells, insets, gap_y, where)"
+new = "cells, insets, page.theme.spacing.gap_y, where)"
+
+[[mutant]]
+name = "a grid with one name for its gap sets only the gap across"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "pair = written if isinstance(written, list) else [written, written]"
+new = "pair = written if isinstance(written, list) else [written, \"m\"]"
+
+[[mutant]]
+name = "a gap that is not a pair is let through"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        if len(pair) != 2:"
+new = "        if False:"

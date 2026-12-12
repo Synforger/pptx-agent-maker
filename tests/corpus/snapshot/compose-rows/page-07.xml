@@ -17,7 +17,7 @@
 <p:spPr>
 <a:xfrm>
 <a:off x="432000" y="324000"/>
-<a:ext cx="11328000" cy="997200"/>
+<a:ext cx="11328000" cy="540000"/>
 </a:xfrm>
 <a:prstGeom prst="rect">
 <a:avLst/>
@@ -38,7 +38,7 @@
 </a:solidFill>
 <a:latin typeface="Meiryo"/>
 </a:rPr>
-<a:t>A heading over each column and a line under it, each in the whole height of its cell (`role = "stage"`, `"remark"`)</a:t>
+<a:t>Two pictures that do not both fit come down by the same share</a:t>
 </a:r>
 </a:p>
 </p:txBody>
@@ -51,7 +51,7 @@
 </p:nvSpPr>
 <p:spPr>
 <a:xfrm>
-<a:off x="432000" y="1321200"/>
+<a:off x="432000" y="864000"/>
 <a:ext cx="11328000" cy="12700"/>
 </a:xfrm>
 <a:prstGeom prst="rect">
@@ -81,8 +81,8 @@
 </p:nvSpPr>
 <p:spPr>
 <a:xfrm>
-<a:off x="432000" y="1537200"/>
-<a:ext cx="11328000" cy="700800"/>
+<a:off x="432000" y="1080000"/>
+<a:ext cx="11328000" cy="396000"/>
 </a:xfrm>
 <a:prstGeom prst="rect">
 <a:avLst/>
@@ -111,8 +111,8 @@
 </p:nvSpPr>
 <p:spPr>
 <a:xfrm>
-<a:off x="558000" y="1663200"/>
-<a:ext cx="11076000" cy="448800"/>
+<a:off x="558000" y="1206000"/>
+<a:ext cx="11076000" cy="144000"/>
 </a:xfrm>
 <a:prstGeom prst="rect">
 <a:avLst/>
@@ -133,119 +133,14 @@
 </a:solidFill>
 <a:latin typeface="Meiryo"/>
 </a:rPr>
-<a:t>Each heading stands as tall as the longest of them, centred; each remark stands as tall as the longest of them, in the grey of a note</a:t>
-</a:r>
-</a:p>
-</p:txBody>
-</p:sp>
-<p:sp>
-<p:nvSpPr>
-<p:cNvPr id="6" name="TextBox 5"/>
-<p:cNvSpPr txBox="1"/>
-<p:nvPr/>
-</p:nvSpPr>
-<p:spPr>
-<a:xfrm>
-<a:off x="432000" y="2454000"/>
-<a:ext cx="3632000" cy="533400"/>
-</a:xfrm>
-<a:prstGeom prst="rect">
-<a:avLst/>
-</a:prstGeom>
-<a:noFill/>
-</p:spPr>
-<p:txBody>
-<a:bodyPr wrap="square" anchor="ctr">
-<a:spAutoFit/>
-</a:bodyPr>
-<a:lstStyle/>
-<a:p>
-<a:pPr algn="ctr"/>
-<a:r>
-<a:rPr sz="1400" b="1">
-<a:solidFill>
-<a:srgbClr val="1A1A1A"/>
-</a:solidFill>
-<a:latin typeface="Meiryo"/>
-</a:rPr>
-<a:t>Plan</a:t>
-</a:r>
-</a:p>
-</p:txBody>
-</p:sp>
-<p:sp>
-<p:nvSpPr>
-<p:cNvPr id="7" name="TextBox 6"/>
-<p:cNvSpPr txBox="1"/>
-<p:nvPr/>
-</p:nvSpPr>
-<p:spPr>
-<a:xfrm>
-<a:off x="4280000" y="2454000"/>
-<a:ext cx="3632000" cy="533400"/>
-</a:xfrm>
-<a:prstGeom prst="rect">
-<a:avLst/>
-</a:prstGeom>
-<a:noFill/>
-</p:spPr>
-<p:txBody>
-<a:bodyPr wrap="square" anchor="ctr">
-<a:spAutoFit/>
-</a:bodyPr>
-<a:lstStyle/>
-<a:p>
-<a:pPr algn="ctr"/>
-<a:r>
-<a:rPr sz="1400" b="1">
-<a:solidFill>
-<a:srgbClr val="1A1A1A"/>
-</a:solidFill>
-<a:latin typeface="Meiryo"/>
-</a:rPr>
-<a:t>Build and check what the plan asked for</a:t>
-</a:r>
-</a:p>
-</p:txBody>
-</p:sp>
-<p:sp>
-<p:nvSpPr>
-<p:cNvPr id="8" name="TextBox 7"/>
-<p:cNvSpPr txBox="1"/>
-<p:nvPr/>
-</p:nvSpPr>
-<p:spPr>
-<a:xfrm>
-<a:off x="8128000" y="2454000"/>
-<a:ext cx="3632000" cy="533400"/>
-</a:xfrm>
-<a:prstGeom prst="rect">
-<a:avLst/>
-</a:prstGeom>
-<a:noFill/>
-</p:spPr>
-<p:txBody>
-<a:bodyPr wrap="square" anchor="ctr">
-<a:spAutoFit/>
-</a:bodyPr>
-<a:lstStyle/>
-<a:p>
-<a:pPr algn="ctr"/>
-<a:r>
-<a:rPr sz="1400" b="1">
-<a:solidFill>
-<a:srgbClr val="1A1A1A"/>
-</a:solidFill>
-<a:latin typeface="Meiryo"/>
-</a:rPr>
-<a:t>Ship</a:t>
+<a:t>Each is brought down by the same share of the height it fits, so they stand as wide as each other</a:t>
 </a:r>
 </a:p>
 </p:txBody>
 </p:sp>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="9" name="Picture 8"/>
+<p:cNvPr id="6" name="Picture 5"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
@@ -259,8 +154,8 @@
 </p:blipFill>
 <p:spPr>
 <a:xfrm>
-<a:off x="432000" y="3095400"/>
-<a:ext cx="3632000" cy="1362000"/>
+<a:off x="4413818" y="1692000"/>
+<a:ext cx="3364363" cy="1261636"/>
 </a:xfrm>
 <a:prstGeom prst="rect">
 <a:avLst/>
@@ -269,157 +164,28 @@
 </p:pic>
 <p:pic>
 <p:nvPicPr>
-<p:cNvPr id="10" name="Picture 9"/>
+<p:cNvPr id="7" name="Picture 6"/>
 <p:cNvPicPr>
 <a:picLocks noChangeAspect="1"/>
 </p:cNvPicPr>
 <p:nvPr/>
 </p:nvPicPr>
 <p:blipFill>
-<a:blip r:embed="rId2"/>
+<a:blip r:embed="rId3"/>
 <a:stretch>
 <a:fillRect/>
 </a:stretch>
 </p:blipFill>
 <p:spPr>
 <a:xfrm>
-<a:off x="4280000" y="3095400"/>
-<a:ext cx="3632000" cy="1362000"/>
+<a:off x="4413818" y="3169636"/>
+<a:ext cx="3364363" cy="3364363"/>
 </a:xfrm>
 <a:prstGeom prst="rect">
 <a:avLst/>
 </a:prstGeom>
 </p:spPr>
 </p:pic>
-<p:pic>
-<p:nvPicPr>
-<p:cNvPr id="11" name="Picture 10"/>
-<p:cNvPicPr>
-<a:picLocks noChangeAspect="1"/>
-</p:cNvPicPr>
-<p:nvPr/>
-</p:nvPicPr>
-<p:blipFill>
-<a:blip r:embed="rId2"/>
-<a:stretch>
-<a:fillRect/>
-</a:stretch>
-</p:blipFill>
-<p:spPr>
-<a:xfrm>
-<a:off x="8128000" y="3095400"/>
-<a:ext cx="3632000" cy="1362000"/>
-</a:xfrm>
-<a:prstGeom prst="rect">
-<a:avLst/>
-</a:prstGeom>
-</p:spPr>
-</p:pic>
-<p:sp>
-<p:nvSpPr>
-<p:cNvPr id="12" name="TextBox 11"/>
-<p:cNvSpPr txBox="1"/>
-<p:nvPr/>
-</p:nvSpPr>
-<p:spPr>
-<a:xfrm>
-<a:off x="432000" y="5848200"/>
-<a:ext cx="3632000" cy="685800"/>
-</a:xfrm>
-<a:prstGeom prst="rect">
-<a:avLst/>
-</a:prstGeom>
-<a:noFill/>
-</p:spPr>
-<p:txBody>
-<a:bodyPr wrap="square" anchor="t">
-<a:spAutoFit/>
-</a:bodyPr>
-<a:lstStyle/>
-<a:p>
-<a:pPr algn="l"/>
-<a:r>
-<a:rPr sz="1200" b="0">
-<a:solidFill>
-<a:srgbClr val="6B6B6B"/>
-</a:solidFill>
-<a:latin typeface="Meiryo"/>
-</a:rPr>
-<a:t>Agreed on Monday</a:t>
-</a:r>
-</a:p>
-</p:txBody>
-</p:sp>
-<p:sp>
-<p:nvSpPr>
-<p:cNvPr id="13" name="TextBox 12"/>
-<p:cNvSpPr txBox="1"/>
-<p:nvPr/>
-</p:nvSpPr>
-<p:spPr>
-<a:xfrm>
-<a:off x="4280000" y="5848200"/>
-<a:ext cx="3632000" cy="685800"/>
-</a:xfrm>
-<a:prstGeom prst="rect">
-<a:avLst/>
-</a:prstGeom>
-<a:noFill/>
-</p:spPr>
-<p:txBody>
-<a:bodyPr wrap="square" anchor="t">
-<a:spAutoFit/>
-</a:bodyPr>
-<a:lstStyle/>
-<a:p>
-<a:pPr algn="l"/>
-<a:r>
-<a:rPr sz="1200" b="0">
-<a:solidFill>
-<a:srgbClr val="6B6B6B"/>
-</a:solidFill>
-<a:latin typeface="Meiryo"/>
-</a:rPr>
-<a:t>Two weeks, then a review that may add a third week if the checks are not green by then</a:t>
-</a:r>
-</a:p>
-</p:txBody>
-</p:sp>
-<p:sp>
-<p:nvSpPr>
-<p:cNvPr id="14" name="TextBox 13"/>
-<p:cNvSpPr txBox="1"/>
-<p:nvPr/>
-</p:nvSpPr>
-<p:spPr>
-<a:xfrm>
-<a:off x="8128000" y="5848200"/>
-<a:ext cx="3632000" cy="685800"/>
-</a:xfrm>
-<a:prstGeom prst="rect">
-<a:avLst/>
-</a:prstGeom>
-<a:noFill/>
-</p:spPr>
-<p:txBody>
-<a:bodyPr wrap="square" anchor="t">
-<a:spAutoFit/>
-</a:bodyPr>
-<a:lstStyle/>
-<a:p>
-<a:pPr algn="l"/>
-<a:r>
-<a:rPr sz="1200" b="0">
-<a:solidFill>
-<a:srgbClr val="6B6B6B"/>
-</a:solidFill>
-<a:latin typeface="Meiryo"/>
-</a:rPr>
-<a:t>In June</a:t>
-</a:r>
-</a:p>
-</p:txBody>
-</p:sp>
 </p:spTree>
 </p:cSld>
 <p:clrMapOvr>

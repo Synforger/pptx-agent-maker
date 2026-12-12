@@ -40,20 +40,20 @@ new = "        rects.append((frame_of(across, down, first, last).inset(inset), r
 [[mutant]]
 name = "the columns of a grid are set apart by the gap down"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "across = area.columns(widths, gap=s.gap_x)"
-new = "across = area.columns(widths, gap=s.gap_y)"
+old = "across = area.columns(widths, gap=gap_x)"
+new = "across = area.columns(widths, gap=gap_y)"
 
 [[mutant]]
 name = "the rows of a grid are set apart by the gap across"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "down = [] if heights == CONTENT else area.rows(heights, gap=s.gap_y)"
-new = "down = [] if heights == CONTENT else area.rows(heights, gap=s.gap_x)"
+old = "down = [] if heights == CONTENT else area.rows(heights, gap=gap_y)"
+new = "down = [] if heights == CONTENT else area.rows(heights, gap=gap_x)"
 
 [[mutant]]
 name = "the columns and the rows of a grid are read the wrong way round"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = '    widths, heights = _read_grid(grid, where)'
-new = '    heights, widths = _read_grid(grid, where)'
+old = '    widths, heights, (gap_x, gap_y) = _read_grid(page, grid, where)'
+new = '    heights, widths, (gap_x, gap_y) = _read_grid(page, grid, where)'
 
 [[mutant]]
 name = "a cell that spans covers only its first square"
@@ -289,7 +289,7 @@ new = "drawn = place_cell(page, spec, cell, rect, natural, True, what, seen)"
 [[mutant]]
 name = "the words a grid stops with leave out the columns that fit"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = '''            f"{reason}{_columns_that_fit(page, spec, area, widths, down, backdrops, cells, insets, where)}") from reason'''
+old = '''            f"{reason}{_columns_that_fit(page, spec, area, widths, down, backdrops, cells, insets, gap_x, where)}") from reason'''
 new = '''            f"{reason}") from reason'''
 
 [[mutant]]

@@ -384,6 +384,43 @@ class AGridAsTallAsItsCells(Refusing):
         self.assertIn("or \"content\"", str(stopped.exception))
 
 
+class TheGapsOfAGrid(Refusing):
+    """`grid.gap`: one name sets the gap across and down, a pair sets them apart; without it, the deck's `gap_x` and `gap_y`."""
+
+    CELLS = [{"at": [1, 1], **card("A", "a")}, {"at": [1, 2], **card("B", "b")},
+             {"at": [2, 1], **card("C", "c")}, {"at": [2, 2], **card("D", "d")}]
+
+    def grid(self, gap=None, theme=DEFAULT, rows="content"):
+        grid = {"columns": [1, 1], "rows": rows, **({"gap": gap} if gap is not None else {})}
+        return build({"type": "compose", "title": "A page", "no_figure": "cards", "grid": grid, "cells": self.CELLS}, theme)
+
+    def between(self, built):
+        a, b, c = (box_of(built, heading).rect for heading in "ABC")
+        return b.left - a.right, c.top - a.bottom
+
+    def test_a_pair_names_the_gap_across_and_the_gap_down(self) -> None:
+        across, down = self.between(self.grid(["l", "s"]))
+        s = DEFAULT.spacing
+        inset = round(s.gap_m / 2)
+        self.assertEqual((s.gap_l + 2 * inset, s.gap_s + 2 * inset), (across, down))
+
+    def test_one_name_sets_both_and_none_leaves_the_decks_own(self) -> None:
+        s = DEFAULT.spacing
+        inset = round(s.gap_m / 2)
+        self.assertEqual((s.gap_m + 2 * inset,) * 2, self.between(self.grid("m")))
+        self.assertEqual((s.gap_x + 2 * inset, s.gap_y + 2 * inset), self.between(self.grid()))
+
+    def test_the_rows_as_shares_use_the_gap_too(self) -> None:
+        s = DEFAULT.spacing
+        inset = round(s.gap_m / 2)
+        self.assertEqual((s.gap_l + 2 * inset, s.gap_l + 2 * inset), self.between(self.grid("l", rows=[1, 1])))
+
+    def test_a_name_that_is_no_gap_is_refused(self) -> None:
+        for gap in ("xl", 1, ["m"], ["m", "s", "l"], ["m", 2]):
+            with self.subTest(gap=gap), self.assertRaises(PageTypeError):
+                self.grid(gap)
+
+
 class RowsThatDoNotAllFit(Refusing):
     """When what the picture rows fit is more than is left, they come down by the same share; words never do."""
 
