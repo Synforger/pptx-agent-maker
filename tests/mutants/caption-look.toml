@@ -4,25 +4,25 @@ tests = ["tests/layout/test_caption_look.py"]
 
 [[mutant]]
 name = "a label is set at the size of a caption"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = 'return (self.type.stage, True) if self.caption_look == "label" else (self.type.caption, False)'
 new = 'return (self.type.caption, True) if self.caption_look == "label" else (self.type.caption, False)'
 
 [[mutant]]
 name = "a label is not bold"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = 'return (self.type.stage, True) if self.caption_look == "label" else (self.type.caption, False)'
 new = 'return (self.type.stage, False) if self.caption_look == "label" else (self.type.caption, False)'
 
 [[mutant]]
 name = "the look a project writes is not read"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "        caption_look=caption_look,\n"
 new = ""
 
 [[mutant]]
 name = "the height kept for a name is counted in the regular weight"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "return self.wrapped_height(caption, max(width - 2 * self.spacing.text_inset, 1), size, bold=bold)"
 new = "return self.wrapped_height(caption, max(width - 2 * self.spacing.text_inset, 1), size)"
 

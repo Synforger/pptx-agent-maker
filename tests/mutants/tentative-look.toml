@@ -7,19 +7,19 @@ tests = ["tests/layout/test_tentative_look.py", "tests/layout/test_look.py", "te
 
 [[mutant]]
 name = "the look a project asks for is dropped"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "        tentative_look=tentative_look,"
 new = '        tentative_look="muted",'
 
 [[mutant]]
 name = "a look nobody knows is let through"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = 'tentative_look = _choice(settings, "tentative_look", TENTATIVE_LOOKS, "the look of a tentative box, bar or arrow")'
 new = 'tentative_look = str(settings.get("tentative_look", "muted"))'
 
 [[mutant]]
 name = "a deck that says nothing is toned"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = '    tentative_look: str = "muted"'
 new = '    tentative_look: str = "toned"'
 

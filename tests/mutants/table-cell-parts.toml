@@ -6,7 +6,7 @@ tests = ["tests/layout/test_table_cell_parts.py", "tests/checks/test_table_cell_
 
 [[mutant]]
 name = "a row is as tall as its words alone, not the part its cell holds"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "tallest = max(tallest, held.get((index, column), words))"
 new = "tallest = max(tallest, words)"
 

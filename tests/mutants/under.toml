@@ -4,37 +4,37 @@ tests = ["tests/deck/test_under.py"]
 
 [[mutant]]
 name = "the band runs the width of the frame whatever the layout prints"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "            left, right = self.clear(band)\n"
 new = "            left, right = band.left, band.right\n"
 
 [[mutant]]
 name = "a logo at the right is not kept off"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "                right = min(right, thing.left - gap)"
 new = "                pass"
 
 [[mutant]]
 name = "a logo at the left is not kept off"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "                left = max(left, thing.right + gap)"
 new = "                pass"
 
 [[mutant]]
 name = "what is printed below the band narrows it all the same"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "            if (thing.bottom <= band.top or band.bottom <= thing.top\n                    or thing.right"
 new = "            if (False\n                    or thing.right"
 
 [[mutant]]
 name = "a thing across the whole page is read as standing at the right"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "            if thing.left >= middle:"
 new = "            if thing.right >= middle:"
 
 [[mutant]]
 name = "the band is settled on one line, before the title folds"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "            lines = needed\n\n    def title_lines"
 new = "            return needed, left, right\n\n    def title_lines"
 
@@ -126,7 +126,7 @@ new = "            if self.theme.crossed(Rect(main.left, main.top, main.width, m
 
 [[mutant]]
 name = "a short line at one side counts as a line across the page"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "thing.top < band.bottom and band.top < thing.bottom and thing.left < middle < thing.right"
 new = "thing.top < band.bottom and band.top < thing.bottom"
 
@@ -264,49 +264,49 @@ new = "            self._remaining = self._remaining.inset(top=lower)\n        i
 
 [[mutant]]
 name = "what reaches the lower half of the page pushes the rest under it"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "thing.left < middle < thing.right and band.bottom < thing.bottom <= half),"
 new = "thing.left < middle < thing.right and band.bottom < thing.bottom),"
 
 [[mutant]]
 name = "a short line at one side counts as a line across the page under the title"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "if thing.left < middle < thing.right and band.bottom < thing.bottom <= half),"
 new = "if band.bottom < thing.bottom <= half),"
 
 [[mutant]]
 name = "no gap is kept under the layout's line"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "        return (band.bottom if lowest is None else lowest) + self.spacing.title_gap"
 new = "        return band.bottom + self.spacing.title_gap if lowest is None else lowest"
 
 [[mutant]]
 name = "the gap under the title is counted from the title's frame, not from the line under it"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "        return (band.bottom if lowest is None else lowest) + self.spacing.title_gap"
 new = "        return band.bottom + self.spacing.title_gap"
 
 [[mutant]]
 name = "the gap under the layout's line is the small gap"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "        return (band.bottom if lowest is None else lowest) + self.spacing.title_gap"
 new = "        return (band.bottom if lowest is None else lowest) + self.spacing.gap_s"
 
 [[mutant]]
 name = "the highest of several lines decides"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "        lowest = max((thing.bottom for thing in self.under.prints"
 new = "        lowest = min((thing.bottom for thing in self.under.prints"
 
 [[mutant]]
 name = "the title band stays where the toolkit's margin puts it, whatever the layout's title frame says"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "        seat = self.under.title_frame if self.under.title else None\n"
 new = "        seat = None\n"
 
 [[mutant]]
 name = "a title frame the rule runs through keeps its full height, and the rule crosses the title"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "                bottom = line.top\n"
 new = "                pass\n"
 
@@ -332,42 +332,42 @@ new = "under = under_of(specimen)"
 
 [[mutant]]
 name = "the page ends a margin above the slide's edge, whatever the layout prints at its foot"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "bottom=self.slide.bottom - self.foot() + s.margin_bottom)"
 new = "bottom=s.margin_bottom)"
 
 [[mutant]]
 name = "the page ends at the layout's foot with no margin above it"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "bottom=self.slide.bottom - self.foot() + s.margin_bottom)"
 new = "bottom=self.slide.bottom - min(self.foot(), self.slide.bottom - s.margin_bottom))"
 
 [[mutant]]
 name = "the margin above the foot is a gap that tightens with the use"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "bottom=self.slide.bottom - self.foot() + s.margin_bottom)"
 new = "bottom=self.slide.bottom - self.foot() + (s.gap_l if self.foot() < self.slide.bottom else s.margin_bottom))"
 
 [[mutant]]
 name = "the lowest of several things at the foot decides"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "        return min((thing.top for thing in self.under.prints"
 new = "        return max((thing.top for thing in self.under.prints"
 
 [[mutant]]
 name = "a logo at a corner of the foot counts as the foot"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "if thing.left < middle < thing.right and half <= thing.top < self.slide.bottom),"
 new = "if half <= thing.top < self.slide.bottom),"
 
 [[mutant]]
 name = "what starts in the upper half counts as the foot"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "if thing.left < middle < thing.right and half <= thing.top < self.slide.bottom),"
 new = "if thing.left < middle < thing.right and thing.top < self.slide.bottom),"
 
 [[mutant]]
 name = "what is printed past the slide's edge counts as the foot"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "if thing.left < middle < thing.right and half <= thing.top < self.slide.bottom),"
 new = "if thing.left < middle < thing.right and half <= thing.top),"

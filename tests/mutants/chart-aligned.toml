@@ -18,7 +18,7 @@ new = "    return None"
 
 [[mutant]]
 name = "the heading column is shared with the value columns"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "        return [first, *[each] * (values - 1), sum(widths) - first - each * (values - 1)]"
 new = "        return [sum(widths) // len(widths)] * (len(widths) - 1) + [sum(widths) - sum(widths) // len(widths) * (len(widths) - 1)]"
 

@@ -16,6 +16,6 @@ new = "height + above + folded)"
 
 [[mutant]]
 name = "the gap under the title no longer follows the gap under a band"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_spacing.py"
 old = "    if \"band_gap\" in distances:"
 new = "    if False:"

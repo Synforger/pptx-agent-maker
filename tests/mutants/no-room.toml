@@ -70,6 +70,6 @@ new = "        if area.height < self.theme.line_height() and area.width > area.h
 
 [[mutant]]
 name = "a use may not lower the floor of a picture"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_type.py"
 old = '"conclusion_height", "figure_floor")'
 new = '"conclusion_height")'

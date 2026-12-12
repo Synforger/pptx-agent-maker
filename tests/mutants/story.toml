@@ -38,7 +38,7 @@ new = "count += len(_lines(pieces, usable))"
 
 [[mutant]]
 name = "a declared title is counted at the size of the body"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
 old = "needed = self.wraps(title, max(room, 1), self.type.title, bold=True)"
 new = "needed = self.wraps(title, max(room, 1), self.type.body, bold=True)"
 

@@ -158,6 +158,6 @@ new = "    left_out = not names or (len(names) == 1 and shown is None)"
 
 [[mutant]]
 name = "a project may name a ground after the white a panel stands on"
-file = "src/pptx_agent_maker/layout/tokens.py"
+file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "        if name == PAPER:\n            raise ThemeError("
 new = "        if False:\n            raise ThemeError("
