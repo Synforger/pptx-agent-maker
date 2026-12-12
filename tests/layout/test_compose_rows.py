@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import itertools
 import sys
 import unittest
 from pathlib import Path
@@ -228,8 +229,37 @@ class TheRolesOfAMarkAndAReading(Refusing):
         built = compose([row(PICTURE, weight=1), row(text("Small", role="note"))])
         self.assertEqual(DEFAULT.type.caption, named(built, "Small").size)
 
+    def test_a_stage_is_a_centred_heading_in_the_whole_cell_and_as_tall_as_its_longest_name(self) -> None:
+        built = compose([row(text("Short", role="stage"), text("A long name that wraps in a narrow cell " * 2, role="stage")),
+                         row(PICTURE, weight=1)])
+        short, long = of_kind(built, "stage")
+        self.assertEqual((DEFAULT.type.stage, True, "center"), (short.size, short.bold, short.align))
+        self.assertEqual(short.rect.height, long.rect.height)
+        self.assertEqual(DEFAULT.wrapped_height(long.text, long.rect.width, DEFAULT.type.stage, bold=True), long.rect.height)
+
+    def test_a_remark_is_the_note_of_the_body_size_in_the_whole_cell_of_its_row(self) -> None:
+        built = compose([row(PICTURE, weight=1), row(text("One", role="remark"), text("Two " * 30, role="remark"))])
+        one, two = of_kind(built, "note")
+        self.assertEqual((DEFAULT.type.body, DEFAULT.palette.muted), (one.size, one.colour))
+        self.assertEqual(one.rect.height, two.rect.height)
+        room = two.rect.width - 2 * DEFAULT.spacing.text_inset
+        self.assertEqual(DEFAULT.wrapped_height(two.text, room, DEFAULT.type.body), two.rect.height)
+
+    def test_a_stage_and_a_remark_are_as_tall_as_they_fold_in_the_frame_they_are_drawn_in(self) -> None:
+        """測った高さと、置いた枠の幅から折った高さが、どの長さ・どの幅でも同じ (= 太字の測り違いも余白の数え違いも出る)。"""
+        for role, bold, inset in (("stage", True, 0), ("remark", False, DEFAULT.spacing.text_inset)):
+            size = DEFAULT.type.stage if role == "stage" else DEFAULT.type.body
+            for share, length in itertools.product((1, 2, 3, 5), range(1, 90, 2)):
+                with self.subTest(role=role, share=share, length=length):
+                    words = "word " * length
+                    built = compose([row(text(words, role=role, weight=share), text("x", role=role)),
+                                     row(PICTURE, weight=1)])
+                    shape = of_kind(built, "stage" if role == "stage" else "note")[0]
+                    self.assertEqual(DEFAULT.wrapped_height(words, shape.rect.width - 2 * inset, size, bold=bold),
+                                     shape.rect.height)
+
     def test_they_are_set_one_way_so_no_tone_or_align_is_written(self) -> None:
-        for role in ("marker", "reading"):
+        for role in ("marker", "reading", "stage", "remark"):
             for key, value in (("tone", "accent"), ("align", "center")):
                 with self.subTest(role=role, key=key):
                     self.refused([row(text("x", role=role, **{key: value})), row(PICTURE)],

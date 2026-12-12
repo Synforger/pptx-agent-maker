@@ -219,3 +219,27 @@ name = "a type written as rows is given the rule of figures of compose, not its 
 file = "src/pptx_agent_maker/layout/types/bodies/compose.py"
 old = "register(name, needs=needs, takes=takes, figure=figure)(filler)"
 new = "register(name, needs=needs, takes=takes, figure=True)(filler)"
+
+[[mutant]]
+name = "a stage heading is set in the body's plain face"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "            page.stage(rect, str(read[\"text\"]))"
+new = "            page.text(rect, str(read[\"text\"]))"
+
+[[mutant]]
+name = "a stage heading is counted without the bold of its face"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "page.theme.type.stage, bold=True)"
+new = "page.theme.type.stage)"
+
+[[mutant]]
+name = "a remark is counted at the width of the cell, without the insets of its frame"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "max(width - 2 * page.theme.spacing.text_inset, 1),\n                                             page.theme.type.body)"
+new = "width,\n                                             page.theme.type.body)"
+
+[[mutant]]
+name = "a remark stands as tall as its words, not as the cell of its row"
+file = "src/pptx_agent_maker/layout/types/cells/text.py"
+old = "            page.note(rect, str(read[\"text\"]))"
+new = "            page.note(room.stood, str(read[\"text\"]))"
