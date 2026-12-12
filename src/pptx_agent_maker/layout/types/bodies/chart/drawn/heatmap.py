@@ -29,7 +29,7 @@ def place_heatmap(page: Page, spec: Spec, written: dict, rect: Rect, what: str, 
     s, line = theme.spacing, theme.line_height()
     values = [value for _name, row in numbers.series for value in row]
     low, high = min(values), max(values)
-    names_width = max(theme.width(name) for name, _row in numbers.series) + 2 * s.text_inset
+    names_width = max(theme.width(name, bold=True) for name, _row in numbers.series) + 2 * s.text_inset
     head, key = line + 2 * s.cell_pad_y, line + s.gap_m
     columns, rows = len(numbers.categories), len(numbers.series)
     wide, tall = (rect.width - names_width) // columns, (rect.height - head - key) // rows
