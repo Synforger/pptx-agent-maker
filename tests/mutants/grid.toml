@@ -358,6 +358,6 @@ new = "else float(share)"
 [[mutant]]
 name = "the words a grid stops with leave out the columns that fit"
 file = "src/pptx_agent_maker/layout/types/core/grid.py"
-old = "{'' if CONTENT in widths else _columns_that_fit(page, spec, area, widths, down, backdrops, cells, insets, gap_x, where)}"
-new = "{''}"
+old = "        raise PageFullError(f\"{reason}{fits}\") from reason"
+new = "        raise PageFullError(f\"{reason}\") from reason"
 

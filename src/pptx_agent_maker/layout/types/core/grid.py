@@ -59,7 +59,6 @@ def lay_cells(page: Page, spec: Spec, grid, cells, backdrops, area: Rect, where:
     `rows = "content"` の格子は、行の高さを比で割らず、その行に 1 行だけで立つマスの中身で決める (= 行ごとに
     一番高いマス。行をまたぐマスは決めない)。行は上から詰め、間は `gap_y`。
     """
-    s = page.theme.spacing
     widths, heights, (gap_x, gap_y) = _read_grid(page, grid, where)
     backdrops = listed_items(backdrops, "backdrops", where)
     cells = listed_items(cells, "cells", where)
@@ -69,7 +68,8 @@ def lay_cells(page: Page, spec: Spec, grid, cells, backdrops, area: Rect, where:
         across = None if CONTENT in widths else area.columns(widths, gap=gap_x)
         down = [] if heights == CONTENT else area.rows(heights, gap=gap_y)
     except ValueError as reason:
-        raise PageFullError(f"{where}: the grid is {len(widths)} columns by {'content' if heights == CONTENT else len(heights)} rows, and the gaps between "
+        rows = "content" if heights == CONTENT else len(heights)
+        raise PageFullError(f"{where}: the grid is {len(widths)} columns by {rows} rows, and the gaps between "
                             f"them are wider than the {area.width} x {area.height} EMU of the body — fewer columns "
                             "or rows; nothing will shrink") from reason
     if across is None:
@@ -79,8 +79,8 @@ def lay_cells(page: Page, spec: Spec, grid, cells, backdrops, area: Rect, where:
     try:
         _lay(page, spec, (across, down), backdrops, cells, insets, seen, where)
     except PageFullError as reason:
-        raise PageFullError(
-            f"{reason}{'' if CONTENT in widths else _columns_that_fit(page, spec, area, widths, down, backdrops, cells, insets, gap_x, where)}") from reason
+        fits = "" if CONTENT in widths else _columns_that_fit(page, spec, area, widths, down, backdrops, cells, insets, gap_x, where)
+        raise PageFullError(f"{reason}{fits}") from reason
 
 
 def _lay(page: Page, spec: Spec, squares: tuple[list[Rect], list[Rect]], backdrops: list, cells: list,
