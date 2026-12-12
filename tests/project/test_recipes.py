@@ -198,6 +198,51 @@ if __name__ == "__main__":
     unittest.main()
 
 
+SUB_TABLES = '''out = "n.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "One"
+
+[[pages.rows]]
+weight = 2
+[[pages.rows.cells]]
+card = { heading = "a" }
+[pages.rows.cells.panel]
+heading = "p"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "Two"
+
+[[pages.rows]]
+[[pages.rows.cells]]
+card = { heading = "b" }
+
+[theme]
+accent = "red"
+'''
+SWAPPED = '[[pages]]\nkind = "recipe"\nrecipe = "r"\n'
+
+
+class ReplacingAPageWrittenAsSubTables(unittest.TestCase):
+    """A page's own tables (= `[[pages.rows]]`) belong to it: they go with it, and what stands after it stays."""
+
+    def test_the_whole_page_goes_and_the_next_page_stays(self) -> None:
+        written = recipes.replace_block(SUB_TABLES, 1, SWAPPED)
+        self.assertNotIn('heading = "a"', written)
+        self.assertIn('heading = "b"', written, "page 2 was touched")
+        self.assertIn(SWAPPED + '\n[[pages]]\nkind = "declare"\ntype = "compose"\ntitle = "Two"', written)
+
+    def test_the_last_page_goes_up_to_the_table_that_is_not_its_own(self) -> None:
+        written = recipes.replace_block(SUB_TABLES, 2, SWAPPED)
+        self.assertIn(SWAPPED + '\n[theme]\naccent = "red"', written)
+        self.assertNotIn('heading = "b"', written)
+        self.assertIn('heading = "a"', written, "page 1 was touched")
+
+
 # -- parts (= one compose cell kept once) --------------------------------------
 
 from pptx_agent_maker.project.files.recipes import expand_parts, load_parts  # noqa: E402
