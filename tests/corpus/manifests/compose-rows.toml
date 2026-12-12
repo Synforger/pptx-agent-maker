@@ -121,5 +121,5 @@ condition = "Each heading stands as tall as the longest of them, centred; each r
 rows = [
   { gap = "m", cells = [ { text = "Plan", role = "stage" }, { text = "Build and check what the plan asked for", role = "stage" }, { text = "Ship", role = "stage" } ] },
   { weight = 1, above = "s", gap = "m", cells = [ { figure = "wide.png" }, { figure = "wide.png" }, { figure = "wide.png" } ] },
-  { gap = "m", above = "s", cells = [ { text = "Agreed on Monday", role = "remark" }, { text = "Two weeks, then a review that may add a third week if the checks are not green by then", role = "remark" }, { text = "In June", role = "remark" } ] },
+  { gap = "m", above = "s", snug = true, cells = [ { text = "Agreed on Monday", role = "remark" }, { text = "Two weeks, then a review that may add a third week if the checks are not green by then", role = "remark" }, { text = "In June", role = "remark" } ] },
 ]
