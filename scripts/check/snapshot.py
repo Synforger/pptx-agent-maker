@@ -7,6 +7,8 @@
 
     snapshot.py            焼いて、残してある XML (= tests/corpus/snapshot/) を書き直す
     snapshot.py --check    焼いて、残してある XML と比べる (= 違えば終了コード 1)
+    snapshot.py --check --same-but-names
+                           図形の名前 (= `cNvPr` の `name`) だけ落として比べる。**並び順は落とさない**
 
 頁の XML のほかに、資料が節 (= PowerPoint の `p14:sectionLst`) を持てば、その節を `sections.xml` に、目次の木
 (= `customXml` の中の、根が `pam:outline` の部品) を持てば、その部品を `outline.xml` に残す。
@@ -175,6 +177,8 @@ _SHAPE_TAGS = frozenset({"sp", "pic", "graphicFrame", "cxnSp", "grpSp"})
 _REL = re.compile(r"<Relationship\b[^>]*>")
 _REL_ATTRIBUTE = re.compile(r'(\w+)="([^"]*)"')
 _PAGE_FILE = re.compile(r"page-\d+\.xml")
+#: 図形の名前の属性 (= `p:cNvPr` の `name`。名前を足す・直す変更が、頁のほかの所を動かさないことを確かめる時に落とす)
+_SHAPE_NAME = re.compile(r'(<p:cNvPr\b[^>]*?)\s+name="[^"]*"')
 
 Box = tuple[int, int, int, int]
 
@@ -242,6 +246,11 @@ def _overlap(first: Box | None, second: Box | None) -> bool:
     return _span_meets((first[0], first[2]), (second[0], second[2])) and _span_meets((first[1], first[3]), (second[1], second[3]))
 
 
+def without_names(xml: str) -> str:
+    """The page with the `name` of every shape taken off (= everything else, the order of the shapes too, is as it was)."""
+    return _SHAPE_NAME.sub(r"\1", xml)
+
+
 def same_shapes(kept_xml: str, baked_xml: str, kept_rels: str = "", baked_rels: str = "") -> bool:
     """Whether two baked pages draw the same shapes: the same ones, in the same up-and-down order where they lie over each other.
 
@@ -276,11 +285,13 @@ def _same_relationships(kept: str, baked: str) -> bool:
     return pointed(kept) == pointed(baked) and digests(kept) == digests(baked)
 
 
-def differences(kept: Path, baked: Path, *, ignoring_order: bool = False, tolerated: list[str] | None = None) -> list[str]:
+def differences(kept: Path, baked: Path, *, ignoring_order: bool = False, ignoring_names: bool = False,
+                tolerated: list[str] | None = None) -> list[str]:
     """What separates two snapshots: a line per file that changed, went missing, or is new.
 
     `ignoring_order` は、頁 (`page-NN.xml` とその `.rels`) を `same_shapes` で比べる (= 並び順だけの違いは違いに数えない)。
-    そう数えた頁の名前は `tolerated` へ入れる。
+    `ignoring_names` は、頁の図形の名前だけを落として比べる (= 並び順は落とさない。名前を足す変更が、名前のほかを動かして
+    いないことを見る)。どちらも、そう数えた頁の名前は `tolerated` へ入れる。
     """
     def files(root: Path) -> set[str]:
         return {str(path.relative_to(root)) for path in root.rglob("*") if path.is_file()}
@@ -293,6 +304,10 @@ def differences(kept: Path, baked: Path, *, ignoring_order: bool = False, tolera
             continue
         if ignoring_order and _only_in_another_order(kept, baked, name):
             if tolerated is not None and _PAGE_FILE.fullmatch(Path(name).name):
+                tolerated.append(name)
+            continue
+        if ignoring_names and _only_in_names(kept, baked, name):
+            if tolerated is not None:
                 tolerated.append(name)
             continue
         before = (kept / name).read_text(encoding="utf-8").splitlines()
@@ -317,6 +332,14 @@ def _only_in_another_order(kept: Path, baked: Path, name: str) -> bool:
     return same_shapes(read(kept, name), read(baked, name), read(kept, rels), read(baked, rels))
 
 
+def _only_in_names(kept: Path, baked: Path, name: str) -> bool:
+    """Whether a page of the two snapshots differs in the names of its shapes alone (= any other file is a difference)."""
+    if not _PAGE_FILE.fullmatch(Path(name).name):
+        return False
+    return (without_names((kept / name).read_text(encoding="utf-8"))
+            == without_names((baked / name).read_text(encoding="utf-8")))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true",
@@ -324,12 +347,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--same-shapes", action="store_true",
                         help="with --check: a page that draws the same shapes in another order (= where they do not "
                              "lie over each other) is not a difference")
+    parser.add_argument("--same-but-names", action="store_true",
+                        help="with --check: a page whose shapes differ in their names alone (= the order of the shapes "
+                             "is compared, as it is without this flag) is not a difference")
     parser.add_argument("--corpus", type=Path, default=CORPUS, help="the corpus to bake")
     parser.add_argument("--kept", type=Path, default=None,
                         help="where the snapshot is kept (default: <corpus>/snapshot)")
     args = parser.parse_args(argv)
-    if args.same_shapes and not args.check:
-        parser.error("--same-shapes compares with the kept snapshot: write it with --check")
+    if (args.same_shapes or args.same_but_names) and not args.check:
+        parser.error("--same-shapes and --same-but-names compare with the kept snapshot: write it with --check")
+    if args.same_shapes and args.same_but_names:
+        parser.error("--same-shapes and --same-but-names are two ways to compare: give one")
     kept = args.kept or args.corpus / "snapshot"
 
     started = time.monotonic()
@@ -343,11 +371,14 @@ def main(argv: list[str] | None = None) -> int:
         took = f"{time.monotonic() - started:.1f}s"
         if args.check:
             tolerated: list[str] = []
-            found = differences(kept, baked, ignoring_order=args.same_shapes, tolerated=tolerated)
+            found = differences(kept, baked, ignoring_order=args.same_shapes, ignoring_names=args.same_but_names,
+                                tolerated=tolerated)
             for line in found:
                 print(line)
             if args.same_shapes:
                 print(f"snapshot: {len(tolerated)} pages draw the same shapes in another order")
+            if args.same_but_names:
+                print(f"snapshot: {len(tolerated)} files differ in the names of their shapes alone")
             print(f"snapshot: {len(written)} files baked, {len(found)} differ from {kept} ({took})")
             return 1 if found else 0
         if kept.exists():

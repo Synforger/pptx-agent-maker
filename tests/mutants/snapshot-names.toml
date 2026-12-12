@@ -1,0 +1,44 @@
+# `snapshot.py --same-but-names`: what the comparison leaves out (= the name of a shape) and what it does not (= the order, the places, the words, the numbers, every other name).
+
+tests = ["tests/scripts/check/test_snapshot_names.py"]
+
+[[mutant]]
+name = "the names of the shapes are compared"
+file = "scripts/check/snapshot.py"
+old = '    return _SHAPE_NAME.sub(r"\1", xml)'
+new = "    return xml"
+
+[[mutant]]
+name = "the number of a shape is left out too"
+file = "scripts/check/snapshot.py"
+old = '''_SHAPE_NAME = re.compile(r'(<p:cNvPr\b[^>]*?)\s+name="[^"]*"')'''
+new = '''_SHAPE_NAME = re.compile(r'(<p:cNvPr\b[^>]*?)\s+(?:name|id)="[^"]*"')'''
+
+[[mutant]]
+name = "every name of the page is left out, not the names of its shapes"
+file = "scripts/check/snapshot.py"
+old = '''_SHAPE_NAME = re.compile(r'(<p:cNvPr\b[^>]*?)\s+name="[^"]*"')'''
+new = '''_SHAPE_NAME = re.compile(r'()\s+name="[^"]*"')'''
+
+[[mutant]]
+name = "the shapes may come in another order"
+file = "scripts/check/snapshot.py"
+old = '''    return (without_names((kept / name).read_text(encoding="utf-8"))
+            == without_names((baked / name).read_text(encoding="utf-8")))'''
+new = '''    return same_shapes(without_names((kept / name).read_text(encoding="utf-8")), without_names((baked / name).read_text(encoding="utf-8")))'''
+
+[[mutant]]
+name = "a file that is not a page is let through"
+file = "scripts/check/snapshot.py"
+old = '''    if not _PAGE_FILE.fullmatch(Path(name).name):
+        return False
+    return (without_names'''
+new = '''    if not _PAGE_FILE.fullmatch(Path(name).name):
+        return True
+    return (without_names'''
+
+[[mutant]]
+name = "the two ways of comparing are given together"
+file = "scripts/check/snapshot.py"
+old = "    if args.same_shapes and args.same_but_names:"
+new = "    if False:"
