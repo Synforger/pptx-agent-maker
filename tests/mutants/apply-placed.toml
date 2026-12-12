@@ -165,3 +165,15 @@ name = "a page taken by place is told of as a change of words"
 file = "src/pptx_agent_maker/review/take/apply.py"
 old = '    if raw.get("kind") == "declare" and raw.get("type") == "compose":'
 new = "    if False:"
+
+[[mutant]]
+name = "a fault of the tool while baking is read as a page that cannot be said"
+file = "src/pptx_agent_maker/review/take/apply.py"
+old = "    except ManifestError:\n        # 宣言が焼けない時"
+new = "    except Exception:\n        # 宣言が焼けない時"
+
+[[mutant]]
+name = "a page the manifest cannot bake is not kept as edited"
+file = "src/pptx_agent_maker/review/take/apply.py"
+old = "        unfaithful = list(placed)"
+new = "        unfaithful = []"

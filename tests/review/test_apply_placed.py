@@ -10,6 +10,7 @@ from __future__ import annotations
 #: its pages are the extras alone, so it asks for the body-less test type (= `tests/conftest.py`)
 BARE_PAGE_TYPE = True
 
+import copy
 import io
 import shutil
 import sys
@@ -17,6 +18,7 @@ import tempfile
 import tomllib
 import unittest
 import zipfile
+from unittest import mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -31,7 +33,8 @@ from pptx_agent_maker.__main__ import main  # noqa: E402
 from pptx_agent_maker._common.slide import read  # noqa: E402
 from pptx_agent_maker.layout.parts.elements import name_tag  # noqa: E402
 from pptx_agent_maker.project import create  # noqa: E402
-from pptx_agent_maker.review.take import placed  # noqa: E402
+from pptx_agent_maker.project.files.manifest import ManifestError  # noqa: E402
+from pptx_agent_maker.review.take import apply as applying, placed  # noqa: E402
 from pptx_agent_maker.review.take.drawn import DrawnShape  # noqa: E402
 
 DATA = Path(__file__).resolve().parents[1] / "data"
@@ -74,6 +77,36 @@ type = "compose"
 title = "複数行と数の頁"
 conclusion = "c"
 rows = [ { cells = [ { card = { heading = 1200, body = "あ\\nい\\nう" } }, { chart = { kind = "column", categories = ["Q1", "Q2"], series = [{ name = "N", values = [3, 5] }] } } ] } ]
+'''
+
+#: 型をマスに書いた頁 (= `flow` をマスに)。中の図形は、どれも外のマスの道を持つ。外のマスの語と同じ語が、中のノードにも在る
+FLOW_IN_A_CELL = '''specimen = "specimen.pptx"
+out = "inside.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "型をマスに書いた頁"
+conclusion = "c"
+no_figure = "words in boxes are all this page holds"
+rows = [ { cells = [ { card = { heading = "同じ", body = "そと" } }, { flow = { stages = [ { name = "始め", nodes = [["同じ", "三つ"], ["分ける", "直す"]] }, { name = "終わり", nodes = [["送る", "順に"]] } ] } } ] } ]
+'''
+
+#: 部品 (`[parts.<名前>]`) を名指したマスの頁。部品は展開した後の木で言われるので、頁の宣言の木と道がずれる
+PARTS = '''[parts.big]
+rows = [ { cells = [ { text = "{figure}" } ] }, { cells = [ { text = "{meaning}" } ] } ]
+'''
+
+PART_PAGE = '''specimen = "specimen.pptx"
+out = "part.pptx"
+
+[[pages]]
+kind = "declare"
+type = "compose"
+title = "部品の頁"
+conclusion = "c"
+no_figure = "words are all this page holds"
+rows = [ { cells = [ { part = "big", fill = { figure = "98%", meaning = "ほとんど" } }, { card = { heading = "98%", body = "そと" } } ] } ]
 '''
 
 #: 型で書いた頁 (= 流れ図)。中の語は、展開した後の木で言われるので、宣言の木とは対応しない
@@ -441,6 +474,165 @@ class ThePlaceOfAnEdit(unittest.TestCase):
         for changed in (series(("Q1", "Q3"), ("3", "5")), series(("Q1", "Q2"), ("3", "5"), "A title")):
             self.assertIsNone(self.edit([was], [shape("pam:chart:rows.0.cells.0:2", chart=changed)], raw))
         self.assertIsNone(self.edit([was], [shape("pam:chart:rows.0.cells.0:2", chart=series(("Q1", "Q2"), ("x", "5")))], raw))
+
+
+class ATypeWrittenInACell(unittest.TestCase):
+    """型をマスに書いた物の中で描いた図形は、全部、書いた人が宣言した所 (= 外のマスの道) を持つ。"""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = create(Path(self.tmp.name) / "project")
+        (self.root / "inside.toml").write_text(FLOW_IN_A_CELL, encoding="utf-8")
+        self.assertEqual(0, self._run("build", str(self.root), "inside", "--skip-checks")[0])
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _run(self, *argv: str) -> tuple[int, str]:
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            return main(list(argv)), out.getvalue()
+
+    def _runs(self, deck, words: str) -> list:
+        return [run for shape in deck.slides[0].shapes if shape.has_text_frame
+                for paragraph in shape.text_frame.paragraphs for run in paragraph.runs if run.text == words]
+
+    def test_every_shape_it_draws_is_named_at_the_cell_it_was_written_in(self) -> None:
+        names = [name_tag(shape.name) for shape in Presentation(str(self.root / "inside.pptx")).slides[0].shapes]
+        wheres = {named.where for named in names if named and named.where}
+        self.assertEqual({"rows.0.cells.0", "rows.0.cells.1"}, wheres)
+        flowing = [named for named in names if named and named.where == "rows.0.cells.1"]
+        self.assertGreaterEqual(len(flowing), 8)
+
+    def test_a_word_of_a_node_goes_into_the_cell_of_the_flow_and_not_into_another_cell(self) -> None:
+        path = self.root / "inside.pptx"
+        deck = Presentation(str(path))
+        self._runs(deck, "三つ")[0].text = "四つ"
+        deck.save(str(path))
+        code, said = self._run("review", str(self.root), "inside.pptx", "--apply")
+        self.assertEqual(0, code, said)
+        cells = tomllib.loads((self.root / "inside.toml").read_text(encoding="utf-8"))["pages"][0]["rows"][0]["cells"]
+        self.assertEqual(["同じ", "そと"], [cells[0]["card"]["heading"], cells[0]["card"]["body"]])
+        self.assertIn(["同じ", "四つ"], cells[1]["flow"]["stages"][0]["nodes"])
+
+    def test_the_same_word_in_the_cell_beside_is_not_taken_for_the_one_in_the_node(self) -> None:
+        path = self.root / "inside.pptx"
+        deck = Presentation(str(path))
+        self._runs(deck, "同じ")[1].text = "違う"
+        deck.save(str(path))
+        code, said = self._run("review", str(self.root), "inside.pptx", "--apply")
+        self.assertEqual(0, code, said)
+        cells = tomllib.loads((self.root / "inside.toml").read_text(encoding="utf-8"))["pages"][0]["rows"][0]["cells"]
+        self.assertEqual("同じ", cells[0]["card"]["heading"])
+        self.assertEqual("違う", cells[1]["flow"]["stages"][0]["nodes"][0][0])
+
+
+    def _edited_node(self) -> None:
+        path = self.root / "inside.pptx"
+        deck = Presentation(str(path))
+        self._runs(deck, "三つ")[0].text = "四つ"
+        deck.save(str(path))
+
+    def test_a_page_the_manifest_cannot_bake_is_kept_as_edited(self) -> None:
+        """宣言が焼けない (= 頁の止める文) 時は、どの頁が悪いか分からないので、戻した頁を全部、人が整えた版を正にする。"""
+        self._edited_node()
+        real = applying.build
+        calls = []
+
+        def stops_once(workspace, manifest):
+            calls.append(manifest.out)
+            if len(calls) == 1:
+                raise ManifestError("page 1 of the manifest: a stop")
+            return real(workspace, manifest)
+
+        with mock.patch.object(applying, "build", side_effect=stops_once):
+            code, said = self._run("review", str(self.root), "inside.pptx", "--apply")
+        self.assertEqual(0, code, said)
+        self.assertEqual("import", tomllib.loads((self.root / "inside.toml").read_text(encoding="utf-8"))["pages"][0]["kind"])
+
+    def test_a_fault_of_the_tool_while_baking_is_not_read_as_a_page_that_cannot_be_said(self) -> None:
+        self._edited_node()
+        before = (self.root / "inside.toml").read_bytes()
+        real, calls = applying.build, []
+
+        def faults_once(workspace, manifest):
+            calls.append(manifest.out)
+            if len(calls) == 1:
+                raise RuntimeError("a fault")
+            return real(workspace, manifest)
+
+        with mock.patch.object(applying, "build", side_effect=faults_once):
+            code, said = self._run("review", str(self.root), "inside.pptx", "--apply")
+        self.assertNotEqual(0, code, said)
+        self.assertEqual(before, (self.root / "inside.toml").read_bytes())
+
+
+class APartNamedInACell(unittest.TestCase):
+    """部品を名指したマス: 図形の道は部品を展開した後の木の道で、manifest の生の宣言とずれる ― 別の所へ書かない。"""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = create(Path(self.tmp.name) / "project")
+        (self.root / "recipes.toml").write_text(PARTS, encoding="utf-8")
+        (self.root / "part.toml").write_text(PART_PAGE, encoding="utf-8")
+        self.assertEqual(0, self._run("build", str(self.root), "part", "--skip-checks")[0])
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _run(self, *argv: str) -> tuple[int, str]:
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            return main(list(argv)), out.getvalue()
+
+    def test_a_word_the_part_draws_is_not_written_into_another_cell_that_stands_where_its_path_leads(self) -> None:
+        path = self.root / "part.pptx"
+        deck = Presentation(str(path))
+        run = next(run for shape in deck.slides[0].shapes if shape.has_text_frame
+                   for paragraph in shape.text_frame.paragraphs for run in paragraph.runs if run.text == "ほとんど")
+        run.text = "ほぼ全部"
+        deck.save(str(path))
+        code, said = self._run("review", str(self.root), "part.pptx", "--apply")
+        self.assertEqual(0, code, said)
+        page = tomllib.loads((self.root / "part.toml").read_text(encoding="utf-8"))["pages"][0]
+        self.assertEqual("98%", page["rows"][0]["cells"][1]["card"]["heading"])
+        edited = [shape.text_frame.text for shape in Presentation(str(path)).slides[0].shapes if shape.has_text_frame]
+        self.assertEqual(0, self._run("build", str(self.root), "part", "--skip-checks")[0])
+        built = [shape.text_frame.text for shape in Presentation(str(path)).slides[0].shapes if shape.has_text_frame]
+        self.assertEqual(edited, built)
+
+    def test_the_word_a_part_is_filled_with_is_written_where_the_manifest_has_it(self) -> None:
+        path = self.root / "part.pptx"
+        deck = Presentation(str(path))
+        run = next(run for shape in deck.slides[0].shapes if shape.has_text_frame
+                   for paragraph in shape.text_frame.paragraphs for run in paragraph.runs if run.text == "ほとんど")
+        run.text = "ほぼ全部"
+        deck.save(str(path))
+        self.assertEqual(0, self._run("review", str(self.root), "part.pptx", "--apply")[0])
+        page = tomllib.loads((self.root / "part.toml").read_text(encoding="utf-8"))["pages"][0]
+        self.assertEqual("ほぼ全部", page["rows"][0]["cells"][0]["fill"]["meaning"])
+
+
+    def test_a_write_that_landed_in_another_cell_is_not_kept_because_the_page_is_baked_again(self) -> None:
+        """⚠ 道がずれて別のマスに書けてしまった時の網 (= 焼き直しで直した版と合わなければ、頁は人が整えた版を正にする)。"""
+        path = self.root / "part.pptx"
+        deck = Presentation(str(path))
+        run = next(run for shape in deck.slides[0].shapes if shape.has_text_frame
+                   for paragraph in shape.text_frame.paragraphs for run in paragraph.runs if run.text == "ほとんど")
+        run.text = "ほぼ全部"
+        deck.save(str(path))
+
+        def wrongly(raw, old, new, keep):
+            page = copy.deepcopy(raw)
+            page["rows"][0]["cells"][1]["card"]["heading"] = "ほぼ全部"
+            return placed.Placed(page, "words", ())
+
+        with mock.patch.object(applying, "place_edit", side_effect=wrongly):
+            code, said = self._run("review", str(self.root), "part.pptx", "--apply")
+        self.assertEqual(0, code, said)
+        page = tomllib.loads((self.root / "part.toml").read_text(encoding="utf-8"))["pages"][0]
+        self.assertEqual("import", page["kind"])
+        self.assertIn("cannot say all of the edit", said)
 
 
 class AFlowPageIsTakenInAsBefore(unittest.TestCase):

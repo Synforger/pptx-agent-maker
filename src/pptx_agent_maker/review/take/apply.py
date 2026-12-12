@@ -31,6 +31,7 @@ import tempfile
 import tomllib
 import zipfile
 from dataclasses import dataclass, field
+from dataclasses import replace as with_
 from datetime import datetime
 from pathlib import Path
 
@@ -40,6 +41,7 @@ from ..._common.page_label import page_label
 from ..._common.slide import first_slide_number, read
 from ..._common.archive import Archive
 from ..._common.xml_part import load_part_text
+from ...deck.build import build
 from ...deck.pages.swap import NS, pictures
 from ...project.files.manifest import Manifest, ManifestError
 from ...project.files.recipes import dump, page_block_end, toml_key
@@ -254,18 +256,14 @@ def _keep_what_bakes_as_edited(workspace, staged: Path, text: str, pages: list[d
     """
     if not placed:
         return
-    from dataclasses import replace as with_
-
-    from ...deck.build import build
-
     try:
         staged.write_text(_rewrite(text, pages), encoding="utf-8")
         with tempfile.TemporaryDirectory() as scratch:
             built = _pages(build(workspace, with_(Manifest.load(staged), assets=assets,
                                                   out=str(Path(scratch) / "check.pptx"))))
         unfaithful = [one for one in placed if _read_as(built[one.at], theirs[one.edited]) is not None]
-    except Exception:
-        # 宣言が焼けない時は、どの頁が悪いか分からない (= 止める文は頁の名を言うが、型が違う)。戻した頁を全部凍らせる
+    except ManifestError:
+        # 宣言が焼けない時 (= 頁の止める文は `build` が `ManifestError` に包む) は、どの頁が悪いか分からない。戻した頁を全部凍らせる
         unfaithful = list(placed)
     for one in unfaithful:
         pages[one.at] = {"kind": "import", "deck": shelf, "page": one.edited + 1, "why": "PowerPoint で整えた頁"}
@@ -390,10 +388,6 @@ def _verify(workspace, staged: Path, edited: Path, *, assets: str, first_number:
     ⚠ 仮の manifest は名前が違うので、素材の folder は元の manifest のものを渡す
     (= 渡さないと、仮の名前の folder を探して絵が見つからない)。
     """
-    from dataclasses import replace as with_
-
-    from ...deck.build import build
-
     manifest = with_(Manifest.load(staged), assets=assets)
     with tempfile.TemporaryDirectory() as scratch:
         built = build(workspace, with_(manifest, out=str(Path(scratch) / "check.pptx")))
