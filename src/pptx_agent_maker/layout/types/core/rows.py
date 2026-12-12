@@ -478,13 +478,14 @@ def lay_cells(page: Page, spec: Spec, grid, cells, backdrops, area: Rect, where:
     if not cells:
         raise PageTypeError(f"{where}: `cells` is empty — write at least one [[cells]]")
     try:
-        across = (_content_columns(page, spec, area, widths, heights, cells, backdrops, insets, gap_x, where)
-                  if CONTENT in widths else area.columns(widths, gap=gap_x))
+        across = None if CONTENT in widths else area.columns(widths, gap=gap_x)
         down = [] if heights == CONTENT else area.rows(heights, gap=gap_y)
     except ValueError as reason:
         raise PageFullError(f"{where}: the grid is {len(widths)} columns by {'content' if heights == CONTENT else len(heights)} rows, and the gaps between "
                             f"them are wider than the {area.width} x {area.height} EMU of the body — fewer columns "
                             "or rows; nothing will shrink") from reason
+    if across is None:
+        across = _content_columns(page, spec, area, widths, heights, cells, backdrops, insets, gap_x, where)
     if heights == CONTENT:
         down = _content_rows(page, spec, area, across, backdrops, cells, insets, gap_y, where)
     try:

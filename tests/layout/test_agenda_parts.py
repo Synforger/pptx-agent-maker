@@ -237,6 +237,51 @@ class ANumberedCard(unittest.TestCase):
         self.assertEqual([palette.edge(palette.band)], [e.colour for e in self.of(page, "numbered_disc")])
         self.assertEqual([palette.ink], [e.colour for e in self.of(page, "numbered_name")])
 
+    def test_the_disc_stands_in_the_middle_of_the_card_and_the_words_stand_beside_it_inside_its_pad(self) -> None:
+        page = self.page({"number": 1, "name": "One", "summary": "line"})
+        (card,), (disc,), (name,) = (self.of(page, kind) for kind in ("numbered_card", "numbered_disc", "numbered_name"))
+        s = DEFAULT.spacing
+        self.assertEqual(card.rect.top + (card.rect.height - disc.rect.height) // 2, disc.rect.top)
+        self.assertEqual(card.rect.left + s.gap_m, disc.rect.left)
+        self.assertEqual(disc.rect.right + s.gap_m, name.rect.left)
+        self.assertEqual(card.rect.right - s.pad, name.rect.right)
+
+    def test_the_number_is_set_in_the_middle_of_its_disc_in_bold(self) -> None:
+        page = self.page({"number": 7, "name": "One"})
+        (disc,), (number,) = self.of(page, "numbered_disc"), self.of(page, "numbered_number")
+        self.assertEqual(disc.rect, number.rect)
+        self.assertEqual(("center", True), (number.align, number.bold))
+
+    def test_the_name_is_bold_and_the_cards_have_rounded_corners(self) -> None:
+        page = self.page({"number": 1, "name": "One", "summary": "line"})
+        self.assertTrue(all(e.bold for e in self.of(page, "numbered_name")))
+        self.assertFalse(any(e.bold for e in self.of(page, "numbered_summary")))
+        self.assertTrue(all(e.rounded for e in self.of(page, "numbered_card")))
+
+    def test_a_marked_card_in_a_tone_that_carries_its_colour_takes_the_colour_for_the_disc_and_the_name(self) -> None:
+        palette = DEFAULT.palette
+        page = self.page({"number": 1, "name": "One", "marked": True, "tone": "good"})
+        (card,), (disc,), (number,), (name,) = (self.of(page, kind) for kind in (
+            "numbered_card", "numbered_disc", "numbered_number", "numbered_name"))
+        fill = page.ground("good", DEFAULT.type.heading, True)[0]
+        self.assertEqual(fill, disc.colour)
+        self.assertEqual(palette.thinned(palette.FAINT, fill), card.colour)
+        self.assertEqual(palette.words_on(disc.colour, DEFAULT.type.heading, True), number.colour)
+
+    def test_the_number_is_in_the_colour_that_reads_on_its_disc_whatever_the_disc_is(self) -> None:
+        palette = DEFAULT.palette
+        for tone in ("band", "good", "bad", None):
+            with self.subTest(tone=tone):
+                card = {"number": 1, "name": "One", "marked": True, **({"tone": tone} if tone else {})}
+                page = self.page(card)
+                (disc,), (number,) = self.of(page, "numbered_disc"), self.of(page, "numbered_number")
+                self.assertEqual(palette.words_on(disc.colour, DEFAULT.type.heading, True), number.colour)
+
+    def test_the_cards_that_are_not_marked_are_always_grey(self) -> None:
+        palette = DEFAULT.palette
+        page = self.page({"number": 1, "name": "One"}, {"number": 2, "name": "Two", "marked": True, "tone": "band"})
+        self.assertEqual([palette.rule, palette.edge(palette.band)], [e.colour for e in self.of(page, "numbered_disc")])
+
     def test_no_line_under_the_name_leaves_the_name_in_the_middle(self):
         page = self.page({"number": 1, "name": "One"})
         (card,), (disc,), (name,) = (self.of(page, kind) for kind in ("numbered_card", "numbered_disc", "numbered_name"))

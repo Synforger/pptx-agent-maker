@@ -50,6 +50,10 @@ class ABoardIsAnEmptyRowThenItsTable(unittest.TestCase):
         self.assertEqual(table.bottom + DEFAULT.spacing.gap_s, points.top)
         self.assertEqual(points.bottom + DEFAULT.spacing.gap_s, named(built, "How to read").rect.top)
 
+    def test_the_reading_takes_what_is_left_of_the_body_in_a_deck_that_sets_the_body_at_the_top(self) -> None:
+        built = self.board(note="How to read")
+        self.assertEqual(built.body.bottom, named(built, "How to read").rect.bottom)
+
     def test_the_columns_of_the_table_are_read(self) -> None:
         shares = self.board(table_columns=[1, 3])
         even = self.board()

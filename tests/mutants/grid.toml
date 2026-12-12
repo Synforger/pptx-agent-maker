@@ -393,8 +393,8 @@ new = '''    if False:
 [[mutant]]
 name = "the columns of a grid are set apart by the gap down"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "else area.columns(widths, gap=gap_x))"
-new = "else area.columns(widths, gap=gap_y))"
+old = "else area.columns(widths, gap=gap_x)"
+new = "else area.columns(widths, gap=gap_y)"
 
 [[mutant]]
 name = "the share of a column or a row is not read"

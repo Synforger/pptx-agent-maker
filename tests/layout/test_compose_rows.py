@@ -383,6 +383,22 @@ class AGridAsTallAsItsCells(Refusing):
         self.refused_grid([{"at": [1, 1], "chart": {"kind": "column", "categories": ["a"], "series": [
             {"name": "s", "values": [1]}]}}, {"at": [1, 2], **PICTURE}], "cannot be told from its width")
 
+    def test_a_column_of_content_holding_no_text_is_refused(self) -> None:
+        cells = [{"at": [1, 1], **card("A", "a")}, {"at": [1, 2], **PICTURE}]
+        with self.assertRaises(PageTypeError) as stopped:
+            build({"type": "compose", "title": "A page", "grid": {"columns": ["content", 1], "rows": "content"},
+                   "cells": cells})
+        self.assertIn("takes the width of the words a text holds", str(stopped.exception))
+
+    def test_a_column_of_content_with_no_cell_standing_in_it_alone_and_a_grid_of_nothing_else_are_refused(self) -> None:
+        for columns, cells, words in (
+                (["content", 1], [{"at": [1, 1], "span": [1, 2], **text("x")}], "no cell stands in it alone"),
+                (["content", "content"], [{"at": [1, 1], **text("a")}, {"at": [1, 2], **text("b")}], "all \"content\"")):
+            with self.subTest(columns=columns), self.assertRaises(PageTypeError) as stopped:
+                build({"type": "compose", "title": "A page", "no_figure": "x",
+                       "grid": {"columns": columns, "rows": "content"}, "cells": cells})
+            self.assertIn(words, str(stopped.exception))
+
     def test_rows_as_shares_are_written_as_before_and_other_words_are_refused(self) -> None:
         self.grid([{"at": [1, 1], **card("A", "a")}, {"at": [1, 2], **PICTURE}], rows=[1]).build()
         with self.assertRaises(PageTypeError) as stopped:
