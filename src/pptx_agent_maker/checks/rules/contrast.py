@@ -96,10 +96,11 @@ def _ground(shape: Shape, below: list[Shape], page: BuiltSlide, palette: Palette
             continue
         if under.kind == "pic":
             return None  # 絵の上の字は、絵のどこに乗るかで決まる
-        if under.kind == "graphicFrame":
-            chart = page.chart_of(under)
-            fill = (_chart_fill(chart, palette) if chart is not None
-                    else _cell_fill(under, middle_x, middle_y, palette))
+        chart = page.chart_of(under) if under.kind == "graphicFrame" else None
+        if chart is not None:
+            fill = _chart_fill(chart, palette)
+        elif under.kind == "graphicFrame":
+            fill = _cell_fill(under, middle_x, middle_y, palette)
         else:
             properties = SHAPE_PROPERTIES.search(under.xml)
             fill = _fill(properties.group(1), palette) if properties else None

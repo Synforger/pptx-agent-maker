@@ -61,8 +61,8 @@ new = '        if not (under.left <= middle_x <= under.right and under.top <= mi
 [[mutant]]
 name = "a chart paints nothing"
 file = "src/pptx_agent_maker/checks/rules/contrast.py"
-old = 'fill = (_chart_fill(chart, palette) if chart is not None'
-new = 'fill = (None if chart is not None'
+old = 'fill = _chart_fill(chart, palette)'
+new = 'fill = None'
 
 [[mutant]]
 name = "the fill of an axis is the fill of the chart"
