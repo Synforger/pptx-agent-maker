@@ -1,5 +1,6 @@
-# The agenda `look = "cards"`, the same page set with its parts (an `outline` whose lines each carry their own bullet, indent and
-# colour, and `numbered` cards with a disc), and the colours those parts take.
+# The agenda `look = "cards"`, and the same page written as its parts (an `outline` whose lines each carry their own bullet, indent
+# and colour, and `numbered` cards with a disc) with the gaps the type names (`gap`, `above`): the two draw the same shapes.
+# The third page shows the colours the parts take.
 
 specimen = "specimen.pptx"
 out = "agenda-cards.pptx"
@@ -24,6 +25,7 @@ title = "The same agenda, set with an outline and numbered cards"
 no_figure = "asked for the agenda alone"
 
 [[pages.rows]]
+gap = "l"
 [[pages.rows.cells]]
 weight = 11
 outline = [
@@ -44,22 +46,26 @@ outline = [
 weight = 10
 [[pages.rows.cells.rows]]
 [[pages.rows.cells.rows.cells]]
-text = "Agenda"
+text = "アジェンダ"
 role = "label"
 [[pages.rows.cells.rows]]
 weight = 1
+above = "m"
 [[pages.rows.cells.rows.cells]]
 numbered = { number = 1, name = "Background", summary = "why it was made" }
 [[pages.rows.cells.rows]]
 weight = 1
+above = "s"
 [[pages.rows.cells.rows.cells]]
 numbered = { number = 2, name = "Method", summary = "how it works", marked = true }
 [[pages.rows.cells.rows]]
 weight = 1
+above = "s"
 [[pages.rows.cells.rows.cells]]
 numbered = { number = 3, name = "Results" }
 [[pages.rows.cells.rows]]
 weight = 1
+above = "s"
 [[pages.rows.cells.rows.cells]]
 numbered = { number = 4, name = "Appendix", summary = "the details" }
 
@@ -70,6 +76,7 @@ title = "The colours the parts take: a marked card, a card in a tone, in a pale 
 no_figure = "asked for the agenda alone"
 
 [[pages.rows]]
+gap = "l"
 [[pages.rows.cells]]
 weight = 11
 outline = [
@@ -87,9 +94,11 @@ weight = 1
 numbered = { number = 1, name = "Marked", summary = "the accent", marked = true }
 [[pages.rows.cells.rows]]
 weight = 1
+above = "s"
 [[pages.rows.cells.rows.cells]]
 numbered = { number = 2, name = "A card in a tone", summary = "tone = good", marked = true, tone = "good" }
 [[pages.rows.cells.rows]]
 weight = 1
+above = "s"
 [[pages.rows.cells.rows.cells]]
 numbered = { number = 3, name = "A card in a pale tone", summary = "tone = band", marked = true, tone = "band" }

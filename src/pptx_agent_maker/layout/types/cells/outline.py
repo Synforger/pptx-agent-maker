@@ -10,7 +10,7 @@
 なる)。印の幅は字下げの段ごとに一番広い物に揃い、同じ段の字の頭が揃う。行が多くて高さが足りなければ、箱は止まる
 (= 縮めない)。
 
-要素の種類の名前 (`agenda_mark`・`agenda_item`) は、書き出しが印の字を読む名前 (= `write/pptx/_words.py`)。
+要素の種類の名前 (`outline_mark`・`outline_line`) は、書き出しが印の字を読む名前 (= `write/pptx/_words.py`)。
 """
 
 from __future__ import annotations
@@ -88,10 +88,10 @@ class Outline(Part):
             # 印は、字の箱の左の余白と同じだけ一覧の端から下げる (= 印の箱は余白なし。揃えないと印が列の外へ出る)
             left = room.stood.left + each.indent + s.text_inset
             if line.bullet:
-                page.elements.append(Text("agenda_mark", Rect(left, top, each.bullet_width, theme.line_height(each.size)),
+                page.elements.append(Text("outline_mark", Rect(left, top, each.bullet_width, theme.line_height(each.size)),
                                           line.bullet, each.size, _colour(page, line.bullet_tone, each.size, line.bold)))
             left += each.bullet_width
-            page.elements.append(Text("agenda_item", Rect(left, top, room.stood.right - left, each.height), line.text,
+            page.elements.append(Text("outline_line", Rect(left, top, room.stood.right - left, each.height), line.text,
                                       each.size, _colour(page, line.tone, each.size, line.bold), bold=line.bold))
             top += each.height
         return room.stood

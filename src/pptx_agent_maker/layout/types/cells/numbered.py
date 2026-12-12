@@ -8,7 +8,7 @@
 その色で、薄い地の役は地そのものをカードの地にして、丸はその地を濃くした色、題は本文の色にする)。数字の色は丸の色で
 読める方。枠は引かない。
 
-要素の種類の名前 (`agenda_card` ほか) は、書き出しが数字を丸の中央に置く名前 (= `write/pptx/_words.py`)。
+要素の種類の名前 (`numbered_card` ほか) は、書き出しが数字を丸の中央に置く名前 (= `write/pptx/_words.py`)。
 """
 
 from __future__ import annotations
@@ -62,15 +62,15 @@ class Numbered(Part):
         words = _words(page, rect, circle)
         width = max(words.width - 2 * s.text_inset, 1)
         named, said = _stands(page, read, width)
-        page.elements.append(Fill("agenda_card", rect, card, rounded=True))
-        page.elements.append(Ellipse("agenda_disc", circle, disc_colour))
-        page.elements.append(Text("agenda_number", circle, str(read["number"]), t.heading, number_colour, bold=True,
+        page.elements.append(Fill("numbered_card", rect, card, rounded=True))
+        page.elements.append(Ellipse("numbered_disc", circle, disc_colour))
+        page.elements.append(Text("numbered_number", circle, str(read["number"]), t.heading, number_colour, bold=True,
                                   align="center"))
         top = words.top + (words.height - named - said) // 2
-        page.elements.append(Text("agenda_chapter", Rect(words.left, top, words.width, named), str(read["name"]),
+        page.elements.append(Text("numbered_name", Rect(words.left, top, words.width, named), str(read["name"]),
                                   t.stage, name_colour, bold=True))
         if read.get("summary"):
-            page.elements.append(Text("agenda_summary", Rect(words.left, top + named, words.width, said),
+            page.elements.append(Text("numbered_summary", Rect(words.left, top + named, words.width, said),
                                       str(read["summary"]), t.body, name_colour))
         return rect
 

@@ -261,10 +261,10 @@ class WhatItRefuses(unittest.TestCase):
         # 一覧 (= 2 行) は収まり、章の箱 2 つが段の高さに収まらない
         rows = [row({"figure": SQUARE}, {"agenda": {"buckets": [["One", []], ["Two", []]]}}, weight=1),
                 row({"figure": WIDE}, weight=6)]
-        self.refused(rows, "compose: row 1, cell 2: agenda: chapter 1 needs", error=PageFullError)
+        self.refused(rows, "compose: row 1, cell 2: row 1, cell 1: this card needs", error=PageFullError)
         listed = [row({"figure": SQUARE}, {"agenda": {"buckets": [["One", ["a", "b", "c"]]]}}, weight=1),
                   row({"figure": WIDE}, weight=6)]
-        self.refused(listed, "compose: row 1, cell 2: agenda: the list of items needs", error=PageFullError)
+        self.refused(listed, "compose: row 1, cell 2: compose: row 1, cell 1: this points needs", error=PageFullError)
 
     def test_a_nested_cell_names_its_whole_path(self):
         self.refused([row({"rows": [row(card("A")), row({"weight": 1})]})],

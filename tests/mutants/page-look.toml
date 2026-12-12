@@ -167,12 +167,6 @@ old = "    area, trailing = reserve_trailing(page, spec, area, owned)"
 new = "    trailing = None"
 
 [[mutant]]
-name = "the chapters of an agenda stay as tall as their words"
-file = "src/pptx_agent_maker/layout/types/bodies/skeleton.py"
-old = '        cell = band if page.theme.box_height == "page" else band.split_top(tall)[0]'
-new = "        cell = band.split_top(tall)[0]"
-
-[[mutant]]
 name = "a compose of text height grows"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
 old = "    if page.theme.box_height != \"page\":\n        return False\n    part = held(cell)"

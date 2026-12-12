@@ -31,7 +31,7 @@ def _text(slide, element: Text, theme: Theme) -> None:
         frame.auto_size = MSO_AUTO_SIZE.NONE
     if element.kind in {"label", "lane", "marker"}:
         frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = Emu(0)
-    elif element.kind == "agenda_mark":
+    elif element.kind == "outline_mark":
         # 目次の小項目の印は、 隣の字の箱と同じ高さに乗るよう上下の余白を残し、 左右だけ 0 にする
         frame.margin_left = frame.margin_right = Emu(0)
     elif theme.spacing.text_inset != DEFAULT.spacing.text_inset:
@@ -43,7 +43,7 @@ def _text(slide, element: Text, theme: Theme) -> None:
         # 字の塊そのものとして線や点に寄せる。余白を残すと字が枠の上端から下がり、横の線の上の言葉が線に乗った
         frame.margin_top = frame.margin_bottom = Emu(0)
     frame.vertical_anchor = MSO_ANCHOR.MIDDLE if element.middle or element.kind in {
-        "band_text", "title", "caption", "label", "lane", "stage", "marker", "agenda_number"} else MSO_ANCHOR.TOP
+        "band_text", "title", "caption", "label", "lane", "stage", "marker", "numbered_number"} else MSO_ANCHOR.TOP
     # 題は、乗るレイアウトに題の枠が在れば、その枠として書く (= 色・書体・太さはテンプレートのもの)
     titled = element.kind == "title" and theme.under.title
     for index, line in enumerate(element.text.split("\n")):
