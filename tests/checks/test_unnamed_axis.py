@@ -32,7 +32,7 @@ def said(*pages, config=None) -> list[tuple[int, str]]:
 
 class BothAxes(unittest.TestCase):
     def test_a_chart_with_no_axis_names_is_said_once(self) -> None:
-        for kind in ("column", "line", "area", "stacked_area", "stacked", "bar", "waterfall"):
+        for kind in ("column", "line", "area", "stacked_area", "stacked", "bar", "waterfall", "histogram"):
             with self.subTest(kind):
                 self.assertEqual([(1, "unnamed_axis")], said(page({"kind": kind})))
 
@@ -59,6 +59,22 @@ class BothAxes(unittest.TestCase):
         self.assertEqual([], said(page({"kind": "scatter"})))
         self.assertEqual([], said(page({"kind": "pie"})))
         self.assertEqual([], said(page({"kind": "donut"})))
+
+    def test_a_histogram_names_the_count_up_and_the_measure_across(self) -> None:
+        self.assertEqual([], said(page({"kind": "histogram", "y": "People", "x": "Age (years)"})))
+        for chart, key in (({"kind": "histogram", "x": "Age (years)"}, "the value axis in `y`"),
+                           ({"kind": "histogram", "y": "People"}, "the category axis in `x`")):
+            with self.subTest(chart):
+                found = unnamed_axis.run(SimpleNamespace(entries=[page(chart)]), None, {})
+                self.assertEqual(1, len(found))
+                self.assertIn(key, found[0].why)
+
+    def test_a_bubble_chart_and_a_radar_are_not_said_for_their_own_reasons(self) -> None:
+        """A bubble chart cannot be built without `x` and `y` (= the type stops it, as for a scatter), and a radar's
+        axes are its rings and its spokes' names: the type refuses `x` and `y`, so the check would ask for a key
+        that cannot be written."""
+        self.assertEqual([], said(page({"kind": "bubble"})))
+        self.assertEqual([], said(page({"kind": "radar"})))
 
     def test_a_chart_in_a_cell_is_said_once_for_each_chart_on_its_page(self) -> None:
         cells = {"type": "compose", "title": "Two charts",
