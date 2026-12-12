@@ -32,7 +32,7 @@ from pptx_agent_maker.checks.rules import near_alignment  # noqa: E402
 from pptx_agent_maker.layout.geometry import Rect  # noqa: E402
 from pptx_agent_maker.layout.parts.page import Page, PageFullError  # noqa: E402
 from pptx_agent_maker.layout.tokens import theme_from  # noqa: E402
-from pptx_agent_maker.layout.types.core import rows as rows_module  # noqa: E402
+from pptx_agent_maker.layout.types.core import grid_squares, rows as rows_module  # noqa: E402
 from pptx_agent_maker.layout.types.core.rows import GRID_INSET, GRID_KEEP_SHARE  # noqa: E402
 from pptx_agent_maker.layout.types.core.frame import legend_cells  # noqa: E402
 from pptx_agent_maker.layout.types.core.read import Spec  # noqa: E402
@@ -687,11 +687,11 @@ class AGridThatStopsSaysWhichColumnsFit(unittest.TestCase):
         self.assertIn("nothing will shrink", self.stopped(cells, tighter))
 
     def test_columns_cannot_be_found_for_needs_that_add_up_to_more_than_the_body(self) -> None:
-        self.assertIsNone(rows_module._widths_near([100, 100], [(0, 0, 150), (1, 1, 150)]))
+        self.assertIsNone(grid_squares.widths_near([100, 100], [(0, 0, 150), (1, 1, 150)]))
 
     def test_a_column_below_what_it_needs_is_raised_and_the_ones_with_room_pay_for_it_by_their_room(self) -> None:
-        self.assertEqual([150.0, 50.0], rows_module._widths_near([100, 100], [(0, 0, 150)]))
-        widths = rows_module._widths_near([100, 100, 100], [(0, 0, 150), (1, 1, 90)])
+        self.assertEqual([150.0, 50.0], grid_squares.widths_near([100, 100], [(0, 0, 150)]))
+        widths = grid_squares.widths_near([100, 100, 100], [(0, 0, 150), (1, 1, 90)])
         self.assertEqual(150, widths[0])
         self.assertGreaterEqual(widths[1], 90)
         self.assertAlmostEqual(300, sum(widths))

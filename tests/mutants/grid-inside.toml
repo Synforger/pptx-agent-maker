@@ -32,8 +32,8 @@ new = "lay_cells(page, spec, read[\"grid\"], read[\"cells\"], read.get(\"backdro
 
 [[mutant]]
 name = "every cell of a grid keeps the room of a cell on a backdrop"
-file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "    return on_backdrop if _squares(first, last) & backed else bare"
+file = "src/pptx_agent_maker/layout/types/core/grid_squares.py"
+old = "    return on_backdrop if squares_of(first, last) & backed else bare"
 new = "    return on_backdrop"
 
 [[mutant]]
