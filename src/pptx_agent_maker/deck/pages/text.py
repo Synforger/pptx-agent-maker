@@ -12,6 +12,8 @@ import html
 import re
 from pathlib import Path
 
+from ...layout.parts.elements import name_tag
+
 
 class ReplacementMissed(ValueError):
     """The text to replace was not on the slide."""
@@ -52,18 +54,41 @@ def words(slide: Path) -> list[str]:
             for m in re.finditer(r"<a:t\b[^>]*(?<!/)>(.*?)</a:t>", text, re.S)]
 
 
-def drop_annotation_marks(slide: Path) -> int:
-    """Remove the red call-out boxes an imported page brought with it.
+#: 注目マークの赤 (= 人が過去の資料に手で置いた枠の線の色)
+MARK_REDS = ("FF0000", "C00000")
+_SHAPE = re.compile(r"<p:sp>.*?</p:sp>", re.S)
+#: 線 (`a:ln`) の塗りに赤が在る図形 (= 地や字の赤は線ではない)
+_RED_LINE = re.compile(r'<a:ln\b[^>]*>(?:(?!</a:ln>).)*?<a:srgbClr val="(?:%s)"' % "|".join(MARK_REDS), re.S)
+#: 中身のある字 (= 空の run と、自己終了の `<a:t/>` は字ではない)
+_WORDS = re.compile(r"<a:t\b[^>]*(?<!/)>[^<]*\S[^<]*</a:t>")
+_SHAPE_NAME = re.compile(r'<p:cNvPr\b[^>]*?\bname="([^"]*)"')
 
-    輸入した頁の注目マークは、元の絵を指していたもの。別の内容の上に残ると嘘になる。
+
+def drop_annotation_marks(slide: Path) -> int:
+    """Remove the red call-out frames an imported page brought with it: a shape with a red line and no words.
+
+    輸入した頁の注目マークは、元の絵を指していたもの。別の内容の上に残ると嘘になる。マークは**線が赤で、字を持たない
+    図形**だけ ― 赤い字・赤い地の図形は、中身であってマークではない。
+    ⚠ **道具が組んだ頁を人が直した版 (= 図形が道具の名前 `pam:` を持つ頁) は、何も落とさない。**案件が色の役を赤に
+    決めた頁は、赤い箱と赤い字を持つ (= 取り込みが頁を `import` に凍らせると、その版がここを通る)。
     """
     text = slide.read_text(encoding="utf-8")
-    pattern = re.compile(
-        r"<p:sp>(?:(?!</p:sp>).)*?(?:FF0000|C00000)(?:(?!</p:sp>).)*?</p:sp>", re.S)
-    text, hits = pattern.subn("", text)
-    if hits:
+    if any(name_tag(name) for name in _SHAPE_NAME.findall(text)):
+        return 0
+    marks = 0
+
+    def without_mark(found: re.Match) -> str:
+        nonlocal marks
+        shape = found.group(0)
+        if _RED_LINE.search(shape) and not _WORDS.search(shape):
+            marks += 1
+            return ""
+        return shape
+
+    text = _SHAPE.sub(without_mark, text)
+    if marks:
         slide.write_text(text, encoding="utf-8")
-    return hits
+    return marks
 
 
 #: テンプレートへ上げる頁で、案件の文言の代わりに置く語の頭 (= `<文言 3>`)。
