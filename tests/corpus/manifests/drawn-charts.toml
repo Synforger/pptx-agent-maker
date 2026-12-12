@@ -58,3 +58,22 @@ categories = ["Delivered on time", "Customer score", "Uptime"]
 series = [{ name = "Now", values = [72, 88, 99.5] }]
 unit = " %"
 highlight = "Customer score"
+
+[[pages]]
+kind = "declare"
+type = "chart"
+title = "A box plot: the box holds the middle half, the line is the median"
+footer = "Source: the five numbers written for each team"
+
+[pages.chart]
+kind = "boxplot"
+categories = ["Team A", "Team B", "Team C", "Team D"]
+series = [
+  { name = "Smallest", values = [12, 18, 9, 22] },
+  { name = "First quartile", values = [20, 27, 15, 31] },
+  { name = "Median", values = [26, 33, 24, 36] },
+  { name = "Third quartile", values = [35, 41, 33, 40] },
+  { name = "Largest", values = [48, 52, 45, 47] },
+]
+unit = " days"
+highlight = "Team B"

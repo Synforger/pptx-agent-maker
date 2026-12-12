@@ -53,9 +53,9 @@ def axis_ends(low: float, high: float) -> tuple[float, float, float]:
     return math.floor(low / step) * step, math.ceil(high / step) * step, step
 
 
-def value_axis(page: Page, plot: Rect, low: float, high: float, figure: Callable[[float], str],
+def value_axis(page: Page, plot: Rect, low: float, high: float, step: float, figure: Callable[[float], str],
                label_width: int) -> Callable[[float], int]:
-    """A value axis at the left of `plot`: a faint line and a number at each tick, from `low` to `high` (= both on a tick).
+    """A value axis at the left of `plot`: a faint line and a number at each tick, from `low` to `high` by `step` (= both ends on a tick).
 
     ⚠ **目盛りの字は、プロットの左の `label_width` に右寄せで置く** (= 呼ぶ側が、いちばん長い字の幅を測って空ける)。
     返すのは、値を頁の縦の位置にする関数 (= 高い値ほど上)。
@@ -63,7 +63,6 @@ def value_axis(page: Page, plot: Rect, low: float, high: float, figure: Callable
     s = page.theme.spacing
     line = page.theme.line_height()
     palette = page.theme.palette
-    step = nice_step(high - low)
     count = round((high - low) / step)
     place = lambda value: round(plot.bottom - (value - low) / (high - low) * plot.height)  # noqa: E731
     for index in range(count + 1):
