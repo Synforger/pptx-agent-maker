@@ -1,0 +1,71 @@
+# The ground a word stands on is what is under its middle: the polygon a freeform of straight lines draws (= not its
+# rectangle), and the fill a chart paints over its own frame.
+
+tests = ["tests/checks/test_contrast_under.py"]
+
+# -- the outline (= checks/_internal/outline.py) ---------------------------
+
+[[mutant]]
+name = "every shape is its rectangle"
+file = "src/pptx_agent_maker/checks/_internal/outline.py"
+old = '    if drawn is None:'
+new = '    if True:'
+
+[[mutant]]
+name = "a mirrored polygon is read unmirrored"
+file = "src/pptx_agent_maker/checks/_internal/outline.py"
+old = 'contour.append((shape.left + (shape.width - across if mirrored["x"] else across),'
+new = 'contour.append((shape.left + across,'
+
+[[mutant]]
+name = "the path is not scaled to the shape"
+file = "src/pptx_agent_maker/checks/_internal/outline.py"
+old = 'across, down = int(x) * scale_x, int(y) * scale_y'
+new = 'across, down = int(x), int(y)'
+
+[[mutant]]
+name = "a curve is read as a polygon"
+file = "src/pptx_agent_maker/checks/_internal/outline.py"
+old = '            if step in CURVES:'
+new = '            if False:'
+
+[[mutant]]
+name = "a turned shape is read as a polygon"
+file = "src/pptx_agent_maker/checks/_internal/outline.py"
+old = '    if turned and int(turned.group(1)) % 21600000:'
+new = '    if False:'
+
+[[mutant]]
+name = "a point is on the shape when a line to its right crosses the outline at all"
+file = "src/pptx_agent_maker/checks/_internal/outline.py"
+old = '    return crossings % 2 == 1'
+new = '    return crossings > 0'
+
+[[mutant]]
+name = "a point outside the rectangle of a polygon is on it"
+file = "src/pptx_agent_maker/checks/_internal/outline.py"
+old = '''    if not (shape.left <= x <= shape.right and shape.top <= y <= shape.bottom):
+        return False
+'''
+new = ""
+
+
+# -- the ground (= checks/rules/contrast.py) -------------------------------
+
+[[mutant]]
+name = "a ground is searched by the rectangle of the shape under the word"
+file = "src/pptx_agent_maker/checks/rules/contrast.py"
+old = '        if not covers(under, middle_x, middle_y):'
+new = '        if not (under.left <= middle_x <= under.right and under.top <= middle_y <= under.bottom):'
+
+[[mutant]]
+name = "a chart paints nothing"
+file = "src/pptx_agent_maker/checks/rules/contrast.py"
+old = 'fill = (_chart_fill(chart, palette) if chart is not None'
+new = 'fill = (None if chart is not None'
+
+[[mutant]]
+name = "the fill of an axis is the fill of the chart"
+file = "src/pptx_agent_maker/checks/rules/contrast.py"
+old = 'CHART_AREA = re.compile(r"</c:chart>\s*<c:spPr>(.*?)</c:spPr>", re.S)'
+new = 'CHART_AREA = re.compile(r"<c:spPr>(.*?)</c:spPr>", re.S)'

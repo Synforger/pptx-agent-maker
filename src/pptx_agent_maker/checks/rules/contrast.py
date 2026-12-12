@@ -5,7 +5,11 @@
 
 地は、字の図形の塗り → 下に敷かれた図形の塗り (= 字の図形の中心を含む物のうち、いちばん上) →
 頁・レイアウト・マスターの背景、の順に探す。表のセルは、そのセルの塗りが地。表の上に置いた字 (= 表のセルの
-部品の字) は、字の図形の中心を含むセルの塗りが地。
+部品の字) は、字の図形の中心を含むセルの塗りが地。グラフの上に置いた字 (= 吹き出し) は、グラフの部品自身の
+塗り (= 地の全体の `c:spPr`) が地で、塗りが無ければグラフの下の物を探す。
+
+曲がりのある形 (= `custGeom` の図形) の中に字の中心が在るかは、外接矩形でなく**多角形の内外**で読む (= 形の外の角に
+置いた字は、その形の塗りの上には無い)。折れ線だけの形を読み、曲線のある形と回した形は外接矩形で読む。
 
 ⚠ **測れない物は言わない。**字の色を書いていない run (= レイアウトから継ぐ)、グラデーションや
 絵の地、透過の掛かった色は、どの色に見えるかを決められない。
@@ -30,6 +34,7 @@ from pathlib import Path
 
 from ...layout.tokens import ALLOWED, allowed_pairs
 from .._internal.colour import Palette, contrast, reading_floor, solid
+from .._internal.outline import covers
 from .._internal.table_cells import table_cells
 from ..finding import Finding, Findings
 from ..._common.page_label import page_number
@@ -44,6 +49,8 @@ OUTLINE = re.compile(r"<a:(ln[LRTB]?)\b.*?</a:\1>", re.S)
 UNREADABLE = re.compile(r"<a:(gradFill|blipFill|pattFill)\b")
 BACKGROUND = re.compile(r"<p:bg>(.*?)</p:bg>", re.S)
 CELL = re.compile(r"<a:tc[ >](.*?)</a:tc>", re.S)
+#: グラフの部品自身の塗り (= 部品の直下の `c:spPr`。軸や系列の `c:spPr` ではない)
+CHART_AREA = re.compile(r"</c:chart>\s*<c:spPr>(.*?)</c:spPr>", re.S)
 CELL_PROPERTIES = re.compile(r"<a:tcPr\b[^>]*>(.*?)</a:tcPr>", re.S)
 RUN_PROPERTIES = re.compile(r"<a:rPr\b[^>]*/>|<a:rPr\b[^>]*>.*?</a:rPr>", re.S)
 SIZE = re.compile(r'<a:rPr\b[^>]*\bsz="(\d+)"')
@@ -85,18 +92,26 @@ def _ground(shape: Shape, below: list[Shape], page: BuiltSlide, palette: Palette
         return None if own == UNKNOWN else own
     middle_x, middle_y = shape.left + shape.width // 2, shape.top + shape.height // 2
     for under in reversed(below):  # 上に描かれた物から
-        if not (under.left <= middle_x <= under.right and under.top <= middle_y <= under.bottom):
+        if not covers(under, middle_x, middle_y):
             continue
         if under.kind == "pic":
             return None  # 絵の上の字は、絵のどこに乗るかで決まる
         if under.kind == "graphicFrame":
-            fill = _cell_fill(under, middle_x, middle_y, palette)
+            chart = page.chart_of(under)
+            fill = (_chart_fill(chart, palette) if chart is not None
+                    else _cell_fill(under, middle_x, middle_y, palette))
         else:
             properties = SHAPE_PROPERTIES.search(under.xml)
             fill = _fill(properties.group(1), palette) if properties else None
         if fill:
             return None if fill == UNKNOWN else fill
     return _background(page, palette)
+
+
+def _chart_fill(chart: str, palette: Palette) -> str | None:
+    """The ground a chart part paints over its frame (= None when it paints none, so what is under the chart shows)."""
+    area = CHART_AREA.search(chart)
+    return _fill(area.group(1), palette) if area else None
 
 
 def _cell_fill(frame: Shape, x: int, y: int, palette: Palette) -> str | None:
