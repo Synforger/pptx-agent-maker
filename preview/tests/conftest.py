@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import sys
+import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -26,3 +28,10 @@ def isolated_cache(tmp_path, monkeypatch, shared_fontconfig):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
     if shared_fontconfig is not None:
         monkeypatch.setenv("FONTCONFIG_FILE", shared_fontconfig)
+
+
+@pytest.fixture
+def short_folder():
+    """A folder with a short path (= a unix socket's path holds about 100 bytes, which pytest's folders can pass)."""
+    with tempfile.TemporaryDirectory(prefix="pl") as folder:
+        yield Path(folder)

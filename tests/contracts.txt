@@ -166,6 +166,8 @@ scripts/examples              | tests/scripts/examples/test_example_folders.py |
 preview/src/pptx_live_preview | preview/tests/test_albums.py                   | An album: pictures listed in a file, shown as the pages of one deck, with no rendering.
 preview/src/pptx_live_preview | preview/tests/test_answers.py                  | What the preview's answers carry: the reasons it shows, their headers, and who may read what it stores.
 preview/src/pptx_live_preview | preview/tests/test_cache.py                    | The cache keeps one copy of a picture, drops the pictures no deck needs, and reads back after a restart.
+preview/src/pptx_live_preview/converter | preview/tests/test_converter.py        | A deck is converted by a soffice kept running, asked over a private socket, which ends when idle, with the preview or past its deadline, and the conversion goes to a soffice of its own where the kept one cannot be had or `PPTX_LIVE_PREVIEW_CONVERTER=spawned` says so.
+preview/src/pptx_live_preview/converter | preview/tests/test_converter_pixels.py | A page the kept soffice draws is the page a soffice of its own draws, pixel for pixel, on a machine where a soffice draws one deck the same twice.
 preview/src/pptx_live_preview | preview/tests/test_deck_state.py               | A deck is drawn again only when its file changed, and the scan of a folder finds the decks in it.
 preview/src/pptx_live_preview | preview/tests/test_named_page.py               | A page that names a project is answered with that project, or with nothing and why.
 preview/src/pptx_live_preview | preview/tests/test_notes.py                    | Speaker notes are read page by page, and a page with no notes does not shift the notes of the others.

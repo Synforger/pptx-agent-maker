@@ -25,9 +25,10 @@ from tempfile import TemporaryDirectory
 from . import notes as notes_mod
 from . import outline as outline_mod
 from .cache import DeckCache, cache_root, deck_key, digest, private_cache_root
+from .converter import to_pdf
 from .rebuild_queue import RebuildQueue
 from .render import (ALBUM, DEFAULT_DPI, RENDERER, THUMB_DPI, ProfilePool, RenderError, album_pages,
-                     rasterize, read_album, read_numbering, to_pdf)
+                     rasterize, read_album, read_numbering)
 
 # 同時に走らせる soffice の数。変換は 1 本あたり CPU 1 コアと数百 MB を使うので、
 # デッキ数ぶん無制限に起動するとフォルダが育ったときにマシンごと詰まる。
