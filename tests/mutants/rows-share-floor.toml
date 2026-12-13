@@ -1,0 +1,34 @@
+# Pictures that do not all fit share what is left by what they fit, and a row is never shared less than a picture or its
+# words stand at: the floors, and the rule that falls back to equal shares when the share by what they fit would break one.
+
+tests = ["tests/layout/test_rows_share_floor.py"]
+
+[[mutant]]
+name = "pictures are shared by what they fit even when that leaves a row below its floor"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    if any(left_over * tall < floors[number] * total for number, tall in wanted.items()):\n        return laid"
+new = "    if False:\n        return laid"
+
+[[mutant]]
+name = "a row of words beside a picture has no floor in the share"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "            lows = [natural if natural is not None\n"
+new = "            lows = [0 if natural is not None\n"
+
+[[mutant]]
+name = "a picture has no floor in the share"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
+old = "        return min(wanted, page.theme.spacing.figure_floor + words)"
+new = "        return 0"
+
+[[mutant]]
+name = "rows stacked in a cell have no floor in the share"
+file = "src/pptx_agent_maker/layout/types/cells/rows.py"
+old = "        return rows_floor(page, spec, read, width, what)"
+new = "        return None"
+
+[[mutant]]
+name = "rows stacked in a cell leave out the gaps between them from their floor"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    return sum(floors) + sum(row_gaps(page, rows, page.theme.spacing.gap_y, where)) if found else None\n\n\ndef _floor("
+new = "    return sum(floors) if found else None\n\n\ndef _floor("

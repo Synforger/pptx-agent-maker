@@ -109,6 +109,15 @@ class Part(Protocol):
         """
         return None
 
+    def floor(self, page: Page, spec: Spec, read: Any, width: int, what: str) -> int | None:
+        """The lowest a part that takes the height it is given stands at `width`, None for a part with no floor.
+
+        幅から高さが決まる部品 (= `fit` を書く部品) のうち、これより低くなると止まる物が書く (= 絵は `figure_floor` と名の
+        分。入れ子の段はその合計)。残りを比で分ける組み方 (`core/rows.py` の `_by_fit`) は、段をこの高さより低く配らない。
+        書かない部品は、どこまでも縮む物として数える。
+        """
+        return None
+
     def least(self, page: Page, spec: Spec, read: Any, width: int, what: str) -> int | None:
         """The lowest a part of its own height can be brought when its row does not fit, None for a part that is not brought down.
 

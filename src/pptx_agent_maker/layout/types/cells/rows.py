@@ -9,7 +9,7 @@ from ...geometry import Rect
 from ...parts.page import Page
 from ..core.part import Part, PartTraits, Room
 from ..core.read import Spec
-from ..core.rows import rows_height, rows_least, stack
+from ..core.rows import rows_floor, rows_height, rows_least, stack
 
 
 class Rows(Part):
@@ -26,6 +26,9 @@ class Rows(Part):
 
     def fit(self, page: Page, spec: Spec, read: list, width: int, what: str) -> int | None:
         return rows_height(page, spec, read, width, what, fitting=True)
+
+    def floor(self, page: Page, spec: Spec, read: list, width: int, what: str) -> int | None:
+        return rows_floor(page, spec, read, width, what)
 
     def least(self, page: Page, spec: Spec, read: list, width: int, what: str) -> int | None:
         return rows_least(page, spec, read, width, what)

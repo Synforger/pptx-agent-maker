@@ -56,6 +56,15 @@ class Figure(Part):
         _source, aspect = Spec({"figure": read["figure"]}, spec.asset, spec.aspect, spec.theme).figure()
         return _wanted(page, max(width - 2 * cm(read.get("inset", 0)), 1), aspect, str(read.get("caption", "")))
 
+    def floor(self, page: Page, spec: Spec, read: dict, width: int, what: str) -> int | None:
+        wanted = self.fit(page, spec, read, width, what)
+        if wanted is None:
+            return None
+        caption = str(read.get("caption", ""))
+        words = page.theme.spacing.gap_s + page.theme.caption_height(caption, width) if caption else 0
+        # 幅いっぱいでも `figure_floor` に届かない横長の絵は、詰められたのではないので、自分の高さが下限
+        return min(wanted, page.theme.spacing.figure_floor + words)
+
     def draw(self, page: Page, spec: Spec, read: dict, rect: Rect, what: str, room: Room) -> Rect | None:
         source, aspect = Spec({"figure": read["figure"]}, spec.asset, spec.aspect, spec.theme).figure()
         caption = str(read.get("caption", ""))
