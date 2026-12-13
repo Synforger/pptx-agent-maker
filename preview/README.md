@@ -89,6 +89,13 @@ browser cache is always right. A deck whose bytes have not changed skips renderi
 LibreOffice step — so a build that rewrites an unchanged deck costs nothing. The refresh button is
 the one path that ignores the store and re-renders regardless.
 
+A deck that changed is not drawn again whole. Each page has a key: a hash of what decides its picture (its slide and
+everything the slide points to, the number it prints, what is true of the whole deck, the settings it is drawn with).
+A page whose key the deck had when it was last drawn keeps its picture, and LibreOffice is given a copy of the deck in
+which only the other pages are filled in, so moving three pages of a 38-page deck draws three pages and moving
+pages that print no number draws none. A page that prints the date, or whose picture depends on a file outside the deck,
+is always drawn, and the refresh button draws every page.
+
 In folder mode, decks render concurrently (capped, since each conversion costs a core and a few
 hundred MB). PowerPoint lock files (`~$*.pptx`) are skipped; every other `.pptx` in the folder is
 treated as a deck.

@@ -23,7 +23,7 @@ import threading
 import time
 import zipfile
 import zlib
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -228,6 +228,7 @@ _SLIDE_TAG = re.compile(rb'<p:sld\b[^>]*>')
 _HIDDEN_ATTRIBUTE = re.compile(rb'\s+show="(?:0|false)"')
 _NUMBER_FIELD = re.compile(rb'<a:fld\b[^>]*\btype="slidenum"[^>]*>(.*?)</a:fld>', re.S)
 _RUN_PROPERTIES = re.compile(rb'<a:rPr\b[^>]*/>|<a:rPr\b.*?</a:rPr>', re.S)
+_PAGE_NUMBER = re.compile(r"-(\d+)\.jpg$")
 
 
 @dataclass(frozen=True)
@@ -547,27 +548,57 @@ def _run_pdftoppm(pdf: Path, out_dir: Path, dpi: int, prefix: str,
         raise RenderError(f"pdftoppm failed: {result.stderr.strip()}")
 
 
-def _rasterize(pdf: Path, out_dir: Path, dpi: int, prefix: str, total: int) -> list[Path]:
+def _runs(wanted: Sequence[int]) -> list[tuple[int, int]]:
+    """The pages counted from 0 in `wanted` (ascending) as ranges counted from 1, none longer than a worker's share."""
+    size = max(1, -(-len(wanted) // _RASTER_WORKERS))
+    runs: list[list[int]] = []
+    for position in wanted:
+        if runs and position == runs[-1][1] and runs[-1][1] - runs[-1][0] + 1 < size:
+            runs[-1][1] = position + 1
+        else:
+            runs.append([position + 1, position + 1])
+    return [(first, last) for first, last in runs]
+
+
+def _rasterize(pdf: Path, out_dir: Path, dpi: int, prefix: str, total: int,
+               wanted: Sequence[int] | None = None) -> list[Path]:
+    """The pictures of the pages of `pdf`: all of them, or only the pages at the positions in `wanted` (= ascending)."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    ranges = _slices(total, _RASTER_WORKERS)
-    if len(ranges) == 1:
+    ranges = _slices(total, _RASTER_WORKERS) if wanted is None else _runs(wanted)
+    if len(ranges) == 1 and wanted is None:
         _run_pdftoppm(pdf, out_dir, dpi, prefix)
     else:
         list(_RASTER_POOL.map(
             lambda r: _run_pdftoppm(pdf, out_dir, dpi, prefix, r[0], r[1]), ranges))
-    return sorted(out_dir.glob(f"{prefix}-*.jpg"))
+    if wanted is None:
+        return sorted(out_dir.glob(f"{prefix}-*.jpg"))
+    found = {int(match.group(1)): picture for picture in out_dir.glob(f"{prefix}-*.jpg")
+             if (match := _PAGE_NUMBER.search(picture.name))}
+    if any(position + 1 not in found for position in wanted):
+        raise RenderError("pdftoppm produced no pages")
+    return [found[position + 1] for position in wanted]
 
 
-def rasterize(pdf: Path, work_dir: Path, dpi: int = DEFAULT_DPI) -> Rasterized:
-    """Rasterise every page twice: full size for reading, small for the page list."""
+def rasterize(pdf: Path, work_dir: Path, dpi: int = DEFAULT_DPI, *, pages: Sequence[int] | None = None,
+              expected: int | None = None) -> Rasterized:
+    """Rasterise pages twice: full size for reading, small for the page list.
+
+    Every page, or only the ones at the positions in `pages` (= counted from 0, answered in ascending order).
+    `expected` is how many pages the pdf must have; a pdf that has another number is refused.
+    """
     total = page_count(pdf)
     if total < 1:
         raise RenderError("the pdf has no pages")
-    pages = _rasterize(pdf, work_dir / "full", dpi, "page", total)
-    thumbs = _rasterize(pdf, work_dir / "small", THUMB_DPI, "thumb", total)
-    if not pages:
+    if expected is not None and total != expected:
+        raise RenderError(f"the pdf has {total} pages, not the {expected} the deck has")
+    wanted = None if pages is None else sorted(set(pages))
+    if wanted and wanted[-1] >= total:
+        raise RenderError("the pdf has fewer pages than were asked for")
+    full = _rasterize(pdf, work_dir / "full", dpi, "page", total, wanted)
+    thumbs = _rasterize(pdf, work_dir / "small", THUMB_DPI, "thumb", total, wanted)
+    if not full and wanted != []:
         raise RenderError("pdftoppm produced no pages")
-    return Rasterized(pages=pages, thumbs=thumbs)
+    return Rasterized(pages=full, thumbs=thumbs)
 
 
 #: 絵の束の file の拡張子 (= 頁の絵を並べた一覧。焼かずにそのまま見せる)
