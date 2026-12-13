@@ -127,6 +127,19 @@ def _wait_until_gone(group: int) -> bool:
     return False
 
 
+def _wait_until_ended(resident: Resident, group: int) -> bool:
+    """Whether a soffice that ends by itself is gone, its leader collected first (= `process_id` polls it).
+
+    Linux keeps an ended leader in its group until its parent collects it; macOS answers EPERM for it instead.
+    """
+    end = time.monotonic() + WAIT_SECONDS
+    while time.monotonic() < end:
+        if resident.process_id is None and _is_gone(group):
+            return True
+        time.sleep(0.05)
+    return False
+
+
 @pytest.fixture
 def resident(short_folder: Path, fake_soffice: Path):
     """A `Resident` with a recording fallback, stopped when the test ends."""
@@ -185,7 +198,7 @@ def test_a_soffice_idle_past_its_time_ends_by_itself_and_the_next_conversion_sta
     try:
         _convert(resident, short_folder)
         group = resident.process_id
-        assert _wait_until_gone(group), "it ended without being stopped"
+        assert _wait_until_ended(resident, group), "it ended without being stopped"
         _convert(resident, short_folder)
         assert resident.process_id not in (None, group) and _starts(fake_soffice) == 2
     finally:
