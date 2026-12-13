@@ -26,9 +26,10 @@ from . import notes as notes_mod
 from . import outline as outline_mod
 from .cache import DeckCache, cache_root, deck_key, digest, private_cache_root
 from .converter import to_pdf
+from .pages import page_keys, plan_reuse, stub_deck
 from .rebuild_queue import RebuildQueue
-from .render import (ALBUM, DEFAULT_DPI, RENDERER, THUMB_DPI, ProfilePool, RenderError, album_pages,
-                     rasterize, read_album, read_numbering)
+from .render import (ALBUM, DEFAULT_DPI, RENDERER, THUMB_DPI, ProfilePool, RenderError, SlideNumbering, album_pages,
+                     prepare_deck, rasterize, read_album, read_numbering)
 
 # 同時に走らせる soffice の数。変換は 1 本あたり CPU 1 コアと数百 MB を使うので、
 # デッキ数ぶん無制限に起動するとフォルダが育ったときにマシンごと詰まる。
@@ -226,18 +227,68 @@ class DeckState:
             try:
                 if self.is_album:
                     raster = album_pages(self.pptx, work)
+                    numbers, hidden = self._numbering(len(raster.pages))
+                    self.cache.adopt(source, raster.pages, raster.thumbs, numbers=numbers, hidden=hidden)
                 else:
-                    with PROFILES.lease() as profile:
-                        pdf = to_pdf(self.pptx, work, profile)
-                    raster = rasterize(pdf, work, self.dpi)
+                    self._draw_deck(source, work, rebuild)
             except RenderError as exc:
                 return self._fail(str(exc))
-            numbers, hidden = self._numbering(len(raster.pages))
-            self.cache.adopt(source, raster.pages, raster.thumbs, numbers=numbers, hidden=hidden)
         self.notes = self._notes()
         self.outline = self._outline()
         self.error = None
         return True
+
+    def _draw_deck(self, source: str, work: Path, rebuild: bool) -> None:
+        """Draw the deck, only the pages whose picture is not already in the store unless `rebuild`, and record it.
+
+        A page whose key is one the deck had when it was last drawn keeps that picture; the others are drawn from a
+        deck in which they are the only pages that are not empty. Where that cannot be done, every page is drawn.
+        """
+        numbering = read_numbering(self.pptx)
+        prepared = prepare_deck(self.pptx, work / "prepared")
+        keys = None if numbering is None else page_keys(prepared, numbering, self._drawing)
+        current = self.cache.current
+        plan = None
+        if keys is not None and not rebuild and current is not None and current.keys:
+            plan = plan_reuse(keys, current.keys, current.pages, self.cache.has_picture)
+        if plan is None or not plan.kept:
+            self._draw_every_page(source, work, keys)
+            return
+        if plan.drawn:
+            try:
+                drawn = self._draw_pages(work, prepared, numbering, plan.drawn)
+            except RenderError:  # a deck of empty pages that cannot be drawn: draw the deck itself, and tell if that fails too
+                self._draw_every_page(source, work, keys)
+                return
+        else:
+            drawn = {}
+        numbers, hidden = self._numbering(len(keys))
+        self.cache.adopt_partly(source, len(keys), drawn, plan.kept, numbers=numbers, hidden=hidden, keys=keys)
+
+    def _draw_every_page(self, source: str, work: Path, keys: tuple[str | None, ...] | None) -> None:
+        with PROFILES.lease() as profile:
+            pdf = to_pdf(self.pptx, work, profile)
+        raster = rasterize(pdf, work, self.dpi)
+        numbers, hidden = self._numbering(len(raster.pages))
+        self.cache.adopt(source, raster.pages, raster.thumbs, numbers=numbers, hidden=hidden,
+                         keys=keys if keys is not None and len(keys) == len(raster.pages) else ())
+
+    def _draw_pages(self, work: Path, prepared: Path, numbering: SlideNumbering, positions: tuple[int, ...]
+                    ) -> dict[int, tuple[Path, Path | None]]:
+        """Draw the pages at `positions` from a copy of the deck in which every other page is empty."""
+        folder = work / "partial"
+        partial = stub_deck(prepared, numbering.parts, set(positions), folder / self.pptx.name)
+        if partial is None:
+            raise RenderError("a deck of the pages that changed cannot be made")
+        with PROFILES.lease() as profile:
+            pdf = to_pdf(partial, folder, profile)
+        raster = rasterize(pdf, work, self.dpi, pages=positions, expected=len(numbering.parts))
+        return {position: (raster.pages[index], raster.thumbs[index]) for index, position in enumerate(positions)}
+
+    @property
+    def _drawing(self) -> str:
+        """What a picture is drawn with: the resolutions and the way of drawing (= what a page's key includes)."""
+        return f"{self.dpi}/{THUMB_DPI}/r{RENDERER}"
 
     def _numbering(self, count: int) -> tuple[tuple[int, ...], tuple[bool, ...]]:
         """The number each of `count` drawn pages prints, and whether it is hidden.

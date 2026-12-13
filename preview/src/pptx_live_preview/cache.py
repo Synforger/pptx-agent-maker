@@ -18,6 +18,7 @@ import json
 import os
 import shutil
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -74,15 +75,17 @@ class Render:
     pages: tuple[str, ...]  # 頁順の画像 hash
     numbers: tuple[int, ...] = ()  # 頁に刷られる番号 (= 画面の札。頁と同じ長さ、無ければ位置の通し番号)
     hidden: tuple[bool, ...] = ()  # 隠した頁か (= 頁と同じ長さ)
+    keys: tuple[str | None, ...] = ()  # 頁の中身の鍵 (= 頁と同じ長さ。同じ鍵の頁は同じ絵。None は毎回描く頁。無ければ空)
 
     def to_json(self) -> dict:
         return {"at": self.at, "source": self.source, "pages": list(self.pages),
-                "numbers": list(self.numbers), "hidden": list(self.hidden)}
+                "numbers": list(self.numbers), "hidden": list(self.hidden), "keys": list(self.keys)}
 
     @staticmethod
     def from_json(d: dict) -> "Render":
         return Render(at=d["at"], source=d["source"], pages=tuple(d["pages"]),
-                      numbers=tuple(d.get("numbers", ())), hidden=tuple(d.get("hidden", ())))
+                      numbers=tuple(d.get("numbers", ())), hidden=tuple(d.get("hidden", ())),
+                      keys=tuple(d.get("keys", ())))
 
 
 class DeckCache:
@@ -123,27 +126,47 @@ class DeckCache:
     def thumb_path(self, page_hash: str) -> Path:
         return self.thumbs_dir / f"{page_hash}.jpg"
 
+    def has_picture(self, page_hash: str) -> bool:
+        """Whether both pictures of a page (full size and small) are in the store."""
+        return self.page_path(page_hash).is_file() and self.thumb_path(page_hash).is_file()
+
     def adopt(self, source: str, pages: list[Path], thumbs: list[Path], *,
-              numbers: tuple[int, ...] = (), hidden: tuple[bool, ...] = ()) -> Render:
+              numbers: tuple[int, ...] = (), hidden: tuple[bool, ...] = (),
+              keys: tuple[str | None, ...] = ()) -> Render:
         """Move freshly rendered images into the store and record what they are.
 
         絵は hash 名で置くので、同じ中身が既にあれば捨てて既存を使う。頁が
         入れ替わっただけの更新では 1 枚も増えない。
         """
+        drawn = {i: (page, thumbs[i] if i < len(thumbs) else None) for i, page in enumerate(pages)}
+        return self.adopt_partly(source, len(pages), drawn, {}, numbers=numbers, hidden=hidden, keys=keys)
+
+    def adopt_partly(self, source: str, count: int, drawn: Mapping[int, tuple[Path, Path | None]],
+                     kept: Mapping[int, str], *, numbers: tuple[int, ...] = (), hidden: tuple[bool, ...] = (),
+                     keys: tuple[str | None, ...] = ()) -> Render:
+        """Record a deck of `count` pages, some drawn now and the others keeping a picture the store already has.
+
+        `drawn` maps a position to its new full-size and small pictures, `kept` maps a position to the hash of the
+        picture it keeps; every position is in one of them.
+        """
         hashes: list[str] = []
-        for i, page in enumerate(pages):
+        for position in range(count):
+            if position in kept:
+                hashes.append(kept[position])
+                continue
+            page, thumb = drawn[position]
             h = digest(page.read_bytes())
             hashes.append(h)
             dest = self.page_path(h)
             if not dest.exists():
                 shutil.move(str(page), dest)
-            if i < len(thumbs):
+            if thumb is not None:
                 tdest = self.thumb_path(h)
                 if not tdest.exists():
-                    shutil.move(str(thumbs[i]), tdest)
+                    shutil.move(str(thumb), tdest)
 
         self.current = Render(at=time.time(), source=source, pages=tuple(hashes),
-                              numbers=numbers, hidden=hidden)
+                              numbers=numbers, hidden=hidden, keys=tuple(keys))
         self._save()
         self._prune()
         return self.current
