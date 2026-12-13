@@ -67,6 +67,11 @@ saves the start-up work on every deck; one profile per concurrent conversion,
 since two processes cannot share one. Rasterising is split into page ranges across processes —
 pdftoppm walks pages one at a time otherwise (byte-identical output).
 
+The first conversion starts one soffice and keeps it running; later ones ask it over a private socket, which
+saves its start-up on every deck (about 2 s on an idle machine, several times that on a busy one). It ends after ten
+idle minutes, with the preview, or when a conversion passes its deadline. Where soffice cannot run its script, each
+conversion starts a soffice of its own, as before; `PPTX_LIVE_PREVIEW_CONVERTER=spawned` asks for that everywhere.
+
 Pages come out at 2667 x 1500 for a 16:9 deck, which is what a Retina display needs to show one at
 1280 CSS pixels without stretching; 110dpi used to leave it upscaled. The extra resolution costs
 a little render time and roughly doubles the bytes of a page, though only pages actually
