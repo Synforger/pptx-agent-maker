@@ -1,9 +1,10 @@
-"""Pictures that do not all fit share what is left by what they fit, and no row is shared less than it stands at.
+"""Pictures that do not all fit share what is left by what they fit, and a row is held at its floor, never shared less.
 
-見張るのは 4 つ ― 縦長と横長の絵を縦に積んだマス (= 6 列の矢羽根の段の下の 1 列) が、比で配られて横長の絵が
-`figure_floor` を割る時に、等しく分けて組めること、字と並ぶ絵の段が、比で配られて字の高さを割る時も同じこと、
-2 枚を積んだ入れ子の段が、比で配られて 2 枚の下限の合計を割る時も同じこと、
-どれも割らない時は今までどおり比で配られること。
+見張るのは 6 つ ― 縦長と横長の絵を縦に積んだマス (= 6 列の矢羽根の段の下の 1 列) が、比で配られて横長の絵が `figure_floor`
+を割る時に、その絵の段を下限で固め、残りを残りの段が比で配り直して組めること、固めた後の残りが比のままであること
+(= 3 枚積めば、残る 2 枚は幅で取る高さの比)、字と並ぶ絵の段・2 枚を積んだ入れ子の段が、比で配られて字の高さ・2 枚の
+下限の合計を割る時も同じこと、全部の下限の合計が残りを超える頁は今までどおり止まること、どれも割らない時は今までどおり
+比で配られること。
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from PIL import Image  # noqa: E402
 
 from pptx_agent_maker import DEFAULT  # noqa: E402
 from pptx_agent_maker.layout import types  # noqa: E402
+from pptx_agent_maker.layout.parts.page import PageFullError  # noqa: E402
 from pptx_agent_maker.write import aspect  # noqa: E402
 
 DATA = REPO / "tests" / "data"
@@ -77,8 +79,23 @@ class PicturesSharedAboveTheirFloor(unittest.TestCase):
         tall, low = figures(built)
         self.assertGreaterEqual(low.rect.height, FLOOR)
         self.assertGreaterEqual(tall.rect.height, FLOOR)
-        # the two rows were shared equally (= what each picture fits was no share here: the low one would stand below its floor)
-        self.assertLessEqual(abs(tall.frame.height - low.frame.height), 1)
+        # shared by what they fit, the low one would have stood below its floor: it is held at the floor, the tall one takes the rest
+        self.assertEqual(FLOOR, low.frame.height)
+        self.assertGreater(tall.frame.height, FLOOR)
+
+    def test_what_is_left_after_a_held_row_is_still_shared_by_what_the_others_fit(self) -> None:
+        pictures = {"rows": [row({"figure": "dot.png"}), row({"figure": HALF_PICTURE}), row({"figure": LOW_PICTURE})]}
+        built = self.chevrons_over(pictures, row({"text": "one line\nanother"}))
+        square, half, low = figures(built)
+        self.assertEqual(FLOOR, low.frame.height)
+        # a square fits twice the height of a picture twice as wide as it is tall: they share the rest two to one
+        self.assertLessEqual(abs(square.frame.height - 2 * half.frame.height), 2)
+        self.assertGreaterEqual(half.rect.height, FLOOR)
+
+    def test_a_page_whose_floors_do_not_all_fit_is_still_refused(self) -> None:
+        pictures = {"rows": [row({"figure": "dot.png"}) for _ in range(5)]}
+        with self.assertRaises(PageFullError):
+            self.chevrons_over(pictures, row({"text": "one line\nanother"}))
 
     def test_a_row_of_words_beside_a_picture_is_not_shared_less_than_its_words_need(self) -> None:
         built = self.compose([
@@ -98,8 +115,8 @@ class PicturesSharedAboveTheirFloor(unittest.TestCase):
         built = self.chevrons_over({"rows": [row({"figure": "dot.png"}), row({"figure": HALF_PICTURE})]},
                                    row({"text": "one line\nanother"}))
         tall, half = figures(built)
-        # a square fits twice the height of a picture twice as wide as it is tall, and keeps that ratio of the room
-        self.assertGreater(tall.frame.height, half.frame.height)
+        # no row would stand below its floor: the two share the room two to one, as what they fit
+        self.assertLessEqual(abs(tall.frame.height - 2 * half.frame.height), 2)
         self.assertGreaterEqual(half.rect.height, FLOOR)
 
 

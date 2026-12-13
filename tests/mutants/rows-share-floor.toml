@@ -1,13 +1,25 @@
-# Pictures that do not all fit share what is left by what they fit, and a row is never shared less than a picture or its
-# words stand at: the floors, and the rule that falls back to equal shares when the share by what they fit would break one.
+# Pictures that do not all fit share what is left by what they fit, and a row is held at its floor, never shared less: the
+# floors, the rows held at them, and what is left shared anew by what the other rows fit.
 
 tests = ["tests/layout/test_rows_share_floor.py"]
 
 [[mutant]]
 name = "pictures are shared by what they fit even when that leaves a row below its floor"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "    if any(left_over * tall < floors[number] * total for number, tall in wanted.items()):\n        return laid"
-new = "    if False:\n        return laid"
+old = "    shares = _shares_above_floors(wanted, floors, left_over)\n"
+new = "    shares = wanted\n"
+
+[[mutant]]
+name = "a row held at its floor is given the share by what it fits all the same"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    heights = {number: floors[number] for number in held}"
+new = "    heights = {number: wanted[number] for number in held}"
+
+[[mutant]]
+name = "what is left after the held rows is shared equally, not by what the others fit"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        heights[number] = rest * wanted[number] // total"
+new = "        heights[number] = rest // len(free)"
 
 [[mutant]]
 name = "a row of words beside a picture has no floor in the share"
