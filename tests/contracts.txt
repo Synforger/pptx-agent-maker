@@ -78,6 +78,7 @@ src/pptx_agent_maker/layout   | tests/layout/test_chart_shares.py              |
 src/pptx_agent_maker/layout   | tests/layout/test_compose.py                   | compose: the body written as rows of cells, one part in each.
 src/pptx_agent_maker/layout   | tests/layout/test_compose_gaps.py              | compose: the gap across a row and the gap between rows, cells of no words, rules over a picture, one `weight`.
 src/pptx_agent_maker/layout   | tests/layout/test_compose_rows.py              | compose rows: a row that stands under what is above it, gaps and heights said per row, the width of words, a grid as tall as its cells, pictures that do not fit brought down by one share.
+src/pptx_agent_maker/layout   | tests/layout/test_rows_share_floor.py          | Pictures that do not all fit share what is left by what they fit, and a row the share would leave below what a picture or its words stand at is held there, the rest shared anew (= a tall and a low picture stacked in a column are built).
 src/pptx_agent_maker/layout   | tests/layout/test_types_as_rows.py             | The page types are written as compose rows: each builds the page its rows would build, and keeps its keys.
 src/pptx_agent_maker/layout   | tests/layout/test_corpus.py                    | The corpus has to use everything a page can be written with.
 src/pptx_agent_maker/layout   | tests/layout/test_drawn_polygon.py             | A polygon is drawn on a page and written as one freeform, and a chart of a kind drawn with shapes is handed to what draws it and counted as a diagram.

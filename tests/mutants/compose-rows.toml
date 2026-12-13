@@ -199,7 +199,7 @@ new = "    if True:\n        return laid"
 [[mutant]]
 name = "pictures that do not fit are shared by their weight, not by what they fit"
 file = "src/pptx_agent_maker/layout/types/core/rows.py"
-old = "float(wanted.get(number, weight))"
+old = "float(shares.get(number, weight))"
 new = "float(weight)"
 
 [[mutant]]

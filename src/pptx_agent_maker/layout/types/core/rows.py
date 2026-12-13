@@ -214,6 +214,26 @@ def rows_least(page: Page, spec: Spec, rows, width: int, where: str) -> int | No
     return sum(floors) + sum(row_gaps(page, rows, page.theme.spacing.gap_y, where)) if brings else None
 
 
+def rows_floor(page: Page, spec: Spec, rows, width: int, where: str) -> int | None:
+    """How low rows stand when shared by what they fit, each at its floor; None when no part in them has a floor.
+
+    自分の高さの段はその高さ、残りを分け合う段はそのマスの下限のうち一番高い物 (= 自分の高さを持つマスはその高さ、
+    下限を持たないマスは 0)。
+    """
+    laid = _measure(page, spec, rows, width, where, fitting=True)
+    floors, found = [], False
+    for number, (_row, cells, height, _weight, _grows) in enumerate(laid, start=1):
+        if height is not None:
+            floors.append(height)
+            continue
+        lows = [cell_floor(page, spec, cell, column.width, f"{where}: row {number}, cell {index}")
+                for index, (cell, column, _natural) in enumerate(cells, start=1)]
+        found = found or any(low is not None for low in lows)
+        floors.append(max(natural if natural is not None else low or 0
+                          for low, (_cell, _column, natural) in zip(lows, cells)))
+    return sum(floors) + sum(row_gaps(page, rows, page.theme.spacing.gap_y, where)) if found else None
+
+
 def _floor(page: Page, spec: Spec, entry: tuple, number: int, where: str) -> int:
     """The lowest a laid row stands: its tallest cell at its floor (= a cell with no floor at its own height, by `fit` when it has none)."""
     _row, cells, _height, _weight, _grows = entry
@@ -372,6 +392,13 @@ def cell_fit(page: Page, spec: Spec, cell: dict, width: int, what: str) -> int |
     part = cell_part(cell, what)
     with said_from(what, typed=False):
         return part.fit(page, spec, part.read(spec, cell, what), width, what)
+
+
+def cell_floor(page: Page, spec: Spec, cell: dict, width: int, what: str) -> int | None:
+    """The lowest a cell that takes the room it is given stands at `width`; None for a part that shrinks without a floor."""
+    part = cell_part(cell, what)
+    with said_from(what, typed=False):
+        return part.floor(page, spec, part.read(spec, cell, what), width, what)
 
 
 def place_cell(page: Page, spec: Spec, cell: dict, rect: Rect, natural: int | None, own_row: bool,
@@ -674,25 +701,66 @@ def _by_fit(page: Page, spec: Spec, laid: list, left_over: int, fitting: bool, w
     書かなければ、残りを取る段は等しく分け合う (= 絵は自分の幅から決まる高さで立つので、入るなら何も変わらない)。
     幅から決まる高さの合計が残りを超える時だけ、比をその高さにする (= 絵の段どうしが同じ比で縮む)。`weight` を書いた
     段や、幅から高さが決まらない部品を含む段が 1 つでもあれば、書いた比のまま。字の段は縮めない (= 残りを取らない)。
+
+    ⚠ **段は下限 (= 絵は `Part.floor` の `figure_floor` と名の分、字や札は自分の高さ) より低く配らない。**比で配ると
+    下限を割る段は、下限の高さで固め、残りの高さを残りの段で比に配り直す (= また割る段が出れば固めて繰り返す。
+    flexbox が `min-height` を守る時の配り方)。横長の絵は幅から決まる高さが低いので、縦長の絵と積むと、比だけで配られた
+    横長の絵が `figure_floor` を割って頁が止まっていた (= 縦長の絵と横長の絵を縦に積んだマス)。全部の段の下限の合計が
+    残りを超える時は、書いた比のまま (= 止めるのは描く時)。
     """
     sharing = [(number, entry) for number, entry in enumerate(laid, start=1) if entry[2] is None]
     if fitting or not sharing or left_over <= 0 or any("weight" in entry[0] for _number, entry in sharing):
         return laid
     wanted: dict[int, int] = {}
+    floors: dict[int, int] = {}
     for number, (_row, cells, _height, _weight, _grows) in sharing:
         try:
             heights = [natural if natural is not None else cell_fit(page, spec, cell, column.width,
                                                                     f"{where}: row {number}, cell {index}")
                        for index, (cell, column, natural) in enumerate(cells, start=1)]
+            lows = [natural if natural is not None
+                    else cell_floor(page, spec, cell, column.width, f"{where}: row {number}, cell {index}")
+                    for index, (cell, column, natural) in enumerate(cells, start=1)]
         except (PageTypeError, PageFullError):
             return laid                              # 幅から高さを数えられない中身は、書いた比のまま (= 止めるのは描く時)
         if None in heights:
             return laid
         wanted[number] = max(max(heights), 1)
+        floors[number] = min(max(low or 0 for low in lows), wanted[number])
     if sum(wanted.values()) <= left_over:
         return laid
-    return [(row, cells, height, float(wanted.get(number, weight)), grows)
+    shares = _shares_above_floors(wanted, floors, left_over)
+    return [(row, cells, height, float(shares.get(number, weight)), grows)
             for number, (row, cells, height, weight, grows) in enumerate(laid, start=1)]
+
+
+def _shares_above_floors(wanted: dict[int, int], floors: dict[int, int], left_over: int) -> dict[int, int]:
+    """`left_over` shared by what each row fits, a row that would stand below its floor held at the floor.
+
+    下限を割る段を下限で固め、残りを残りの段が比で分け直す。分け直すとまた割る段が出れば、それも固める。割る段が無ければ、
+    比のまま (= `wanted`)。全部の下限の合計が `left_over` を超えれば、どの分け方でも割るので比のまま。固めた時の高さは
+    整数で、合計が `left_over` にちょうどなる (= 割り算の丸めで、下限の段が 1 EMU 低く立たない。比を下限に 1 EMU
+    足して比べるのも同じ理由)。
+    """
+    if sum(floors.values()) > left_over:
+        return wanted
+    held: set[int] = set()
+    while True:
+        rest = left_over - sum(floors[number] for number in held)
+        free = [number for number in wanted if number not in held]
+        total = sum(wanted[number] for number in free)
+        below = {number for number in free if rest * wanted[number] < (floors[number] + 1) * total}
+        if not below:
+            break
+        held |= below
+    if not held:
+        return wanted
+    heights = {number: floors[number] for number in held}
+    for number in free:
+        heights[number] = rest * wanted[number] // total
+    if free:
+        heights[free[-1]] += rest - sum(heights[number] for number in free)
+    return heights
 
 
 def _fitted_share(page: Page, spec: Spec, row: dict, measured: list, what: str) -> int:

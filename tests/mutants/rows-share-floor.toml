@@ -1,0 +1,46 @@
+# Pictures that do not all fit share what is left by what they fit, and a row is held at its floor, never shared less: the
+# floors, the rows held at them, and what is left shared anew by what the other rows fit.
+
+tests = ["tests/layout/test_rows_share_floor.py"]
+
+[[mutant]]
+name = "pictures are shared by what they fit even when that leaves a row below its floor"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    shares = _shares_above_floors(wanted, floors, left_over)\n"
+new = "    shares = wanted\n"
+
+[[mutant]]
+name = "a row held at its floor is given the share by what it fits all the same"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    heights = {number: floors[number] for number in held}"
+new = "    heights = {number: wanted[number] for number in held}"
+
+[[mutant]]
+name = "what is left after the held rows is shared equally, not by what the others fit"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "        heights[number] = rest * wanted[number] // total"
+new = "        heights[number] = rest // len(free)"
+
+[[mutant]]
+name = "a row of words beside a picture has no floor in the share"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "            lows = [natural if natural is not None\n"
+new = "            lows = [0 if natural is not None\n"
+
+[[mutant]]
+name = "a picture has no floor in the share"
+file = "src/pptx_agent_maker/layout/types/cells/figure.py"
+old = "        return min(wanted, page.theme.spacing.figure_floor + words)"
+new = "        return 0"
+
+[[mutant]]
+name = "rows stacked in a cell have no floor in the share"
+file = "src/pptx_agent_maker/layout/types/cells/rows.py"
+old = "        return rows_floor(page, spec, read, width, what)"
+new = "        return None"
+
+[[mutant]]
+name = "rows stacked in a cell leave out the gaps between them from their floor"
+file = "src/pptx_agent_maker/layout/types/core/rows.py"
+old = "    return sum(floors) + sum(row_gaps(page, rows, page.theme.spacing.gap_y, where)) if found else None\n\n\ndef _floor("
+new = "    return sum(floors) if found else None\n\n\ndef _floor("
