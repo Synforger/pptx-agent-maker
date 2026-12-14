@@ -52,8 +52,10 @@ def fonts_named(deck: Path) -> set[str]:
 def missing_fonts(faces: Iterable[str]) -> list[str] | None:
     """The typefaces among `faces` this machine does not have, in name order; None when `fc-match` is not here.
 
-    ⚠ **LibreOffice は無い書体を、process ごとに別の書体で置き換えることがある。**ここで見るのは fontconfig に
-    入っているかで、LibreOffice が自分で見つける書体の一覧と同じとは限らない (= 知らせは目安)。
+    ⚠ **The preview draws a missing typeface listed in `render.FONT_SUBSTITUTES` (= Meiryo, Yu Gothic, the MS
+    families) in the same one every time; LibreOffice may draw any other missing one differently in each process.**
+    This looks at what fontconfig has, which need not be the list LibreOffice finds for itself (= the notice is a
+    guide).
     """
     faces = sorted(set(faces))
     if not faces:
