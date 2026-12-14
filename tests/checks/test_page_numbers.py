@@ -241,7 +241,8 @@ class WhatReviewAndTitlesPrint(unittest.TestCase):
         self.edit(lambda presentation: self.retitle(presentation, "題 B", "題 B (改)"))
         code, said = self.run_command("review", "deck.pptx")
         self.assertEqual(0, code, said)
-        self.assertIn("page 3 (printed 2): '題 B' -> '題 B (改)'", said)
+        # 字の差は頁の後に場所 (= 図形の名前) を持つ。ここで見るのは頁が刷られた番号で名指されること
+        self.assertRegex(said, r"page 3 \(printed 2\): [^\n:']+(?::[^\n:']*)*: '題 B' -> '題 B \(改\)'")
         self.assertIn("# page 3 (printed 2)", said)
 
     def test_a_page_taken_out_is_named_by_the_number_printed(self) -> None:
