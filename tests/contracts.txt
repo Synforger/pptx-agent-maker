@@ -153,6 +153,7 @@ src/pptx_agent_maker/templates | tests/project/test_reference_keys.py           
 # --- review ---
 src/pptx_agent_maker/review   | tests/review/test_apply.py                     | Taking a PowerPoint edit back into the manifest (= `review --apply`).
 src/pptx_agent_maker/review   | tests/review/test_apply_placed.py              | An edit of a nested `compose` page goes into the cell that drew the shape (words, a swapped picture, chart numbers, the place of a layer); what the declaration has no word for keeps the page as edited.
+src/pptx_agent_maker/review   | tests/review/test_every_edit.py                | Every edit made in PowerPoint is told: a table cell with its page, row and column, a page moved as one line, a picture moved or resized as one line, and slide files named again are not a difference of a page.
 src/pptx_agent_maker/review   | tests/review/test_ledger.py                    | The ledger of what the toolkit last wrote matches a deck by name in one Unicode form.
 src/pptx_agent_maker/review   | tests/review/test_parts.py                     | The part-level comparison: it must not drop anything it was not told to drop.
 src/pptx_agent_maker/review   | tests/review/test_review.py                    | A person's edit must survive, be visible, and be foldable back in.
@@ -191,4 +192,5 @@ preview/src/pptx_live_preview | preview/tests/test_projects.py                 |
 preview/src/pptx_live_preview | preview/tests/test_request_guard.py            | Which requests the preview's server answers, asked of a real server over HTTP.
 preview/src/pptx_live_preview | preview/tests/test_server.py                   | The preview's HTTP paths answer what they should, and a crafted picture name is refused.
 preview/src/pptx_live_preview | preview/tests/test_window_view.py             | A preview window keeps its own project, deck, page and open outline nodes, and what another window chooses later does not move it; only a window with nothing of its own starts from the last window's outline.
-preview/src/pptx_live_preview | preview/tests/test_soffice_fonts.py            | On macOS, LibreOffice converts with the typefaces of the machine, so Japanese is drawn in letters, not boxes. A typeface the machine lacks that the table names (Meiryo) is drawn in the same typeface by every conversion.
+preview/src/pptx_live_preview | preview/tests/test_soffice_fonts.py            | On macOS, LibreOffice converts with the typefaces of the machine, so Japanese is drawn in letters, not boxes. A typeface the machine lacks that the table names (Meiryo) is drawn in the same typeface by every conversion. So is one no table names, and a resident soffice restarts only for a deck that brings such a name.
+preview/src/pptx_live_preview | preview/tests/test_resident_fonts.py          | The typefaces a deck names reach the replacement table once, and a resident soffice starts again only for a deck that brings a new one.

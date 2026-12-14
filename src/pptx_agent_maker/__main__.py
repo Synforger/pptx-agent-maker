@@ -615,7 +615,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.command == "review":
-            from .review import as_manifest_entries, changes, keep_safe, last_machine_build
+            from .review import as_manifest_entries, changes, frame_changes, keep_safe, last_machine_build, moves
 
             edited = _deck_path(workspace, args.deck)
             # ⚠ **比べる相手を先に確かめてから退避する。**先に控えを取っていた間は、
@@ -641,8 +641,13 @@ def main(argv: list[str] | None = None) -> int:
             print()
             found = changes(reference, edited)
             first_number = first_slide_number(edited)
+            # 動いた頁を字の差の前に、図形の枠の差を後に出す (= 頁を動かした資料の字の差は、動いた頁を知って読む)
+            for move in moves(reference, edited):
+                print(move.render(first_slide_number(reference), first_number))
             for change in found:
                 print(change.render(first_number))
+            for frame in frame_changes(reference, edited):
+                print(frame.render(first_number))
             print()
             print(as_manifest_entries(found, first_number))
             return 0
