@@ -231,10 +231,13 @@ def deck_font_rows(fonts: DeckFonts, installed: frozenset[str] | None) -> dict[s
         return {}
     named = {face.lower() for face in FONT_SUBSTITUTES}
     present = search_names(installed)
-    soffice = soffice_bin()
+    try:
+        soffice: str | None = soffice_bin()
+    except RenderError:
+        soffice = None  # LibreOffice の表を読めない機械では、表の答えは無いと読む
     rows: dict[str, str] = {}
     for name in sorted(fonts.names):
-        if name.lower() in installed or name.lower() in named or has_libreoffice_answer(name, present, soffice):
+        if name.lower() in installed or name.lower() in named or (soffice is not None and has_libreoffice_answer(name, present, soffice)):
             continue
         defaults = DEFAULT_EAST_ASIAN if name in fonts.east_asian else DEFAULT_LATIN
         chosen = _first_installed(defaults, installed)
