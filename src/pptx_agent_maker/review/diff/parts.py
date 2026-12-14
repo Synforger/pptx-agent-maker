@@ -23,6 +23,8 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from .pages import slide_names
+
 # 中身と無関係に毎回動く部品 (= 実測で 3 本)。前方一致。
 NOISE = ("docProps/", "ppt/viewProps.xml")
 # text として差分を出す部品 (= それ以外は中身を見ずに大きさと hash で報告する)
@@ -35,6 +37,10 @@ CHURN = (
     (re.compile(r'\bid="\d+"'), 'id="#"'),       # 図形 id の振り直し
     (re.compile(r'name="([^"\d]+)\d+"'), r'name="\1#"'),  # id を埋めた既定名
 )
+
+
+#: 頁の部品 (= `ppt/slides/slideN.xml` と `ppt/slides/_rels/slideN.xml.rels`)
+_SLIDE_PART = re.compile(r"^(ppt/slides/(?:_rels/)?)(slide\d+\.xml)(\.rels)?$")
 
 
 def _canonical(line: str) -> str:
@@ -79,6 +85,8 @@ class Part:
     status: str  # "added" | "removed" | "changed"
     before: bytes | None
     after: bytes | None
+    #: 組んだ版での名前 (= 頁の部品を保存で振り直された時だけ。同じ名前なら空)
+    was: str = ""
 
     @property
     def textual(self) -> bool:
@@ -89,8 +97,9 @@ class Part:
             return f"+ {self.name}  ({len(self.after or b''):,} bytes, {_digest(self.after or b'')})"
         if self.status == "removed":
             return f"- {self.name}  ({len(self.before or b''):,} bytes, {_digest(self.before or b'')})"
+        renamed = f", was {self.was} in the built deck" if self.was else ""
         return (f"~ {self.name}  ({len(self.before or b''):,} -> {len(self.after or b''):,} bytes, "
-                f"{_digest(self.before or b'')} -> {_digest(self.after or b'')})")
+                f"{_digest(self.before or b'')} -> {_digest(self.after or b'')}{renamed})")
 
     def diff(self, context: int = 0, fold_churn: bool = True) -> tuple[str, int]:
         """The unified diff for a textual part, and how many churn lines were folded.
@@ -105,12 +114,12 @@ class Part:
             return "", 0
         if not fold_churn:
             return "\n".join(difflib.unified_diff(
-                before, after, fromfile=f"a/{self.name}", tofile=f"b/{self.name}",
+                before, after, fromfile=f"a/{self.was or self.name}", tofile=f"b/{self.name}",
                 lineterm="", n=context)), 0
 
         left, right = [_canonical(x) for x in before], [_canonical(x) for x in after]
         matcher = difflib.SequenceMatcher(None, left, right, autojunk=False)
-        out: list[str] = [f"a/{self.name} -> b/{self.name}"]
+        out: list[str] = [f"a/{self.was or self.name} -> b/{self.name}"]
         for tag, i1, i2, j1, j2 in matcher.get_opcodes():
             if tag == "equal":
                 continue
@@ -148,32 +157,52 @@ class Inventory:
 
 
 def compare(built: Path, edited: Path) -> Inventory:
-    """Open both packages and report every part that is not byte-identical."""
+    """Open both packages and report every part that is not byte-identical.
+
+    頁の部品 (= `ppt/slides/slideN.xml` とその `_rels`) は、**同じ頁**どうしを組にする。PowerPoint は保存のたびに
+    表示の順で file 名を振り直すので、file 名で組にすると、頁を動かしただけで全部の頁が differ になる。
+    ほかの部品は file 名で組にする。
+    """
+    renamed = slide_names(Path(built), Path(edited))
     with zipfile.ZipFile(Path(built)) as left, zipfile.ZipFile(Path(edited)) as right:
         names_left = {i.filename for i in left.infolist() if not i.is_dir()}
         names_right = {i.filename for i in right.infolist() if not i.is_dir()}
         ignored = sorted(n for n in names_left | names_right if _is_noise(n))
         names_left -= set(ignored)
         names_right -= set(ignored)
+        # 直した版の名前 -> 組にする印 (= 組んだ版の名前。頁が足された部品は組む相手が無いので印を分ける)
+        edited_by_key = {_key(name, renamed): name for name in names_right}
 
         found: list[Part] = []
         identical = 0
-        for name in sorted(names_left | names_right):
-            in_left, in_right = name in names_left, name in names_right
-            before = left.read(name) if in_left else None
-            after = right.read(name) if in_right else None
-            if in_left and in_right:
+        for key in sorted(names_left | set(edited_by_key)):
+            in_left = key in names_left
+            name_right = edited_by_key.get(key)
+            before = left.read(key) if in_left else None
+            after = right.read(name_right) if name_right else None
+            if in_left and name_right:
                 if before == after:
                     identical += 1
                     continue
-                found.append(Part(name, "changed", before, after))
-            elif in_right:
-                found.append(Part(name, "added", None, after))
+                found.append(Part(name_right, "changed", before, after, was=key if key != name_right else ""))
+            elif name_right:
+                found.append(Part(name_right, "added", None, after))
             else:
-                found.append(Part(name, "removed", before, None))
+                found.append(Part(key, "removed", before, None))
 
     return Inventory(len(names_left), len(names_right), identical,
                      tuple(found), tuple(ignored))
+
+
+def _key(name: str, renamed: dict[str, str] | None) -> str:
+    """What a part of the edited deck is matched by: its name, or for a page's part the name its page had in the built deck."""
+    match = _SLIDE_PART.match(name)
+    if renamed is None or not match:
+        return name
+    folder, slide, suffix = match.group(1), match.group(2), match.group(3) or ""
+    if slide not in renamed:
+        return f"{folder}{slide}{suffix}\0added"
+    return f"{folder}{renamed[slide]}{suffix}"
 
 
 def render(inventory: Inventory, *, full: bool = False, context: int = 0,

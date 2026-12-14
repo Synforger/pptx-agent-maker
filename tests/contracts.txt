@@ -152,6 +152,7 @@ src/pptx_agent_maker/templates | tests/project/test_reference_keys.py           
 # --- review ---
 src/pptx_agent_maker/review   | tests/review/test_apply.py                     | Taking a PowerPoint edit back into the manifest (= `review --apply`).
 src/pptx_agent_maker/review   | tests/review/test_apply_placed.py              | An edit of a nested `compose` page goes into the cell that drew the shape (words, a swapped picture, chart numbers, the place of a layer); what the declaration has no word for keeps the page as edited.
+src/pptx_agent_maker/review   | tests/review/test_every_edit.py                | Every edit made in PowerPoint is told: a table cell with its page, row and column, a page moved as one line, a picture moved or resized as one line, and slide files named again are not a difference of a page.
 src/pptx_agent_maker/review   | tests/review/test_ledger.py                    | The ledger of what the toolkit last wrote matches a deck by name in one Unicode form.
 src/pptx_agent_maker/review   | tests/review/test_parts.py                     | The part-level comparison: it must not drop anything it was not told to drop.
 src/pptx_agent_maker/review   | tests/review/test_review.py                    | A person's edit must survive, be visible, and be foldable back in.
