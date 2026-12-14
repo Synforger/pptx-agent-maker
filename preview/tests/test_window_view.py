@@ -1,0 +1,92 @@
+"""What a preview window looks at stays its own: the window_view.js that keeps it, run in node.
+
+pytest runs it. Two windows are two storages of their own over one shared storage, as two browser windows are.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+import pptx_live_preview
+
+NODE = shutil.which("node")
+WINDOW_VIEW = Path(pptx_live_preview.__file__).parent / "assets" / "window_view.js"
+TIMEOUT_S = 20
+
+# Runs the file in a bare context, then the scenario below it, and prints what the scenario returns as JSON.
+RUNNER = """
+const vm = require('vm');
+const fs = require('fs');
+const code = fs.readFileSync(process.argv[1], 'utf8');
+const context = vm.createContext({});
+vm.runInContext(code, context);
+const store = () => { const m = new Map(); return {
+  getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); } }; };
+const open = (own, shared) => vm.runInContext('createWindowView', context)(own, shared);
+const result = (function () { %s })();
+process.stdout.write(JSON.stringify(result));
+"""
+
+
+def run_scenario(body: str) -> dict:
+    """Runs `body` (JavaScript that returns a value) beside window_view.js and returns what it returned."""
+    done = subprocess.run(
+        [NODE, "-e", RUNNER % body, str(WINDOW_VIEW)],
+        capture_output=True,
+        text=True,
+        timeout=TIMEOUT_S,
+        check=True,
+    )
+    return json.loads(done.stdout)
+
+
+pytestmark = pytest.mark.skipif(NODE is None, reason="node is needed")
+
+
+def test_a_window_is_not_moved_by_what_another_window_chooses_later():
+    seen = run_scenario("""
+      const shared = store(), a = open(store(), shared), b = open(store(), shared);
+      b.setProject('alpha'); b.setDeck('alpha', 'talk'); b.setPage('alpha', 'talk', 3);
+      b.opened('alpha', 'talk');                       // B reads the outline once, and keeps what it read
+      a.setProject('beta'); a.setDeck('beta', 'other'); a.setPage('beta', 'other', 5);
+      a.setOpened('alpha', 'talk', ['x', 'y']);        // A opens nodes of the same deck and writes it to the shared place
+      return { project: b.project(), deck: b.deck('alpha'), page: b.page('alpha', 'talk'),
+               opened: [...b.opened('alpha', 'talk')] };
+    """)
+    assert seen == {"project": "alpha", "deck": "talk", "page": 3, "opened": []}
+
+
+def test_a_new_window_starts_from_the_outline_the_last_window_left():
+    seen = run_scenario("""
+      const shared = store(), a = open(store(), shared), c = open(store(), shared);
+      a.setOpened('alpha', 'talk', ['x', 'y']);
+      return { project: c.project(), deck: c.deck('alpha'), page: c.page('alpha', 'talk'),
+               opened: [...c.opened('alpha', 'talk')] };
+    """)
+    assert seen == {"project": None, "deck": None, "page": None, "opened": ["x", "y"]}
+
+
+def test_a_window_keeps_a_deck_and_a_page_for_each_project():
+    seen = run_scenario("""
+      const w = open(store(), store());
+      w.setDeck('alpha', 'talk'); w.setDeck('beta', 'other');
+      w.setPage('alpha', 'talk', 2); w.setPage('alpha', 'second', 4);
+      return { alpha: w.deck('alpha'), beta: w.deck('beta'), talk: w.page('alpha', 'talk'),
+               second: w.page('alpha', 'second'), none: w.page('beta', 'other') };
+    """)
+    assert seen == {"alpha": "talk", "beta": "other", "talk": 2, "second": 4, "none": None}
+
+
+def test_a_window_whose_storage_cannot_be_written_still_answers():
+    seen = run_scenario("""
+      const broken = { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); } };
+      const w = open(broken, broken);
+      w.setProject('alpha'); w.setPage('alpha', 'talk', 2); w.setOpened('alpha', 'talk', ['x']);
+      return { project: w.project(), page: w.page('alpha', 'talk'), opened: [...w.opened('alpha', 'talk')] };
+    """)
+    assert seen == {"project": None, "page": None, "opened": []}

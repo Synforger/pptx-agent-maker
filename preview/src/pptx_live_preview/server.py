@@ -52,6 +52,7 @@ _CONTENT_TYPES = {
 # The page's files, in the order they are folded into it.
 _PAGE_ASSETS = (
     ('<link rel="stylesheet" href="./app.css">', "app.css", "<style>\n%s\n</style>"),
+    ('<script src="./window_view.js"></script>', "window_view.js", "<script>\n%s\n</script>"),
     ('<script src="./page_move.js"></script>', "page_move.js", "<script>\n%s\n</script>"),
     ('<script src="./open_deck.js"></script>', "open_deck.js", "<script>\n%s\n</script>"),
     ('<script src="./app.js"></script>', "app.js", "<script>\n%s\n</script>"),
@@ -222,7 +223,7 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
 
             if path == "/":
                 self._index()
-            elif path in ("/app.css", "/app.js", "/page_move.js", "/open_deck.js"):
+            elif path in ("/app.css", "/app.js", "/window_view.js", "/page_move.js", "/open_deck.js"):
                 self._asset(path.lstrip("/"))
             elif path == "/api/meta":
                 self._meta((asked.get("deck") or [""])[0])

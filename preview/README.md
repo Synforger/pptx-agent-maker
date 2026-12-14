@@ -37,6 +37,11 @@ The page is built for reading a deck end to end, not just for watching it reload
   by themselves when the page changes, the rest stay as you left them (remembered per deck). A page is its printed
   number with the kicker over the title, or with the title alone when it has no kicker; rebuilding the deck redraws
   the list
+- **Each window keeps its own view**: the project, the deck, the page and the open chapters of a window are kept in
+  that window (its `sessionStorage`), so another window choosing something else never moves it, and a reload comes
+  back to the same place. Only a window that has nothing of its own yet starts from what was chosen last: the
+  project the preview last switched to, the deck last opened, and the chapters last left open. If the project or the
+  deck it kept is gone, it starts the same way
 - **Moving pages**: when the preview was started by a tool that built the deck and can build it again, an `edit`
   button stands above the list. While editing, drag a page up or down, into another chapter too: with a mouse by
   any part of its row, with a finger by the grip at its right end. A line shows where the page will go. The list

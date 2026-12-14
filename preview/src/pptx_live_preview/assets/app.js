@@ -28,6 +28,9 @@ const S = {
 
 const $ = (id) => document.getElementById(id);
 
+/* この窓が見ている案件・資料・頁・目次の開け閉めの控え (window_view.js)。ほかの窓の操作は届かない。 */
+const view = createWindowView(storageNamed('sessionStorage'), storageNamed('localStorage'));
+
 /* 開いているデッキの全情報。真値は S.details だけに置き、「今どれを見ているか」は
    S.active が決める (= 同じものを 2 つの入れ物に持たない)。 */
 const current = () => (S.active && S.details[S.active]) || null;
@@ -175,7 +178,6 @@ function stepDeck(delta) {
 /* ---------- filmstrip + stage ---------- */
 
 /* 目次の木の開け閉めは資料ごとに覚える (= 案件を束ねて見る時は案件ごと)。node の key は名前の道筋。 */
-const OUTLINE_OPEN_KEY = 'pptx-live-preview.outline-open';
 const NODE_KEY_SEPARATOR = '\u001f';
 
 /* 頁ごとの題・札と目次の木は、資料が組み直されると変わる。一覧を描き直す印に使う。 */
@@ -226,11 +228,8 @@ function pageRow(d, i) {
 /* ---- 目次の木の開け閉め (= 開いている node の key の集合を資料ごとに覚える) ---- */
 
 function openedNodes() {
-  const key = OUTLINE_OPEN_KEY + ':' + JSON.stringify([S.project, S.active]);
-  if (!S.opened[key]) {
-    try { S.opened[key] = new Set(JSON.parse(localStorage.getItem(key) || '[]')); }
-    catch (e) { S.opened[key] = new Set(); }  // 読めない・使えない画面では、この画面の間だけ覚える
-  }
+  const key = JSON.stringify([S.project, S.active]);
+  if (!S.opened[key]) S.opened[key] = view.opened(S.project, S.active);
   return S.opened[key];
 }
 
@@ -239,9 +238,7 @@ function rememberOpened() {
   const set = openedNodes();
   const live = new Set([...$('filmstrip').querySelectorAll('.node')].map((node) => node.dataset.key));
   for (const key of [...set]) if (!live.has(key)) set.delete(key);
-  try {
-    localStorage.setItem(OUTLINE_OPEN_KEY + ':' + JSON.stringify([S.project, S.active]), JSON.stringify([...set]));
-  } catch (e) { /* 覚えられなくても、この画面では開け閉めできる */ }
+  view.setOpened(S.project, S.active, set);
 }
 
 function setNodeOpen(node, open) {
@@ -503,6 +500,7 @@ function scrollStageToPage(behavior) {
 }
 
 function afterPageChange(scroll) {
+  view.setPage(S.project, S.active, S.page);
   $('pageInput').value = String(printedNumber(current(), S.page - 1));
   revealPage(S.page);
   markCurrent();
@@ -747,7 +745,8 @@ async function selectDeck(name) {
   S.moveError = '';
   finishEdit(left);  // what was moved in the deck being left is sent, not dropped
   location.hash = encodeURIComponent(name);
-  // 最後に開いた物を server に覚えさせる (= 開き直した時、どの端末からでもここに戻る)
+  view.setDeck(S.project, name);
+  // 最後に開いた物を server に覚えさせる (= 新しく開いた窓の始まりになる。開いている窓は読み直さない)
   fetch(at('api/opened/' + encodeURIComponent(name)), CHANGE).catch(() => {});
   renderPicker();
   // 見ていた頁のまま隣のデッキへ移る (= 同じ骨格から育ったデッキを突き合わせるとき、
@@ -773,26 +772,32 @@ async function loadDetail(opts) {
   detail = detailToShow(S.active, detail);
   S.details[S.active] = detail;
   $('pageTotal').textContent = '/ ' + (detail ? detail.pages.length : 0);
+  // 開き直した窓は、自分が最後に見ていた頁へ戻る (= 控えが無ければ先頭)
+  const restored = !opts || !opts.keepPage ? view.page(S.project, S.active) : null;
   if (!opts || !opts.keepPage) {
-    S.page = 1;
+    S.page = restored ? clampPage(restored, detail) : 1;
     $('stage').scrollTop = 0;
   } else {
     // 頁の少ないデッキへ移ったら末尾に丸める (= 並べ比較と同じ寄せ方)
     S.page = clampPage(S.page, detail);
   }
+  view.setPage(S.project, S.active, S.page);
   renderStage();
   renderStrip();
   renderNotes();
   if (S.overlay === 'viewer') renderViewer();
   if (S.overlay === 'compare') renderCompare();
   $('pageInput').value = String(printedNumber(detail, S.page - 1));
-  if (opts && opts.scroll) scrollStageToPage('auto');
+  if ((opts && opts.scroll) || (restored && S.page > 1)) scrollStageToPage('auto');
 }
 
 /* 開いた時に出すデッキ。⚠ URL の末尾 (#w2) は見ない ― ブックマークの URL が古い回を
-   指したまま、開き直すたびにその回が出ていた。最後に開いた物、無ければ一番新しく触った物。 */
+   指したまま、開き直すたびにその回が出ていた。この窓が最後に開いていた物、無ければ
+   (= 新しく開いた窓は) server が覚えている最後に開かれた物、それも無ければ一番新しく触った物。 */
 async function firstDeck(names) {
   if (!names.length) return null;
+  const own = view.deck(S.project);
+  if (own && names.includes(own)) return own;
   try {
     const r = await fetch(at('api/opened'));
     if (r.ok) {
@@ -824,6 +829,7 @@ async function loadDecks() {
   if (S.active === null || !names.includes(S.active)) {
     const left = S.active;
     S.active = await firstDeck(names);
+    if (S.active !== null) view.setDeck(S.project, S.active);
     if (left !== null) finishEdit(left);  // the deck being edited has gone from the list
     renderPicker();
     await loadDetail({ keepPage: false });
@@ -1018,14 +1024,17 @@ async function loadProjects() {
   } catch (e) { return; }
   S.listed = true;
   if (only !== null) return;
-  S.project = listing.active;
+  // この窓が最後に選んだ案件へ戻る。控えが無い窓と、控えの案件が無くなった窓は、server の既定の案件から始める
+  const own = view.project();
+  S.project = listing.projects.includes(own) ? own : listing.active;
+  if (S.project !== null) view.setProject(S.project);
   const select = $('projectSelect');
   select.innerHTML = '';
   for (const name of listing.projects) {
     const option = document.createElement('option');
     option.value = name;
     option.textContent = (listing.problems || {})[name] ? '⚠ ' + name : name;
-    option.selected = name === listing.active;
+    option.selected = name === S.project;
     select.appendChild(option);
   }
   select.hidden = !listing.projects.length;  // 案件が 1 つも無い間は、空の欄を出さない (= 理由は上の帯)
@@ -1035,7 +1044,8 @@ async function loadProjects() {
     S.moveError = '';
     finishEdit(left);  // before the project changes: the moves are sent to the one the deck is in
     S.project = select.value;
-    // 既定の案件として覚えさせる (= 名乗らずに開いた画面と、次の起動がここから始まる)
+    view.setProject(S.project);
+    // 既定の案件として覚えさせる (= 新しく開いた窓と、次の起動がここから始まる。開いている窓は読み直さない)
     await fetch(at('api/projects/select/' + encodeURIComponent(select.value)), CHANGE);
     S.active = null;
     S.details = {};
