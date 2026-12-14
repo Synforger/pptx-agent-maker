@@ -156,3 +156,37 @@ def test_a_typeface_the_machine_lacks_is_drawn_the_same_by_every_conversion(tmp_
         drawn.append(sorted(line.split()[0].split("+")[-1] for line in fonts.splitlines()[2:]))
     assert drawn[0] and all(name.startswith("HiraginoSans") for name in drawn[0]), drawn
     assert drawn[1] == drawn[0] and drawn[2] == drawn[0], drawn
+
+
+def _deck_naming(tmp_path, latin: str, east_asian: str):
+    """A deck whose runs name `latin` for Latin text and `east_asian` for East Asian text, in a bold and a plain line."""
+    from lxml import etree
+    from pptx import Presentation
+    from pptx.oxml.ns import qn
+
+    presentation = Presentation()
+    slide = presentation.slides.add_slide(presentation.slide_layouts[6])
+    for index, bold in enumerate((False, True)):
+        box = slide.shapes.add_textbox(0, index * 1_000_000, 5_000_000, 900_000)
+        run = box.text_frame.paragraphs[0].add_run()
+        run.text, run.font.bold = "日本語の一行 and a line of Latin", bold
+        for tag, face in (("a:latin", latin), ("a:ea", east_asian)):
+            etree.SubElement(run._r.get_or_add_rPr(), qn(tag)).set("typeface", face)
+    deck = tmp_path / "unknown.pptx"
+    presentation.save(deck)
+    return deck
+
+
+@pytest.mark.skipif(not _can_convert_with_hiragino(), reason="LibreOffice, poppler and Hiragino on a Mac are needed")
+def test_typefaces_no_table_names_are_drawn_the_same_by_every_conversion(tmp_path, monkeypatch):
+    pytest.importorskip("pptx")
+    monkeypatch.delenv("FONTCONFIG_FILE", raising=False)
+    deck = _deck_naming(tmp_path, "Zed Beta", "Qux Alpha")
+    drawn = []
+    for attempt in range(3):
+        pdf = convert_to_pdfs([deck], tmp_path / f"out{attempt}", tmp_path / "profile")[0]
+        fonts = subprocess.run(["pdffonts", str(pdf)], capture_output=True, text=True, check=True).stdout
+        drawn.append(sorted(line.split()[0].split("+")[-1] for line in fonts.splitlines()[2:]))
+    assert any(name.startswith("HiraginoSans") for name in drawn[0]), drawn
+    assert any(name.startswith("Arial") for name in drawn[0]), drawn
+    assert drawn[1] == drawn[0] and drawn[2] == drawn[0], drawn

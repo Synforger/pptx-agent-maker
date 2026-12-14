@@ -52,10 +52,10 @@ def fonts_named(deck: Path) -> set[str]:
 def missing_fonts(faces: Iterable[str]) -> list[str] | None:
     """The typefaces among `faces` this machine does not have, in name order; None when `fc-match` is not here.
 
-    ⚠ **The preview draws a missing typeface listed in `render.FONT_SUBSTITUTES` (= Meiryo, Yu Gothic, the MS
-    families) in the same one every time; LibreOffice may draw any other missing one differently in each process.**
-    This looks at what fontconfig has, which need not be the list LibreOffice finds for itself (= the notice is a
-    guide).
+    ⚠ **The preview draws a missing typeface in the same one every time**: those `render.FONT_SUBSTITUTES` lists
+    (= Meiryo, Yu Gothic, the MS families) in the family it names, and any other name a deck uses in Hiragino
+    (= a name an East Asian run uses) or Arial, unless LibreOffice has an answer of its own. This looks at what
+    fontconfig has, which need not be the list LibreOffice finds for itself (= the notice is a guide).
     """
     faces = sorted(set(faces))
     if not faces:
