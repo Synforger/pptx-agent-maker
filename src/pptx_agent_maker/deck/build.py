@@ -20,6 +20,7 @@ from ..project.files.manifest import Entry, Manifest, ManifestError
 from ..project.files.workspace import Workspace, WorkspaceError
 from ..review.take.fold import keep_safe
 from ..review.ledger import remember, touched_by_hand
+from ..review.series import record_write
 from ._internal.look import merged
 from ._internal.under import under_of
 from .sections import outline, sections_of
@@ -110,6 +111,10 @@ def build(workspace: Workspace, manifest: Manifest, *, out: Path | str | None = 
             f"{destination.name} was edited by hand since it was built — a copy is at "
             f"{shelved}. Fold those changes in (`review`) or delete the file, then build again."
         )
+
+    if out is None and manifest.source is not None:
+        # Recorded before the file is written, so that when a new name appears its series can already be read
+        record_write(workspace.root, manifest.source.stem, manifest.out)
 
     with tempfile.TemporaryDirectory() as scratch:
         declared = _bake_declared(workspace, manifest, Path(scratch), theme)

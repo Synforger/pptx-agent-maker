@@ -20,6 +20,7 @@ from .editor import Editor
 from .page_moves import PageMoves
 from .reason_text import without_paths
 from .request_guard import refusal
+from .series import series_of
 from .state import DeckSet, Nothing, Opened
 
 ASSETS = Path(__file__).parent / "assets"
@@ -49,10 +50,14 @@ _CONTENT_TYPES = {
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
 }
+ASSET_PATHS = ("/app.css", "/app.js", "/window_view.js", "/series_follow.js", "/deck_label.js", "/page_move.js",
+               "/open_deck.js")
 # The page's files, in the order they are folded into it.
 _PAGE_ASSETS = (
     ('<link rel="stylesheet" href="./app.css">', "app.css", "<style>\n%s\n</style>"),
     ('<script src="./window_view.js"></script>', "window_view.js", "<script>\n%s\n</script>"),
+    ('<script src="./series_follow.js"></script>', "series_follow.js", "<script>\n%s\n</script>"),
+    ('<script src="./deck_label.js"></script>', "deck_label.js", "<script>\n%s\n</script>"),
     ('<script src="./page_move.js"></script>', "page_move.js", "<script>\n%s\n</script>"),
     ('<script src="./open_deck.js"></script>', "open_deck.js", "<script>\n%s\n</script>"),
     ('<script src="./app.js"></script>', "app.js", "<script>\n%s\n</script>"),
@@ -223,12 +228,12 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
 
             if path == "/":
                 self._index()
-            elif path in ("/app.css", "/app.js", "/window_view.js", "/page_move.js", "/open_deck.js"):
+            elif path in ASSET_PATHS:
                 self._asset(path.lstrip("/"))
             elif path == "/api/meta":
                 self._meta((asked.get("deck") or [""])[0])
             elif path == "/api/decks":
-                self._json(self.ds.summaries())
+                self._json(self._listed())
             elif path == "/api/projects":
                 self._projects()
             elif path == "/api/opened":
@@ -268,6 +273,15 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
                 self._open(urllib.parse.unquote(found[1]))
             else:
                 self._not_found()
+
+        def _listed(self) -> list[dict]:
+            """The decks of the list, each with the key its versions share (= a window follows a deck by it)."""
+            listed = []
+            for summary in self.ds.summaries():
+                deck = self.ds.deck(summary["name"])
+                key = None if deck is None or deck.is_album else series_of(deck.pptx, deck.outline, editor)
+                listed.append({**summary, "series": key})
+            return listed
 
         def _deck_route(self, rest: str):
             parts = [urllib.parse.unquote(p) for p in rest.split("/") if p]

@@ -141,11 +141,12 @@ src/pptx_agent_maker/project  | tests/project/test_lift.py                     |
 src/pptx_agent_maker/project  | tests/project/test_move.py                     | A page moved by `move` or the preview's editor builds the deck in the new order; when it cannot, the manifest and the deck are left as they were.
 src/pptx_agent_maker/project  | tests/project/test_reorder.py                  | Moving a page of a manifest moves its own block of text and changes no other character.
 src/pptx_agent_maker/project  | tests/project/test_platform_root.py            | Where the tool keeps its files: under `AGENT_PLATFORM_ROOT` when one is given, as before when not.
-src/pptx_agent_maker/project  | tests/project/test_preview_projects.py         | `preview <folder of projects>` finds the projects under it.
+src/pptx_agent_maker/project  | tests/project/test_preview_projects.py         | `preview <folder of projects>` finds the projects under it, and a project's deck list leaves out its template and the parts its manifests take pages from (a deck that another round takes pages from stays).
 src/pptx_agent_maker/project  | tests/project/test_project.py                  | A deck project lives outside the toolkit, and the toolkit will not pretend otherwise.
 src/pptx_agent_maker/project  | tests/project/test_recipes.py                  | Recipes: a page written the same way twice, kept once.
 src/pptx_agent_maker/project  | tests/project/test_refresh.py                  | Handing an existing project what a newer toolkit carries.
 src/pptx_agent_maker/project  | tests/project/test_round.py                    | Starting the next round from the one before.
+src/pptx_agent_maker/project  | tests/project/test_series.py                   | The decks of one chain of rounds, or the names one manifest wrote one after the other, share a key the preview's editor gives; a trial build, a copied deck and a deck outside any project have none.
 src/pptx_agent_maker/project  | tests/project/test_template.py                 | The project template ships with real files, and they are the toolkit's own look.
 src/pptx_agent_maker/templates | tests/project/test_reference_keys.py            | The deck skill's `reference.md` names every key, role, kind and type the toolkit reads, in the section where a deck's writer looks for it, and every type's expansion.
 
@@ -175,6 +176,9 @@ preview/src/pptx_live_preview/pages | preview/tests/test_reuse_plan.py          
 preview/src/pptx_live_preview | preview/tests/test_rasterize_pages.py          | The pictures of only some pages of a PDF are made, small and full size, in ascending order; a PDF with other pages than the deck, or without a page asked for, is refused.
 preview/src/pptx_live_preview | preview/tests/test_deck_state_reuse.py          | A deck drawn again draws only the pages that changed (none when pages only changed places), the refresh draws them all, a deck of changed pages that cannot be drawn is drawn whole, and the pictures are those of drawing every page.
 preview/src/pptx_live_preview | preview/tests/test_reuse_pixels.py              | A deck drawn by what changed (two pages swapped, a page's words, the master) is the deck drawn whole, pixel for pixel, on a machine where a soffice draws one deck the same twice.
+preview/src/pptx_live_preview | preview/tests/test_series.py                   | The list says which decks are versions of one deck (by the editor's key, else by the cover and the first-level chapters; a deck with neither has none) and the title of each deck's first page.
+preview/src/pptx_live_preview | preview/tests/test_series_follow.py            | A window at the newest version of a deck moves to the next one that is drawn; a window at an older version, a rewritten name, another series and a first reading move nothing.
+preview/src/pptx_live_preview | preview/tests/test_deck_label.py                | A deck is called by the title of its first page and by its file name when that page has none, and the window is titled by it.
 preview/src/pptx_live_preview | preview/tests/test_deck_state.py               | A deck is drawn again only when its file changed, and the scan of a folder finds the decks in it.
 preview/src/pptx_live_preview | preview/tests/test_named_page.py               | A page that names a project is answered with that project, or with nothing and why.
 preview/src/pptx_live_preview | preview/tests/test_notes.py                    | Speaker notes are read page by page, and a page with no notes does not shift the notes of the others.

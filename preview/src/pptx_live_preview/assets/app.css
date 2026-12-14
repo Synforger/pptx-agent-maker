@@ -121,6 +121,7 @@ body {
 }
 .pickerMenu .row:hover { background: var(--chrome-hi); }
 .pickerMenu .row.active { background: #34506b; }
+.pickerMenu .row .file { color: var(--muted); font-size: 11px; margin-left: 6px; }
 .pickerMenu .row .n { margin-left: auto; color: var(--muted); }
 .pickerMenu .empty { padding: 10px; color: var(--muted); font-size: 13px; }
 

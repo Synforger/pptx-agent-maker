@@ -14,6 +14,8 @@ import re
 import tomllib
 from pathlib import Path
 
+from ...review.series import record_round
+
 NAME = re.compile(r"[A-Za-z0-9_-]+")
 
 
@@ -45,6 +47,7 @@ def start(root: Path | str, name: str, previous: str) -> Path:
 
     target.write_text(written, encoding="utf-8")
     (root / "assets" / name).mkdir(parents=True, exist_ok=True)
+    record_round(root, name, previous)  # the live preview follows a deck to its next round by this
     return target
 
 

@@ -136,23 +136,35 @@ function renderPicker() {
     const dot = document.createElement('span');
     dot.className = 'dot' + (d.error ? ' err' : '');
     const name = document.createElement('span');
-    name.textContent = d.name;
+    name.textContent = deckLabel(d);
+    const file = document.createElement('span');
+    file.className = 'file';
+    file.textContent = d.title ? d.name : '';
     const n = document.createElement('span');
     n.className = 'n';
     n.textContent = d.error ? 'render error' : d.slides + ' pages';
-    row.append(dot, name, n);
+    row.append(dot, name, file, n);
     row.onclick = () => { closePicker(); selectDeck(d.name); };
     menu.appendChild(row);
   }
 
   const cur = S.decks.find((d) => d.name === S.active);
-  $('deckName').textContent = cur ? cur.name : (S.decks.length ? '-' : '(no decks)');
+  $('deckName').textContent = cur ? deckLabel(cur) : (S.decks.length ? '-' : '(no decks)');
   $('deckDot').className = 'dot' + (cur && cur.error ? ' err' : '');
+  renderWindowTitle();
   $('deckDot').hidden = !cur;  // デッキが無い時に「正常」の緑を出さない
   $('meta').textContent = cur && !cur.error
     ? cur.slides + ' pages · ' + (cur.last_ms / 1000).toFixed(1) + 's · '
       + fmtTime(cur.last_rendered_at)
     : '';
+}
+
+/* The name of the deck called `name` as the page shows it (= its first page's title, else the file name). */
+const labelOf = (name) => deckLabel(S.decks.find((d) => d.name === name)) || name;
+
+function renderWindowTitle() {
+  const shown = windowTitle(S.decks.find((d) => d.name === S.active), S.project, S.title);
+  if (shown !== null) document.title = shown;
 }
 
 function openPicker() {
@@ -172,7 +184,7 @@ function stepDeck(delta) {
   const i = S.decks.findIndex((d) => d.name === S.active);
   const next = S.decks[(i + delta + S.decks.length) % S.decks.length];
   selectDeck(next.name);
-  toast(next.name);
+  toast(deckLabel(next));
 }
 
 /* ---------- filmstrip + stage ---------- */
@@ -625,7 +637,7 @@ function fillComparePickers() {
     for (const d of S.decks) {
       const opt = document.createElement('option');
       opt.value = d.name;
-      opt.textContent = d.name;
+      opt.textContent = deckLabel(d);
       opt.selected = d.name === chosen;
       sel.appendChild(opt);
     }
@@ -684,7 +696,7 @@ function paintCompareSide(side, detail) {
   }
 
   $(isLeft ? 'cmpLeftName' : 'cmpRightName').textContent =
-    deck + '  ' + (detail && detail.pages.length ? pageLabel(detail, page - 1) : page) + ' / ' + total;
+    labelOf(deck) + '  ' + (detail && detail.pages.length ? pageLabel(detail, page - 1) : page) + ' / ' + total;
 
   // 帯は中身が変わったときだけ組み直す (= 頁を送るたびに作り直すと画像を読み直す)
   const strip = $(isLeft ? 'cmpLeftStrip' : 'cmpRightStrip');
@@ -810,10 +822,13 @@ async function firstDeck(names) {
 }
 
 async function loadDecks() {
+  let listed;
   try {
     const r = await fetch(at('api/decks'));
-    S.decks = await r.json();
+    listed = await r.json();
   } catch (e) { return; }
+  const before = S.decks;
+  S.decks = listed;
 
   // 覚えている全情報のうち、描き直されたデッキのぶんは捨てる。開いている 1 本だけ
   // 更新していると、並べ比較の相手が古い絵のまま残る。
@@ -823,6 +838,16 @@ async function loadDecks() {
   }
   for (const name of Object.keys(S.details)) {
     if (!S.decks.some((d) => d.name === name)) delete S.details[name];
+  }
+
+  // 一番新しい版を見ている窓は、同じ資料の次の版が出たらそちらへ移る (= 頁と目次の開け閉めはそのまま)
+  const next = S.active !== null && !S.editing && !S.drafts.size ? followedDeck(before, S.decks, S.active) : null;
+  if (next !== null) {
+    const carried = new Set(openedNodes());
+    view.setOpened(S.project, next, carried);
+    S.opened[JSON.stringify([S.project, next])] = carried;
+    await selectDeck(next);
+    return;
   }
 
   const names = S.decks.map((d) => d.name);
@@ -993,7 +1018,7 @@ function loadMeta() {
     .then((r) => r.json())
     .then((m) => {
       S.title = m.title;
-      document.title = m.title + ' · pptx-live-preview';
+      renderWindowTitle();
       // 案件を読めなかった理由 (= 欄に残したデッキは見せたまま、上の帯で言う)
       const note = $('projectNote');
       note.hidden = !m.problem;

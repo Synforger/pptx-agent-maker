@@ -180,17 +180,33 @@ class Manifest:
                      replace=replace, why=why, recipe=recipe)
 
 
-def manifests_building(workspace: "Workspace", deck: Path) -> list[Manifest]:
-    """The manifests of the project whose `out` is this file (= a manifest that cannot be read is left out)."""
+def _readable(workspace: "Workspace") -> list[Manifest]:
+    """The manifests of the project that can be read (= one that cannot is left out; build says why)."""
     found = []
     for path in workspace.manifests():
         try:
-            manifest = Manifest.load(path)
+            found.append(Manifest.load(path))
         except (ManifestError, OSError, tomllib.TOMLDecodeError):
-            continue  # 読めないマニフェストは build が言う
-        if workspace.out(manifest.out).resolve() == deck.resolve():
-            found.append(manifest)
+            continue
     return found
+
+
+def manifests_building(workspace: "Workspace", deck: Path) -> list[Manifest]:
+    """The manifests of the project whose `out` is this file (= a manifest that cannot be read is left out)."""
+    return [manifest for manifest in _readable(workspace) if workspace.out(manifest.out).resolve() == deck.resolve()]
+
+
+def material_decks(workspace: "Workspace") -> set[Path]:
+    """The decks the project's manifests take pages from that no manifest writes: parts, not decks.
+
+    A page is taken from another deck by `kind = "import"`, and build finds that deck as `workspace.root / deck`;
+    the same path is read here. A deck that one manifest writes and another takes pages from (= an earlier round) is
+    still a deck.
+    """
+    manifests = _readable(workspace)
+    taken = {(workspace.root / entry.deck).resolve()
+             for manifest in manifests for entry in manifest.entries if entry.kind == "import" and entry.deck}
+    return taken - {workspace.out(manifest.out).resolve() for manifest in manifests}
 
 
 def _check_why(where: str, why: str) -> None:

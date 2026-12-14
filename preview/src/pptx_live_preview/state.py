@@ -317,6 +317,8 @@ class DeckState:
         cur = self.cache.current
         return {
             "name": self.pptx.stem,
+            # 画面が資料の名前として見せる物 (= 1 頁目の題。隠した頁でも 1 頁目。無ければ空で、file 名を見せる)
+            "title": self.outline.titles[0].strip() if self.outline.titles else "",
             "slides": self.slides,
             "error": self.error,
             "version": self.version,
