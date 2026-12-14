@@ -11,6 +11,7 @@ PDF でも毎回バイトが変わる (= 実測で確認済み)。
 from __future__ import annotations
 
 import fcntl
+import functools
 import os
 import posixpath
 import queue
@@ -28,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from .cache import cache_root
 from .platform_root import tool_folder
@@ -151,14 +153,114 @@ def fontconfig_file(folder: Path) -> Path:
     return settings
 
 
+_HIRAGINO_SANS = ("Hiragino Sans", "Hiragino Kaku Gothic ProN")
+_HIRAGINO_MINCHO = ("Hiragino Mincho ProN", "Hiragino Mincho Pro")
+
+#: The requested family → the families to draw it in, the first one the machine has. On macOS LibreOffice draws a
+#: typeface the machine lacks in a different one for each process (= measured: a deck naming Meiryo, converted twice
+#: on one profile, drew 9 pages of 9 differently in 7 pairs of 8). `write_font_substitutions` writes the choice into
+#: the profile's replacement table, so every process draws the same. A requested family the machine has itself gets no
+#: row. A name outside this table is not covered: the table matches whole names, so it has no "anything else" row.
+FONT_SUBSTITUTES: dict[str, tuple[str, ...]] = {
+    "Meiryo": _HIRAGINO_SANS,
+    "Meiryo UI": _HIRAGINO_SANS,
+    "Yu Gothic": ("YuGothic", *_HIRAGINO_SANS),
+    "Yu Gothic UI": ("YuGothic", *_HIRAGINO_SANS),
+    "Yu Mincho": ("YuMincho", *_HIRAGINO_MINCHO),
+    "MS Gothic": _HIRAGINO_SANS,
+    "MS PGothic": _HIRAGINO_SANS,
+    "MS UI Gothic": _HIRAGINO_SANS,
+    "MS Mincho": _HIRAGINO_MINCHO,
+    "MS PMincho": _HIRAGINO_MINCHO,
+}
+
+#: Where LibreOffice keeps the user's replacement table of typefaces, in the profile's settings file.
+SUBSTITUTION_PATH = "/org.openoffice.Office.Common/Font/Substitution"
+_REGISTRY_HEAD = ('<?xml version="1.0" encoding="UTF-8"?>\n<oor:items xmlns:oor="http://openoffice.org/2001/registry" '
+                  'xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n')
+_REGISTRY_TAIL = "</oor:items>\n"
+_SUBSTITUTION_ITEM = re.compile(rf'<item oor:path="{re.escape(SUBSTITUTION_PATH)}(?:/[^"]*)?">.*?</item>\n?', re.DOTALL)
+
+
+@functools.cache
+def installed_families() -> frozenset[str] | None:
+    """The typeface families this machine has, in lower case; None when `fc-list` is not here to say."""
+    fc_list = shutil.which("fc-list")
+    if fc_list is None:
+        return None
+    done = subprocess.run([fc_list, ":", "family"], capture_output=True, text=True)
+    if done.returncode != 0:
+        return None
+    names = (name.strip().lower() for line in done.stdout.splitlines() for name in line.split(","))
+    return frozenset(name for name in names if name)
+
+
+def font_substitution_rows(installed: frozenset[str] | None) -> dict[str, str]:
+    """The `FONT_SUBSTITUTES` rows to write: each family the machine lacks, with the first candidate it has.
+
+    `installed` None (= `fc-list` is not here) takes the first candidate, since every Mac has Hiragino.
+    """
+    rows: dict[str, str] = {}
+    for face, candidates in FONT_SUBSTITUTES.items():
+        if installed is not None and face.lower() in installed:
+            continue
+        chosen = next((name for name in candidates if installed is None or name.lower() in installed), None)
+        if chosen is not None:
+            rows[face] = chosen
+    return rows
+
+
+def _registry_property(name: str, value: str) -> str:
+    return f'<prop oor:name="{name}" oor:op="fuse"><value>{escape(value)}</value></prop>'
+
+
+def _substitution_items(rows: dict[str, str]) -> str:
+    """The settings-file items for the replacement table of `rows`, one `item` for each pair."""
+    if not rows:
+        return ""
+    items = [f'<item oor:path="{SUBSTITUTION_PATH}">{_registry_property("Replacement", "true")}</item>\n']
+    for index, (face, substitute) in enumerate(rows.items()):
+        properties = "".join((_registry_property("ReplaceFont", face), _registry_property("SubstituteFont", substitute),
+                              _registry_property("Always", "true"), _registry_property("OnScreenOnly", "false")))
+        items.append(f'<item oor:path="{SUBSTITUTION_PATH}/FontPairs"><node oor:name="_{index}" oor:op="replace">'
+                     f"{properties}</node></item>\n")
+    return "".join(items)
+
+
+def write_font_substitutions(profile: Path, rows: dict[str, str]) -> None:
+    """Put `rows` (= requested family → family to draw it in) into the replacement table of `profile`.
+
+    The table is applied to every conversion on the profile, so the family LibreOffice draws a missing typeface
+    in no longer depends on the process. The rest of the settings file is kept as it is, and an earlier table is
+    replaced. ⚠ **The file is edited as text**: reading it as XML and writing it back drops the `xmlns:xs`
+    declaration that the `xs:string` of its attribute values refer to, and LibreOffice then throws the file away.
+    The profile is held by the caller, so no other soffice reads or writes the file meanwhile.
+    """
+    settings = profile / "user" / "registrymodifications.xcu"
+    text = settings.read_text(encoding="utf-8") if settings.is_file() else ""
+    end = text.rfind(_REGISTRY_TAIL.strip())
+    body = _SUBSTITUTION_ITEM.sub("", text[:end]) if end >= 0 else _REGISTRY_HEAD
+    new_text = f"{body}{_substitution_items(rows)}{_REGISTRY_TAIL}"
+    if new_text == text:
+        return
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    partial = settings.with_suffix(".xcu.tmp")
+    partial.write_text(new_text, encoding="utf-8")
+    os.replace(partial, settings)
+
+
 def soffice_environment(profile: Path) -> dict[str, str] | None:
     """The environment LibreOffice converts in: `xdg_environment`, and on macOS the typefaces of the machine.
 
-    A `FONTCONFIG_FILE` the environment already names is kept. Elsewhere than macOS nothing is added, since
-    LibreOffice there reads the system's own fontconfig settings.
+    On macOS the replacement table of `profile` is also written from `FONT_SUBSTITUTES`. A `FONTCONFIG_FILE` the
+    environment already names is kept. Elsewhere than macOS nothing is added, since LibreOffice there reads the
+    system's own fontconfig settings.
     """
     environment = xdg_environment(profile.with_name(f"{profile.name}-xdg"))
-    if sys.platform != "darwin" or "FONTCONFIG_FILE" in os.environ:
+    if sys.platform != "darwin":
+        return environment
+    write_font_substitutions(profile, font_substitution_rows(installed_families()))
+    if "FONTCONFIG_FILE" in os.environ:
         return environment
     environment = environment if environment is not None else dict(os.environ)
     environment["FONTCONFIG_FILE"] = str(fontconfig_file(cache_root() / "_fontconfig"))
