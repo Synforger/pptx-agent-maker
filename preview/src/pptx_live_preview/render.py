@@ -29,9 +29,10 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, unescape
 
 from .cache import cache_root
+from .font_names import DeckFonts, deck_fonts, has_libreoffice_answer, search_names
 from .platform_root import tool_folder
 
 # 本画像の解像度。13.33 x 7.5 インチのスライドで 200dpi = 2667 x 1500 px になり、
@@ -174,6 +175,12 @@ FONT_SUBSTITUTES: dict[str, tuple[str, ...]] = {
     "MS PMincho": _HIRAGINO_MINCHO,
 }
 
+#: The families a typeface the machine lacks is drawn in when `FONT_SUBSTITUTES` does not name it and LibreOffice has
+#: no answer of its own: the first the machine has. A name some run draws East Asian text in goes to the first, a
+#: name that only Latin or complex text uses to the second.
+DEFAULT_EAST_ASIAN = _HIRAGINO_SANS
+DEFAULT_LATIN = ("Arial", "Helvetica")
+
 #: Where LibreOffice keeps the user's replacement table of typefaces, in the profile's settings file.
 SUBSTITUTION_PATH = "/org.openoffice.Office.Common/Font/Substitution"
 _REGISTRY_HEAD = ('<?xml version="1.0" encoding="UTF-8"?>\n<oor:items xmlns:oor="http://openoffice.org/2001/registry" '
@@ -208,6 +215,65 @@ def font_substitution_rows(installed: frozenset[str] | None) -> dict[str, str]:
         if chosen is not None:
             rows[face] = chosen
     return rows
+
+
+def _first_installed(candidates: Sequence[str], installed: frozenset[str]) -> str | None:
+    return next((name for name in candidates if name.lower() in installed), None)
+
+
+def deck_font_rows(fonts: DeckFonts, installed: frozenset[str] | None) -> dict[str, str]:
+    """The rows for the typefaces `fonts` names that the machine lacks, `FONT_SUBSTITUTES` does not name, and
+    LibreOffice has no answer for: `DEFAULT_EAST_ASIAN` for a name an East Asian run uses, else `DEFAULT_LATIN`.
+
+    None `installed` (= `fc-list` is not here) gives no row, since a typeface the machine has cannot be told apart.
+    """
+    if installed is None:
+        return {}
+    named = {face.lower() for face in FONT_SUBSTITUTES}
+    present = search_names(installed)
+    try:
+        soffice: str | None = soffice_bin()
+    except RenderError:
+        soffice = None  # LibreOffice の表を読めない機械では、表の答えは無いと読む
+    rows: dict[str, str] = {}
+    for name in sorted(fonts.names):
+        if name.lower() in installed or name.lower() in named or (soffice is not None and has_libreoffice_answer(name, present, soffice)):
+            continue
+        defaults = DEFAULT_EAST_ASIAN if name in fonts.east_asian else DEFAULT_LATIN
+        chosen = _first_installed(defaults, installed)
+        if chosen is not None:
+            rows[name] = chosen
+    return rows
+
+
+def learned_font_rows(profile: Path) -> dict[str, str]:
+    """The rows `deck_font_rows` put into the replacement table of `profile` earlier (= not those of `FONT_SUBSTITUTES`)."""
+    settings = profile / "user" / "registrymodifications.xcu"
+    text = settings.read_text(encoding="utf-8", errors="replace") if settings.is_file() else ""
+    rows: dict[str, str] = {}
+    for item in re.finditer(rf'<item oor:path="{re.escape(SUBSTITUTION_PATH)}/FontPairs">.*?</item>', text, re.DOTALL):
+        values = {name: unescape(value) for name, value in
+                  re.findall(r'<prop oor:name="(ReplaceFont|SubstituteFont)"[^>]*><value>([^<]*)</value>', item.group())}
+        if values.keys() == {"ReplaceFont", "SubstituteFont"} and values["ReplaceFont"] not in FONT_SUBSTITUTES:
+            rows[values["ReplaceFont"]] = values["SubstituteFont"]
+    return rows
+
+
+def new_font_rows(profile: Path, decks: Sequence[Path]) -> dict[str, str]:
+    """The rows `decks` add to the replacement table of `profile`: names it has not met, and no other. None off macOS."""
+    if sys.platform != "darwin":
+        return {}
+    learned = learned_font_rows(profile)
+    installed = installed_families()
+    rows: dict[str, str] = {}
+    for deck in decks:
+        rows |= deck_font_rows(deck_fonts(deck), installed)
+    return {name: substitute for name, substitute in rows.items() if name not in learned}
+
+
+def font_rows(profile: Path, decks: Sequence[Path] = ()) -> dict[str, str]:
+    """The whole table of `profile`: `FONT_SUBSTITUTES`, the names met before, and those `decks` bring."""
+    return {**new_font_rows(profile, decks), **learned_font_rows(profile), **font_substitution_rows(installed_families())}
 
 
 def _registry_property(name: str, value: str) -> str:
@@ -249,17 +315,18 @@ def write_font_substitutions(profile: Path, rows: dict[str, str]) -> None:
     os.replace(partial, settings)
 
 
-def soffice_environment(profile: Path) -> dict[str, str] | None:
+def soffice_environment(profile: Path, decks: Sequence[Path] = ()) -> dict[str, str] | None:
     """The environment LibreOffice converts in: `xdg_environment`, and on macOS the typefaces of the machine.
 
-    On macOS the replacement table of `profile` is also written from `FONT_SUBSTITUTES`. A `FONTCONFIG_FILE` the
+    On macOS the replacement table of `profile` is also written: `FONT_SUBSTITUTES`, the names of `decks` it
+    has not met (= these stay in the profile for later conversions), and those it met before. A `FONTCONFIG_FILE` the
     environment already names is kept. Elsewhere than macOS nothing is added, since LibreOffice there reads the
     system's own fontconfig settings.
     """
     environment = xdg_environment(profile.with_name(f"{profile.name}-xdg"))
     if sys.platform != "darwin":
         return environment
-    write_font_substitutions(profile, font_substitution_rows(installed_families()))
+    write_font_substitutions(profile, font_rows(profile, decks))
     if "FONTCONFIG_FILE" in os.environ:
         return environment
     environment = environment if environment is not None else dict(os.environ)
@@ -466,7 +533,7 @@ def convert_to_pdfs(decks: list[Path], work_dir: Path, profile: Path) -> list[Pa
                 stderr=subprocess.PIPE,
                 text=True,
                 # 1 つのプロファイルは 1 本の変換だけが借りる。その設定と cache もプロファイルごとに分ける
-                env=soffice_environment(profile),
+                env=soffice_environment(profile, decks),
                 # A group of its own, so the shell, soffice and whatever soffice starts are stopped together
                 start_new_session=True,
                 pass_fds=(lock,),
