@@ -13,7 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from pptx_agent_maker.__main__ import _specimens  # noqa: E402
+from pptx_agent_maker.__main__ import _skip_of, _specimens  # noqa: E402
 from pptx_agent_maker.project.files.places import projects_under as _projects_under  # noqa: E402
 from pptx_agent_maker.project import Workspace, create  # noqa: E402
 
@@ -63,6 +63,48 @@ class FindingProjects(unittest.TestCase):
     def test_each_project_leaves_its_own_template_out_of_the_list(self) -> None:
         create(self.parent / "one")
         self.assertEqual(_specimens(Workspace.load(self.parent / "one")), {"specimen"})
+
+
+
+class LeavingOutTheParts(unittest.TestCase):
+    """A deck list shows the decks; a pptx a manifest only takes pages from is a part, not a deck."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = create(Path(self.tmp.name) / "project")
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def manifest(self, name: str, *, takes: tuple[str, ...] = ()) -> None:
+        """A manifest that writes `<name>.pptx`, taking a page from each deck in `takes` (or copying the specimen's)."""
+        pages = [f'kind = "import"\ndeck = "{deck}"\npage = 1\n' for deck in takes] or ['kind = "copy"\npage = 1\n']
+        head = f'specimen = "specimen.pptx"\nout = "{name}.pptx"\n'
+        (self.root / f"{name}.toml").write_text(head + "".join(f"\n[[pages]]\n{page}" for page in pages),
+                                                encoding="utf-8")
+
+    def test_a_pptx_the_pages_are_taken_from_is_left_out_with_the_template(self) -> None:
+        self.manifest("w1", takes=("cover_report.pptx",))
+        self.assertEqual(_skip_of(self.root), {"specimen", "cover_report"})
+
+    def test_a_pptx_no_manifest_takes_pages_from_is_still_listed(self) -> None:
+        self.manifest("w1")
+        (self.root / "loose.pptx").write_bytes(b"")
+        self.assertEqual(_skip_of(self.root), {"specimen"})
+
+    def test_an_earlier_round_that_a_later_one_takes_pages_from_is_still_a_deck(self) -> None:
+        self.manifest("w1")
+        self.manifest("w2", takes=("w1.pptx", "cover_report.pptx"))
+        self.assertEqual(_skip_of(self.root), {"specimen", "cover_report"})
+
+    def test_a_manifest_that_cannot_be_read_leaves_out_the_parts_of_the_others(self) -> None:
+        self.manifest("w1", takes=("cover_report.pptx",))
+        (self.root / "broken.toml").write_text("this is [not toml", encoding="utf-8")
+        self.assertEqual(_skip_of(self.root), {"specimen", "cover_report"})
+
+    def test_a_part_in_a_folder_below_leaves_a_deck_of_the_same_name_alone(self) -> None:
+        self.manifest("w1", takes=("parts/cover_report.pptx",))
+        self.assertEqual(_skip_of(self.root), {"specimen"})
 
 
 if __name__ == "__main__":

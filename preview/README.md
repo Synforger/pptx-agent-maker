@@ -42,6 +42,18 @@ The page is built for reading a deck end to end, not just for watching it reload
   back to the same place. Only a window that has nothing of its own yet starts from what was chosen last: the
   project the preview last switched to, the deck last opened, and the chapters last left open. If the project or the
   deck it kept is gone, it starts the same way
+- **A window follows the newest version**: when a deck is written under a new name each round (`w1.pptx`, then
+  `w2.pptx`), a window that is looking at the newest version of its deck moves to the next one as soon as it is
+  drawn, at the same page and with the same chapters open. A window that was opened on an older version on purpose
+  stays on it. Which decks are versions of one deck comes from the tool that builds them (the rounds started with
+  `round --from`, and the names one manifest wrote one after the other); decks it does not know are told by the same
+  cover title and the same first-level chapters. A deck written again under the same name is redrawn in place, at
+  the page the window was at
+- **A deck is called by its cover**: the list, the deck's field at the top and the window's title show the title of
+  the deck's first page, with the file name small beside it in the list; a deck whose first page has no title is shown
+  by its file name. Choosing a deck, remembering it and the `#` of the address still go by the file name
+- **Parts are not decks**: when the preview is started by the toolkit, a `.pptx` that a manifest of the project takes
+  pages from (`kind = "import"`) and that no manifest writes is left out of the list, like the project's template
 - **Moving pages**: when the preview was started by a tool that built the deck and can build it again, an `edit`
   button stands above the list. While editing, drag a page up or down, into another chapter too: with a mouse by
   any part of its row, with a finger by the grip at its right end. A line shows where the page will go. The list

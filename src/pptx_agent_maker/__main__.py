@@ -40,8 +40,8 @@ def _preview_package():
 
 
 def _skip_of(folder: Path) -> set[str]:
-    """A project's own template, left out of its deck list."""
-    return _specimens(Workspace.load(folder))
+    """What a project's deck list leaves out: its template, and the decks its pages are taken from."""
+    return _left_out(Workspace.load(folder))
 
 
 def _fingerprint() -> str:
@@ -188,22 +188,30 @@ def _preview(workspace, port: int, no_open: bool) -> int:
         return 1
 
     # ⚠ **テンプレートは焼いた成果ではない。**マニフェストが指している pptx を一覧から外す。
-    deckset = state.DeckSet(workspace.root, skip=sorted(_specimens(workspace)))
+    deckset = state.DeckSet(workspace.root, skip=sorted(_left_out(workspace)))
     _watch_the_toolkit(_fingerprint())
     return entry.serve(deckset, port, no_open, **_editor_for(entry.serve))
 
 
 def _specimens(workspace) -> set[str]:
     """The files the project's manifests grow decks from (= not decks themselves)."""
-    from .project.files.manifest import Manifest, ManifestError
+    from .project.files.manifest import Manifest
 
     found = set()
     for manifest in workspace.manifests():
         try:
             found.add(Path(Manifest.load(manifest).specimen).stem)
-        except (ManifestError, OSError):
+        except (ValueError, OSError):  # ManifestError and a TOML that does not parse are both ValueErrors
             continue  # 読めないマニフェストは build が言う。ここは一覧を作るだけ
     return found
+
+
+def _left_out(workspace) -> set[str]:
+    """The names a deck list leaves out: the templates, and the parts that manifests take pages from (= not decks)."""
+    from .project.files.manifest import material_decks
+
+    parts = {path.stem for path in material_decks(workspace) if path.parent == workspace.root.resolve()}
+    return _specimens(workspace) | parts
 
 
 def _deck_path(workspace, name: str) -> Path:
