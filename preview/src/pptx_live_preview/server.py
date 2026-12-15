@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import time
 import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -375,6 +376,7 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
             # 既定の案件を替えて覚える (= 名乗らずに開いた画面と、次の起動がここから始まる)。
             # 描くのは `get` が裏で始める (= 描けた順に SSE が届く)
             board.select(name)
+            self._note_choice("project", name)
             board.get(name)
             self._json({"ok": True, "active": name}, code=202)
 
@@ -383,7 +385,19 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
                 self._not_found()
                 return
             opened.remember_deck(self.key, deck)
+            self._note_choice("opened", deck)
             self._json({"ok": True})
+
+        def _note_choice(self, kind: str, name: str) -> None:
+            """One line in the log for each choice a window makes that a window opened later starts from.
+
+            Where a window came back on another deck than the one it had, these lines say which window chose what and
+            when: a browser, or a headless one that a tab drove.
+            """
+            agent = self.headers.get("User-Agent") or ""
+            who = "headless" if "Headless" in agent else "browser"
+            print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} choice {kind} project={self.key} name={name} by={who}",
+                  file=sys.stderr, flush=True)
 
         def _refresh(self):
             # 手動の再描画だけがキャッシュを無視する (= 中身が同じでも焼き直す)。

@@ -27,7 +27,7 @@ const context = vm.createContext({});
 vm.runInContext(code, context);
 const store = () => { const m = new Map(); return {
   getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); } }; };
-const open = (own, shared) => vm.runInContext('createWindowView', context)(own, shared);
+const open = (own, shared, place) => vm.runInContext('createWindowView', context)(own, shared, place);
 const result = (function () { %s })();
 process.stdout.write(JSON.stringify(result));
 """
@@ -90,3 +90,26 @@ def test_a_window_whose_storage_cannot_be_written_still_answers():
       return { project: w.project(), page: w.page('alpha', 'talk'), opened: [...w.opened('alpha', 'talk')] };
     """)
     assert seen == {"project": None, "page": None, "opened": []}
+
+
+def test_a_window_made_again_at_its_address_comes_back_to_what_it_looked_at():
+    seen = run_scenario("""
+      const shared = store();
+      const first = open(store(), shared, '/?only=m');
+      first.setProject('m'); first.setDeck('m', 'report'); first.setPage('m', 'report', 4);
+      const other = open(store(), shared, '/');        // another window, at another address, chooses later
+      other.setProject('s'); other.setDeck('m', 'kickoff'); other.setPage('m', 'kickoff', 2);
+      const again = open(store(), shared, '/?only=m');  // the app was started again: the window's own storage is gone
+      return { project: again.project(), deck: again.deck('m'), page: again.page('m', 'report') };
+    """)
+    assert seen == {"project": "m", "deck": "report", "page": 4}
+
+
+def test_a_new_window_at_another_address_does_not_take_what_this_address_looked_at():
+    seen = run_scenario("""
+      const shared = store();
+      open(store(), shared, '/?only=m').setDeck('m', 'report');
+      const elsewhere = open(store(), shared, '/?only=s');
+      return { deck: elsewhere.deck('m') };
+    """)
+    assert seen == {"deck": None}
