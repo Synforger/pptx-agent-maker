@@ -113,3 +113,16 @@ def test_a_new_window_at_another_address_does_not_take_what_this_address_looked_
       return { deck: elsewhere.deck('m') };
     """)
     assert seen == {"deck": None}
+
+
+def test_frames_at_other_addresses_in_one_page_do_not_read_each_others_choice():
+    seen = run_scenario("""
+      const page = store(), shared = store();          // one page of the client holds both frames: one session storage
+      const report = open(page, shared, '/?only=m');
+      report.setDeck('m', 'report'); report.setPage('m', 'report', 7);
+      const other = open(page, shared, '/');           // the frame of another tab looks at another deck of the project
+      other.setDeck('m', 'thin');
+      const again = open(page, shared, '/?only=m');    // the report's frame is made again in the same page
+      return { deck: again.deck('m'), page: again.page('m', 'report') };
+    """)
+    assert seen == {"deck": "report", "page": 7}

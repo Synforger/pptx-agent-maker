@@ -39,25 +39,27 @@ const viewKey = (project, deck) => JSON.stringify([project, deck]);
 /* `own` is the window's storage and `shared` the one every window of the browser reads. `place` is the address the
    window was opened at (= without the `#`): what it looks at is also kept in `shared` under it, so a window that is
    made again at the same address (= the app that holds it was started again, and the window's own storage went with
-   it) comes back to what it looked at, not to what another window chose last. */
+   it) comes back to what it looked at, not to what another window chose last. The window's own storage is keyed by
+   the address too: frames at other addresses in one page (= the client keeps one frame for each tab's address)
+   share that storage, and without the address one frame's choice was read by another. */
 function createWindowView(own, shared, place) {
   const placeKey = VIEW_KEY + ':' + (place || '');
   const parsed = (storage, key) => {
     try { return JSON.parse(storage.getItem(key)) || null; } catch (e) { return null; }
   };
   const read = () => {
-    const kept = parsed(own, VIEW_KEY);
+    const kept = parsed(own, placeKey);
     if (kept) return kept;
     // A window with nothing of its own takes what the last window at its address looked at, and keeps it as its own
     const left = parsed(shared, placeKey);
     if (left) {
-      try { own.setItem(VIEW_KEY, JSON.stringify(left)); } catch (e) { /* read from the shared place again next time */ }
+      try { own.setItem(placeKey, JSON.stringify(left)); } catch (e) { /* read from the shared place again next time */ }
     }
     return left || {};
   };
   const write = (view) => {
     const text = JSON.stringify(view);
-    try { own.setItem(VIEW_KEY, text); } catch (e) { /* the window keeps what it holds in memory */ }
+    try { own.setItem(placeKey, text); } catch (e) { /* the window keeps what it holds in memory */ }
     try { shared.setItem(placeKey, text); } catch (e) { /* only this window keeps it */ }
   };
   const change = (field, key, value) => {
