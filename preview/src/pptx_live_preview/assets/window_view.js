@@ -5,7 +5,9 @@
 
    A window keeps its view in its own storage (sessionStorage: one per browser window). Another window,
    reloading or choosing something else, never changes it. What a window does is also written to the shared
-   storage (localStorage), but only as the start of a window that has nothing of its own yet. */
+   storage (localStorage), under the window's address, as the start of a window that has nothing of its own yet:
+   a window made again at the same address (= the client's frame for one tab, after the app was started again)
+   comes back to what it looked at. */
 
 const VIEW_KEY = 'pptx-live-preview.window-view';
 /* The shared place the outline's open nodes were kept in before windows had a view of their own. */
@@ -34,13 +36,29 @@ function storageNamed(name) {
 /* The deck and the page are looked up by project and deck together (the project is null when there is one). */
 const viewKey = (project, deck) => JSON.stringify([project, deck]);
 
-/* `own` is the window's storage and `shared` the one every window of the browser reads. */
-function createWindowView(own, shared) {
+/* `own` is the window's storage and `shared` the one every window of the browser reads. `place` is the address the
+   window was opened at (= without the `#`): what it looks at is also kept in `shared` under it, so a window that is
+   made again at the same address (= the app that holds it was started again, and the window's own storage went with
+   it) comes back to what it looked at, not to what another window chose last. */
+function createWindowView(own, shared, place) {
+  const placeKey = VIEW_KEY + ':' + (place || '');
+  const parsed = (storage, key) => {
+    try { return JSON.parse(storage.getItem(key)) || null; } catch (e) { return null; }
+  };
   const read = () => {
-    try { return JSON.parse(own.getItem(VIEW_KEY)) || {}; } catch (e) { return {}; }
+    const kept = parsed(own, VIEW_KEY);
+    if (kept) return kept;
+    // A window with nothing of its own takes what the last window at its address looked at, and keeps it as its own
+    const left = parsed(shared, placeKey);
+    if (left) {
+      try { own.setItem(VIEW_KEY, JSON.stringify(left)); } catch (e) { /* read from the shared place again next time */ }
+    }
+    return left || {};
   };
   const write = (view) => {
-    try { own.setItem(VIEW_KEY, JSON.stringify(view)); } catch (e) { /* the window keeps what it holds in memory */ }
+    const text = JSON.stringify(view);
+    try { own.setItem(VIEW_KEY, text); } catch (e) { /* the window keeps what it holds in memory */ }
+    try { shared.setItem(placeKey, text); } catch (e) { /* only this window keeps it */ }
   };
   const change = (field, key, value) => {
     const view = read();

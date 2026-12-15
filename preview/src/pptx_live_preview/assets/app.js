@@ -29,7 +29,8 @@ const S = {
 const $ = (id) => document.getElementById(id);
 
 /* この窓が見ている案件・資料・頁・目次の開け閉めの控え (window_view.js)。ほかの窓の操作は届かない。 */
-const view = createWindowView(storageNamed('sessionStorage'), storageNamed('localStorage'));
+const view = createWindowView(storageNamed('sessionStorage'), storageNamed('localStorage'),
+                              location.pathname + location.search);
 
 /* 開いているデッキの全情報。真値は S.details だけに置き、「今どれを見ているか」は
    S.active が決める (= 同じものを 2 つの入れ物に持たない)。 */
