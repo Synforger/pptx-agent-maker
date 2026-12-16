@@ -16,7 +16,7 @@ round to the next.
 from pptx_agent_maker.layout.geometry import pt
 from pptx_agent_maker.layout.tokens._error import ThemeError
 from pptx_agent_maker.layout.tokens._fonts import MARK_FACE, MONO_FACE, advance
-from pptx_agent_maker.layout.tokens._palette import ALLOWED, LARGE_BOLD, LARGE_SIZE, Palette, READABLE, READABLE_LARGE, allowed_pairs, contrast, reading_floor
+from pptx_agent_maker.layout.tokens._palette import ALLOWED, LARGE_BOLD, LARGE_SIZE, SHADE_LOOKS, Palette, READABLE, READABLE_LARGE, allowed_pairs, contrast, reading_floor
 from pptx_agent_maker.layout.tokens._settings import theme_from
 from pptx_agent_maker.layout.tokens._spacing import Band, Spacing, Under, divides, table_column_count
 from pptx_agent_maker.layout.tokens._theme import DEFAULT, SLIDE_16_9, Theme
@@ -45,6 +45,7 @@ __all__ = [
     "READABLE",
     "READABLE_LARGE",
     "ROLES",
+    "SHADE_LOOKS",
     "SIZED",
     "SLIDE_16_9",
     "SPACED",

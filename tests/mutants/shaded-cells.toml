@@ -1,6 +1,6 @@
 # A table cell that stands on a ground as deep as its value.
 
-tests = ["tests/layout/test_shaded_cells.py"]
+tests = ["tests/layout/test_shaded_cells.py", "tests/layout/test_shade_look.py"]
 
 [[mutant]]
 name = "a depth past the accent is taken"
@@ -41,20 +41,20 @@ new = "        if False:"
 [[mutant]]
 name = "every depth is the same ground"
 file = "src/pptx_agent_maker/layout/tokens/_palette.py"
-old = "return self.thinned(level / self.SHADES)"
-new = "return self.thinned(1 / self.SHADES)"
+old = "return self.thinned(level / self.SHADES * self.shade_top(look))"
+new = "return self.thinned(1 / self.SHADES * self.shade_top(look))"
 
 [[mutant]]
 name = "a shaded cell keeps the ground of its row"
 file = "src/pptx_agent_maker/write/pptx/_table.py"
-old = "            ground = (theme.palette.shade(element.shades[(r, c)]) if (r, c) in element.shades\n                      else theme.table_ground(heading, r - above))"
+old = "            ground = (theme.palette.shade(element.shades[(r, c)], theme.shade_look) if shaded\n                      else theme.table_ground(heading, r - above))"
 new = "            ground = theme.table_ground(heading, r - above)"
 
 [[mutant]]
 name = "the words on a deep ground stay in the colour of the body"
-file = "src/pptx_agent_maker/write/pptx/_table.py"
-old = "            ink = theme.palette.words_on(ground, theme.type.body, heading)\n"
-new = "            ink = theme.palette.paper if heading else theme.palette.ink\n"
+file = "src/pptx_agent_maker/layout/tokens/_palette.py"
+old = "return self.ink if look == \"ink\" else self.words_on(ground, points, bold)"
+new = "return self.ink"
 
 [[mutant]]
 name = "true is read as a depth of one quarter"
@@ -67,3 +67,15 @@ name = "only the first line of a cell is set in the page's type"
 file = "src/pptx_agent_maker/write/pptx/_table.py"
 old = "    for paragraph in cell.text_frame.paragraphs:\n        paragraph.alignment = PP_ALIGN.CENTER if centre else PP_ALIGN.LEFT"
 new = "    for paragraph in cell.text_frame.paragraphs[:1]:\n        paragraph.alignment = PP_ALIGN.CENTER if centre else PP_ALIGN.LEFT"
+
+[[mutant]]
+name = "the deepest step of the ink look is the accent whatever the body colour"
+file = "src/pptx_agent_maker/layout/tokens/_palette.py"
+old = "        if look == \"accent\":\n            return 1.0"
+new = "        if True:\n            return 1.0"
+
+[[mutant]]
+name = "the words of the ink look are chosen as on the accent look"
+file = "src/pptx_agent_maker/layout/tokens/_palette.py"
+old = "return self.ink if look == \"ink\" else self.words_on(ground, points, bold)"
+new = "return self.words_on(ground, points, bold)"

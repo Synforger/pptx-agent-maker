@@ -38,6 +38,8 @@ class Theme:
     band_look: str = "plain"
     #: `band_look = "outlined"` の条件の帯の地に混ぜる差し色の割合 (= `BAND_WASHES`。0 は紙)
     band_wash: float = 0.0
+    #: 表のセルの地の段の作り方 (= `SHADE_LOOKS`)。`Palette.shade` が読む
+    shade_look: str = "accent"
     #: 案件が書いた太枠の太さ (pt、= `STRONG_LINES`)。書かなければ None で、道具の既定 (= `Spacing.strong_line`)
     strong_line_set: float | None = None
     #: 線表の棒の見た目 (= `BAR_LOOKS`)

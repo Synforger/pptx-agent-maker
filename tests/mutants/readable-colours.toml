@@ -70,14 +70,14 @@ new = "reading_floor(points, False)"
 [[mutant]]
 name = "a table's heading row is counted as normal weight"
 file = "src/pptx_agent_maker/write/pptx/_table.py"
-old = "            ink = theme.palette.words_on(ground, theme.type.body, heading)\n"
-new = "            ink = theme.palette.words_on(ground, theme.type.body)\n"
+old = "                   else theme.palette.words_on(ground, theme.type.body, heading))\n"
+new = "                   else theme.palette.words_on(ground, theme.type.body))\n"
 
 [[mutant]]
 name = "a table's words are counted as having no size"
 file = "src/pptx_agent_maker/write/pptx/_table.py"
-old = "            ink = theme.palette.words_on(ground, theme.type.body, heading)\n"
-new = "            ink = theme.palette.words_on(ground, None, heading)\n"
+old = "                   else theme.palette.words_on(ground, theme.type.body, heading))\n"
+new = "                   else theme.palette.words_on(ground, None, heading))\n"
 
 [[mutant]]
 name = "a timeline's period is counted as normal weight"

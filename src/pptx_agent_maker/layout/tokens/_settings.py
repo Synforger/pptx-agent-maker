@@ -7,7 +7,7 @@ from dataclasses import fields, replace
 
 from pptx_agent_maker.layout.geometry import cm
 from pptx_agent_maker.layout.tokens._error import ThemeError
-from pptx_agent_maker.layout.tokens._palette import Palette
+from pptx_agent_maker.layout.tokens._palette import SHADE_LOOKS, Palette
 from pptx_agent_maker.layout.tokens._spacing import _furniture
 from pptx_agent_maker.layout.tokens._theme import DEFAULT, Theme
 from pptx_agent_maker.layout.tokens._type import BAND_LOOKS, BAND_WASHES, BAR_LOOKS, BOX_HEIGHTS, CAPTION_LOOKS, CARD_LOOKS, DERIVED, KICKERS, LEADINGS, PAPER, ROLES, SIZED, SPACED, STRONG_LINES, TABLE_LOOKS, TENTATIVE_LOOKS, Type, USES
@@ -16,7 +16,7 @@ from pptx_agent_maker.layout.tokens._type import BAND_LOOKS, BAND_WASHES, BAR_LO
 #: 色は 6 桁の 16 進で書く (= pptx がそう持つので、途中で変換しない)
 _HEX = re.compile(r"\A[0-9A-Fa-f]{6}\Z")
 #: 案件が自分で決めてよいもの。これ以外はツールが持つ
-_MINE = ("font", "palette", "grounds", "use", "type", "uses", "kicker", "box_height", "card_look", "bar_look", "tentative_look", "band_look", "band_wash", "strong_line", "caption_look", "leading",
+_MINE = ("font", "palette", "grounds", "use", "type", "uses", "kicker", "box_height", "card_look", "bar_look", "tentative_look", "band_look", "band_wash", "shade_look", "strong_line", "caption_look", "leading",
          "table_look", "layout_of_page")
 
 
@@ -67,6 +67,7 @@ def theme_from(settings: dict | None) -> Theme:
     tentative_look = _choice(settings, "tentative_look", TENTATIVE_LOOKS, "the look of a tentative box, bar or arrow")
     band_look = _choice(settings, "band_look", BAND_LOOKS, "the look of the bands over and under a page")
     band_wash = _band_wash(settings)
+    shade_look = _choice(settings, "shade_look", SHADE_LOOKS, "the steps of a shaded cell's ground")
     strong_line = _strong_line(settings)
     caption_look = _choice(settings, "caption_look", CAPTION_LOOKS, "the look of the name under a picture")
     table_look = _choice(settings, "table_look", TABLE_LOOKS, "the look of a table")
@@ -108,6 +109,7 @@ def theme_from(settings: dict | None) -> Theme:
         tentative_look=tentative_look,
         band_look=band_look,
         band_wash=band_wash,
+        shade_look=shade_look,
         strong_line_set=strong_line,
         caption_look=caption_look,
         table_look=type.table_look_set,

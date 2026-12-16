@@ -45,8 +45,9 @@ def _table(slide, element: Table, theme: Theme) -> None:
         for c, value in enumerate(row):
             cell = table.cell(r, c)
             _pad(cell, theme)
-            # 地の濃さを言ったセルは、差し色をその段まで薄めた地。字は、その地の上で読める方の色
-            ground = (theme.palette.shade(element.shades[(r, c)]) if (r, c) in element.shades
+            # 地の濃さを言ったセルは、資料の `shade_look` が作る段の地 (= 字の色も、その作り方が決める)
+            shaded = (r, c) in element.shades
+            ground = (theme.palette.shade(element.shades[(r, c)], theme.shade_look) if shaded
                       else theme.table_ground(heading, r - above))
             cell.fill.solid()
             cell.fill.fore_color.rgb = _colour(ground)
@@ -56,7 +57,8 @@ def _table(slide, element: Table, theme: Theme) -> None:
             mark = (r, c) in element.marks
             # 字は地の上で読める方の色 (= 見出し行の地は案件の差し色。薄い差し色に白い字を決め打つと
             # 読めない見出しになった)
-            ink = theme.palette.words_on(ground, theme.type.body, heading)
+            ink = (theme.palette.shade_words(ground, theme.shade_look, theme.type.body) if shaded
+                   else theme.palette.words_on(ground, theme.type.body, heading))
             _cell_words(cell, theme, bold=heading, colour=element.highlight.get((r, c)) or ink, mark=mark,
                         centre=element.centre_values and c > 0)
 
