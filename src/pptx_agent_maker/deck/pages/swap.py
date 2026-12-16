@@ -22,6 +22,8 @@ from pathlib import Path
 
 from lxml import etree
 
+from ..._common.page_label import page_number as printed_page
+from ..._common.slide import first_slide_number
 from ..._common.xml_part import load_part, load_part_text
 from ...write import aspect
 
@@ -114,7 +116,10 @@ def grid(table) -> list[list[str]]:
 
 
 def describe(deck: Path, page_number: int) -> str:
-    """What `pictures` and `tables` would be matched against on one page, in order."""
+    """What `pictures` and `tables` would be matched against on one page (= counted from 1 in the file), in order.
+
+    見出しは、数え始めが 1 でない資料なら刷られる番号も添える (= 人が言う番号と取り違えない)。
+    """
     import zipfile
 
     from ..._common.archive import Archive
@@ -128,7 +133,7 @@ def describe(deck: Path, page_number: int) -> str:
         rels = load_part_text(archive.read(f"ppt/slides/_rels/{slide}.rels"))
     target = {rel.get("Id"): rel.get("Target", "").rsplit("/", 1)[-1] for rel in rels}
     cm = 360000
-    lines = [f"{deck.name} page {page_number}"]
+    lines = [f"{deck.name} page {printed_page(page_number, first_slide_number(deck))}"]
     found = pictures(tree)
     lines.append(f"  pictures ({len(found)}, in the order `pictures` fills them):")
     for number, pic in enumerate(found, start=1):

@@ -244,6 +244,14 @@ class WhatReviewAndTitlesPrint(unittest.TestCase):
         self.assertEqual(0, code, said.getvalue())
         self.assertIn("moved page 2 to 3 (printed 2); built", said.getvalue())
 
+    def test_show_heads_a_page_with_the_number_titles_gives_it(self) -> None:
+        self.assertEqual(0, self.run_command("build", "deck")[0])
+        _code, titled = self.run_command("titles", "deck")
+        code, said = self.run_command("show", "deck.pptx:3")
+        self.assertEqual(0, code, said)
+        self.assertEqual("deck.pptx page 3 (printed 2)", said.splitlines()[0])
+        self.assertRegex(titled.splitlines()[2], r"^\s*3 \(printed 2\)  題 B$")
+
     def test_a_difference_is_named_by_the_number_printed(self) -> None:
         self.assertEqual(0, self.run_command("build", "deck")[0])
         self.edit(lambda presentation: self.retitle(presentation, "題 B", "題 B (改)"))
