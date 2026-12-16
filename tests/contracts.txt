@@ -141,6 +141,7 @@ src/pptx_agent_maker/layout   | tests/layout/test_uses.py                      |
 src/pptx_agent_maker/project  | tests/project/test_lift.py                     | Lifting into the template every later project starts from.
 src/pptx_agent_maker/project  | tests/project/test_move.py                     | A page moved by `move` or the preview's editor builds the deck in the new order; when it cannot, the manifest and the deck are left as they were.
 src/pptx_agent_maker/project  | tests/project/test_reorder.py                  | Moving a page of a manifest moves its own block of text and changes no other character.
+src/pptx_agent_maker/project  | tests/project/test_numbers_agree.py            | The picture `pages` draws, the number printed on its PDF, the number `titles` gives (and `titles --page` finds) and the number the preview reads are the same on every page, in a deck counted from 0 and in one counted from 1.
 src/pptx_agent_maker/project  | tests/project/test_pages.py                    | `pages` draws a built deck as a PDF and one picture per page, and each picture is named by the number PowerPoint prints on that page (a hidden page too), so a cover with no number is `p00.png`.
 src/pptx_agent_maker/project  | tests/project/test_platform_root.py            | Where the tool keeps its files: under `AGENT_PLATFORM_ROOT` when one is given, as before when not.
 src/pptx_agent_maker/project  | tests/project/test_preview_projects.py         | `preview <folder of projects>` finds the projects under it, and a project's deck list leaves out its template and the parts its manifests take pages from (a deck that another round takes pages from stays).
@@ -162,6 +163,7 @@ src/pptx_agent_maker/review   | tests/review/test_review.py                    |
 
 # --- scripts ---
 scripts/check                 | tests/scripts/check/test_check_tools.py        | The two tools a refactor is checked with have to catch what they are for.
+src/pptx_agent_maker         | tests/scripts/check/test_mutant_tables.py      | A change under `src` does not leave a table of mutants looking for the code it replaced: the tables still fit the code they break.
 scripts/check                 | tests/scripts/check/test_mutant_tables.py      | The tables of mutants this repository keeps still fit the code they break.
 scripts/examples              | tests/scripts/examples/test_example_albums.py  | The albums the example collection is browsed with: one per deck under each scene, one per form.
 scripts/examples              | tests/scripts/examples/test_example_folders.py | The collection of examples is written inside the folder it is gathered in.

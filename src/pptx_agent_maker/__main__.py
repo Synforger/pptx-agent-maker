@@ -360,6 +360,9 @@ def main(argv: list[str] | None = None) -> int:
     titled = sub.add_parser("titles", help="print every page's title in order, to read the story the deck tells")
     titled.add_argument("path", help="the project folder")
     titled.add_argument("manifest", help="a manifest name, with or without .toml")
+    titled.add_argument("--page", type=int, metavar="N",
+                        help="print only the line of the page that prints the number N (= the number people say, "
+                             "not the place in the file); the deck has to be built")
 
     paged = sub.add_parser("pages", help="draw a built deck as a PDF and one picture per page, named by the number "
                                          "PowerPoint prints on it")
@@ -617,10 +620,18 @@ def main(argv: list[str] | None = None) -> int:
             return _preview(workspace, args.port, args.no_open)
 
         if args.command == "titles":
-            from .deck.titles import titles
+            from .deck.titles import PageNotFound, title_of_printed_number, titles
 
-            for line in titles(workspace, Manifest.load(workspace.manifest(args.manifest))):
-                print(line)
+            manifest = Manifest.load(workspace.manifest(args.manifest))
+            if args.page is None:
+                for line in titles(workspace, manifest):
+                    print(line)
+                return 0
+            try:
+                print(title_of_printed_number(workspace, manifest, args.page))
+            except PageNotFound as error:
+                print(f"error: {error}", file=sys.stderr)
+                return 1
             return 0
 
         if args.command == "pages":
