@@ -24,6 +24,7 @@ const S = {
   drafts: new Map(),  // moves made while editing and not sent yet, by project and deck (page_move.js)
   pending: new Map(), // moves sent and not yet drawn by the server, by project and deck (page_move.js)
   moveError: '',    // why the last move failed
+  revealOnBuild: '',  // the deck this window sees for the first time: its list opens the chapter of the page once it has chapters
 };
 
 const $ = (id) => document.getElementById(id);
@@ -373,7 +374,8 @@ function renderStrip() {
     const items = tree.length ? tree : wanted.map((page) => ({ page }));
     addItems(d, items, new Set(wanted), '', strip);
     strip.dataset.key = key;
-    revealPage(S.page);
+    // 目次の木は全頁を描いてから届くので、旗は章のある一覧を組んだ時に使う (= 描きかけの平らな一覧では使わない)
+    if (S.revealOnBuild === S.active && tree.length) { revealPage(S.page); S.revealOnBuild = ''; }
   }
   markCurrent();
 }
@@ -523,7 +525,8 @@ function scrollStageToPage(behavior) {
 function afterPageChange(scroll) {
   view.setPage(S.project, S.active, S.page);
   $('pageInput').value = String(printedNumber(current(), S.page - 1));
-  revealPage(S.page);
+  // 章を開くのは、操作者がその頁へ自分で飛んだ時だけ (= 画面のスクロールで頁が替わっても、閉じた章は閉じたまま)
+  if (scroll) revealPage(S.page);
   markCurrent();
   renderNotes();
   if (S.overlay === 'viewer') renderViewer();
@@ -567,9 +570,8 @@ $('stage').addEventListener('scroll', () => {
 
 function scrollStripIntoView() {
   const strip = $('filmstrip');
-  const cell = [...strip.querySelectorAll('.pageRow')].find((c) => Number(c.dataset.page) === S.page);
-  if (!cell) return;
-  revealPage(S.page);  // 閉じた node の中の頁は、先に開く (= 開く前の位置では測れない)
+  if (!pageRowAt(S.page - 1)) return;
+  const cell = rowShowing(S.page - 1);  // 閉じた node の中の頁は、その node の行へ送る
   const top = cell.getBoundingClientRect().top - strip.getBoundingClientRect().top + strip.scrollTop;
   // 上に貼りつく棒の下に隠れないように
   const covered = strip.querySelector('.stripBar').offsetHeight;
@@ -811,6 +813,8 @@ async function loadDetail(opts) {
     // 頁の少ないデッキへ移ったら末尾に丸める (= 並べ比較と同じ寄せ方)
     S.page = clampPage(S.page, detail);
   }
+  // この窓が初めて見る資料だけは、今の頁の章を開いて始める (= 控えのある資料は、控えのとおりに開け閉めする)
+  if (view.page(S.project, S.active) === null) S.revealOnBuild = S.active;
   view.setPage(S.project, S.active, S.page);
   renderStage();
   renderStrip();
@@ -863,6 +867,7 @@ async function loadDecks() {
   if (next !== null) {
     const carried = new Set(openedNodes());
     view.setOpened(S.project, next, carried);
+    view.setPage(S.project, next, S.page);  // 次の版は、この窓がもう見ている資料の続き (= 初めて見る資料ではない)
     S.opened[JSON.stringify([S.project, next])] = carried;
     await selectDeck(next, MOVE_REASONS.FOLLOW);
     return;
