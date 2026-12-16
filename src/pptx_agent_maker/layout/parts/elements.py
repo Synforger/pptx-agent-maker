@@ -197,8 +197,9 @@ class Figure(Element):
     frame: Rect | None = None
 
 
-#: 意図して空けた表のセルに付ける印 (= セルの拡張 `a:ext` の `uri`)。同じ空でも、組んだ後に人が字を消したセルには付かない
-BLANK_CELL = "urn:pptx-agent-maker:blank"
+#: 意図して空けた表のセルに付ける印 (= セルの拡張 `a:ext` の `uri`)。同じ空でも、組んだ後に人が字を消したセルには付かない。
+#: 組んだ資料に入るので、道具の名前を入れない (= 目次の木の名前空間 `urn:deck-outline:1` と同じ形)
+BLANK_CELL = "urn:deck-cell:blank"
 
 
 class Mark(str):

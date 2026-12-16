@@ -39,10 +39,10 @@ PLAIN = theme_from({"table_look": "plain"})
 INK = theme_from({"table_look": "plain", "shade_look": "ink"})
 
 ROWS = [["規模", "種別", "値"],
-        ["64 本級", "単体", {"text": "100.0", "shade": 4}],
-        [UP, "融合", {"text": "90.0", "shade": 1}],
-        ["128 本級", "単体", BLANK],
-        [UP, "融合", "-"]]
+        ["A 群", "単体", {"text": "100.0", "shade": 4}],
+        [UP, "併用", {"text": "90.0", "shade": 1}],
+        ["B 群", "単体", BLANK],
+        [UP, "併用", "-"]]
 
 
 def table_of(spec: dict, theme=DEFAULT) -> Table:
@@ -136,7 +136,7 @@ class WhatAMergeCovers(unittest.TestCase):
                 self.assertEqual({(1, 0): 2}, table.spans)
 
     def test_the_cells_of_the_other_columns_stay_their_own(self) -> None:
-        self.assertEqual(("融合",), (table_of(board(ROWS)).rows[2][1],))
+        self.assertEqual(("併用",), (table_of(board(ROWS)).rows[2][1],))
 
     def test_two_columns_may_merge_apart(self) -> None:
         rows = [["a", "b", "c"], ["x", "p", "1"], [UP, "q", UP], ["y", "r", "2"]]
@@ -202,7 +202,7 @@ class AMergedCellIsOneCell(unittest.TestCase):
 
     def test_no_words_are_written_in_the_cell_that_is_merged_in(self) -> None:
         self.assertEqual([], re.findall(r"<a:t>.*?</a:t>", self.grid[2][0]))
-        self.assertEqual(["<a:t>64 本級</a:t>"], re.findall(r"<a:t>.*?</a:t>", self.grid[1][0]))
+        self.assertEqual(["<a:t>A 群</a:t>"], re.findall(r"<a:t>.*?</a:t>", self.grid[1][0]))
 
     def test_three_rows_are_one_cell(self) -> None:
         xml = baked([["a", "b"], ["x", "1"], [UP, "2"], [UP, "3"], ["y", "4"]], PLAIN)
