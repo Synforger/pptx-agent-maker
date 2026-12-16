@@ -38,6 +38,11 @@ def reading_floor(points: float | None, bold: bool = False) -> float:
     return READABLE_LARGE if large else READABLE
 
 
+#: 表のセルの地の段の作り方 (= `[theme] shade_look`。先頭が書かない時の物)。`accent` は、いちばん濃い段が差し色そのもので、
+#: 字は地の上で読める方の色 (= `Palette.words_on`)。`ink` は、字を本文の色のまま置き、いちばん濃い段をその字が
+#: `READABLE` に届く所までにする (= `Palette.shade_top`)
+SHADE_LOOKS = ("accent", "ink")
+
 #: 通してよい字の色と地の色の組を書く鍵 (= 案件の `[checks]` の中)
 ALLOWED = "contrast_allowed"
 _PAIR_COLOUR = re.compile(r"#?([0-9A-Fa-f]{6})")
@@ -137,9 +142,30 @@ class Palette:
     #: 表のセルの地の濃さの段 (= 差し色を紙の色へ、この数に割って薄める。`shade`)
     SHADES: ClassVar[int] = 4
 
-    def shade(self, level: int) -> str:
-        """The accent thinned toward the paper: `level` parts of `SHADES` are accent (= 0 is the paper)."""
-        return self.thinned(level / self.SHADES)
+    def shade(self, level: int, look: str = "accent") -> str:
+        """The ground of a shaded cell: `level` parts of `SHADES` of the way from the paper to the deepest step (= 0 is the paper).
+
+        いちばん濃い段は `shade_top` が決める (= `look` が `accent` なら差し色そのもの)。段の作り方は `look` で取り替わり、
+        表を書く側は `look` の中身を知らない。
+        """
+        return self.thinned(level / self.SHADES * self.shade_top(look))
+
+    def shade_top(self, look: str) -> float:
+        """How much of the accent the deepest step holds (= 1 is the accent itself), for a look of `SHADE_LOOKS`.
+
+        `ink` は、本文の色の字が `READABLE` に届く、いちばん大きい割合 (= 1 に届けば 1)。割合は `STEPS` 刻みで探し、
+        紙の上でも届かない本文の色 (= 本文そのものが検査で当たる色) では 0 になる。
+        """
+        if look == "accent":
+            return 1.0
+        for step in range(self.STEPS, 0, -1):
+            if contrast(self.thinned(step / self.STEPS), self.ink) >= READABLE:
+                return step / self.STEPS
+        return 0.0
+
+    def shade_words(self, ground: str, look: str, points: float | None, bold: bool = False) -> str:
+        """The colour of words on a ground `shade` made: the body colour on `ink`, whichever reads better on `accent`."""
+        return self.ink if look == "ink" else self.words_on(ground, points, bold)
 
     #: 目次の今の章の地 (= 差し色のごく薄い色)。差し色をこの割合だけ紙に混ぜる
     FAINT: ClassVar[float] = 0.07
