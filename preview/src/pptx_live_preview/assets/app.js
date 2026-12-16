@@ -145,7 +145,7 @@ function renderPicker() {
     n.className = 'n';
     n.textContent = d.error ? 'render error' : d.slides + ' pages';
     row.append(dot, name, file, n);
-    row.onclick = () => { closePicker(); selectDeck(d.name); };
+    row.onclick = () => { closePicker(); selectDeck(d.name, MOVE_REASONS.PICKER); };
     menu.appendChild(row);
   }
 
@@ -184,7 +184,7 @@ function stepDeck(delta) {
   if (S.decks.length < 2) return;
   const i = S.decks.findIndex((d) => d.name === S.active);
   const next = S.decks[(i + delta + S.decks.length) % S.decks.length];
-  selectDeck(next.name);
+  selectDeck(next.name, MOVE_REASONS.STEP);
   toast(deckLabel(next));
 }
 
@@ -423,8 +423,16 @@ function renderStage() {
     box.textContent = 'No decks here yet. They show up as soon as they are built.';
     return;
   }
+  if (!d) {
+    host.innerHTML = '';
+    host.dataset.key = '';
+    const gone = S.active !== null && !S.decks.some((deck) => deck.name === S.active);
+    box.hidden = !gone;
+    box.classList.add('info');
+    box.textContent = gone ? 'This deck is not in the list now. It shows again when it is back, or choose another.' : '';
+    return;
+  }
   box.hidden = true;
-  if (!d) { host.innerHTML = ''; host.dataset.key = ''; return; }
 
   const wanted = visiblePages();
   const key = S.active + '|' + wanted.join(',') + '|' + d.pages.join(',');
@@ -752,9 +760,11 @@ function stepComparePage(which, delta) {
 
 /* ---------- loading ---------- */
 
-async function selectDeck(name) {
+async function selectDeck(name, reason) {
+  const before = looking();
   const left = S.active;
   S.active = name;
+  noteMove(reason, before, looking());
   S.moveError = '';
   finishEdit(left);  // what was moved in the deck being left is sent, not dropped
   location.hash = encodeURIComponent(name);
@@ -783,8 +793,15 @@ async function loadDetail(opts) {
     if (r.ok) detail = await r.json();
   } catch (e) { return; }
   detail = detailToShow(S.active, detail);
+  const wasShown = Boolean(S.details[S.active]);
   S.details[S.active] = detail;
   $('pageTotal').textContent = '/ ' + (detail ? detail.pages.length : 0);
+  if (!detail) {
+    // ⚠ A deck the server does not give now is still the window's: the page it was at is kept, not set to the first
+    if (!opts || !opts.keepPage) S.page = view.page(S.project, S.active) || 1;
+    renderStage(); renderStrip(); renderNotes();
+    return;
+  }
   // 開き直した窓は、自分が最後に見ていた頁へ戻る (= 控えが無ければ先頭)
   const restored = !opts || !opts.keepPage ? view.page(S.project, S.active) : null;
   if (!opts || !opts.keepPage) {
@@ -801,25 +818,25 @@ async function loadDetail(opts) {
   if (S.overlay === 'viewer') renderViewer();
   if (S.overlay === 'compare') renderCompare();
   $('pageInput').value = String(printedNumber(detail, S.page - 1));
-  if ((opts && opts.scroll) || (restored && S.page > 1)) scrollStageToPage('auto');
+  if ((opts && opts.scroll) || ((restored || !wasShown) && S.page > 1)) scrollStageToPage('auto');
 }
 
 /* 開いた時に出すデッキ。⚠ URL の末尾 (#w2) は見ない ― ブックマークの URL が古い回を
    指したまま、開き直すたびにその回が出ていた。この窓が最後に開いていた物、無ければ
    (= 新しく開いた窓は) server が覚えている最後に開かれた物、それも無ければ一番新しく触った物。 */
 async function firstDeck(names) {
-  if (!names.length) return null;
+  if (!names.length) return { name: null, via: 'no-decks' };
   const own = view.deck(S.project);
-  if (own && names.includes(own)) return own;
+  if (own && names.includes(own)) return { name: own, via: 'window-memory' };
   try {
     const r = await fetch(at('api/opened'));
     if (r.ok) {
       const remembered = (await r.json()).deck;
-      if (remembered && names.includes(remembered)) return remembered;
+      if (remembered && names.includes(remembered)) return { name: remembered, via: 'server-opened' };
     }
   } catch (e) { /* 覚えが読めなくても、一番新しい物を出す */ }
   const newest = S.decks.reduce((a, b) => ((b.modified || 0) > (a.modified || 0) ? b : a));
-  return newest.name;
+  return { name: newest.name, via: 'newest' };
 }
 
 async function loadDecks() {
@@ -847,16 +864,18 @@ async function loadDecks() {
     const carried = new Set(openedNodes());
     view.setOpened(S.project, next, carried);
     S.opened[JSON.stringify([S.project, next])] = carried;
-    await selectDeck(next);
+    await selectDeck(next, MOVE_REASONS.FOLLOW);
     return;
   }
 
-  const names = S.decks.map((d) => d.name);
-  if (S.active === null || !names.includes(S.active)) {
-    const left = S.active;
-    S.active = await firstDeck(names);
+  // ⚠ A deck that is not in the list now (= being written again, or gone for a moment) is still the one this window
+  // looks at: only a window with no deck takes one. Taking another here left the window there once the deck came back.
+  if (S.active === null) {
+    const was = looking();
+    const first = await firstDeck(S.decks.map((d) => d.name));
+    S.active = first.name;
+    noteMove(MOVE_REASONS.FIRST_DECK, was, looking(), first.via);
     if (S.active !== null) view.setDeck(S.project, S.active);
-    if (left !== null) finishEdit(left);  // the deck being edited has gone from the list
     renderPicker();
     await loadDetail({ keepPage: false });
     return;
@@ -984,7 +1003,7 @@ renderStrip();
 document.addEventListener('keydown', onKey);
 window.addEventListener('hashchange', () => {
   const h = decodeURIComponent(location.hash.slice(1));
-  if (h && h !== S.active) selectDeck(h);
+  if (h && h !== S.active) selectDeck(h, MOVE_REASONS.HASH);
 });
 
 /* How long to wait before opening the event stream again once the browser has given it up. */
@@ -1035,41 +1054,69 @@ function loadMeta() {
 /* 欄を持つ画面か (= 発表用のリンク ?only= は 1 案件に固定で、欄を持たない) */
 const listingIsShared = () => new URLSearchParams(location.search).get('only') === null;
 
+/* The list of projects the server gives, or null when it has none (= the server runs one project). A server that does not
+   answer, or answers with a fault, is asked again: it is starting again. */
+async function readProjects() {
+  for (;;) {
+    try {
+      const r = await fetch(at('api/projects'));
+      if (r.ok) return await r.json();
+      if (r.status < 500) return null;
+    } catch (e) { /* no answer: the server may be starting again */ }
+    await new Promise((resolve) => setTimeout(resolve, RECONNECT_MS));
+  }
+}
+
 /* 案件を束ねて起動した時だけ、上に案件を選ぶ欄を出す (= 1 案件の起動では /api/projects が 404)。
    選び直したら、覚えているデッキの情報は全部前の案件のものなので捨てる。 */
 async function loadProjects() {
   // 発表用のリンク (?only=<表示名>) = その案件だけ。欄を出さず、画面から切り替えられない。
-  // The name is taken before the list is asked for, so a list that fails to arrive never leaves it unnamed.
+  // ⚠ The window takes its project before the list is asked for: from its address, else from what it remembers. A list
+  // that fails to arrive, or that lacks the project for a moment, never gives the window another project.
   const only = new URLSearchParams(location.search).get('only');
-  if (only !== null) S.project = only;
-  let listing;
-  try {
-    const r = await fetch(at('api/projects'));
-    if (!r.ok) return;
-    listing = await r.json();
-  } catch (e) { return; }
+  const own = view.project();
+  const started = looking();
+  if (only !== null) {
+    S.project = only;
+    noteMove(MOVE_REASONS.PROJECT_ONLY, started, looking());
+  } else if (own !== null) {
+    S.project = own;
+    noteMove(MOVE_REASONS.PROJECT_MEMORY, started, looking(), 'window-memory');
+  }
+  const listing = await readProjects();
+  if (listing === null) {  // a server of one project has no projects to name
+    if (only === null) S.project = null;
+    return;
+  }
   S.listed = true;
   if (only !== null) return;
-  // この窓が最後に選んだ案件へ戻る。控えが無い窓と、控えの案件が無くなった窓は、server の既定の案件から始める
-  const own = view.project();
-  S.project = listing.projects.includes(own) ? own : listing.active;
+  // Only a window with nothing remembered starts from the server's default project
+  if (S.project === null) {
+    S.project = listing.active;
+    noteMove(MOVE_REASONS.PROJECT_DEFAULT, started, looking(), 'no-memory');
+  }
   if (S.project !== null) view.setProject(S.project);
   const select = $('projectSelect');
   select.innerHTML = '';
-  for (const name of listing.projects) {
+  // The project the window keeps stays in the field when the list lacks it now, marked as a project that cannot be read
+  const offered = S.project === null || listing.projects.includes(S.project) ? listing.projects
+    : [...listing.projects, S.project];
+  for (const name of offered) {
     const option = document.createElement('option');
     option.value = name;
-    option.textContent = (listing.problems || {})[name] ? '⚠ ' + name : name;
+    option.textContent = (listing.problems || {})[name] || !listing.projects.includes(name) ? '⚠ ' + name : name;
     option.selected = name === S.project;
     select.appendChild(option);
   }
   select.hidden = !listing.projects.length;  // 案件が 1 つも無い間は、空の欄を出さない (= 理由は上の帯)
   select.onchange = async () => {
+    const before = looking();
     const left = S.active;
     S.active = null;
     S.moveError = '';
     finishEdit(left);  // before the project changes: the moves are sent to the one the deck is in
     S.project = select.value;
+    noteMove(MOVE_REASONS.PROJECT_CHOICE, before, looking());
     view.setProject(S.project);
     // 既定の案件として覚えさせる (= 新しく開いた窓と、次の起動がここから始まる。開いている窓は読み直さない)
     await fetch(at('api/projects/select/' + encodeURIComponent(select.value)), CHANGE);
