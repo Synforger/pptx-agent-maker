@@ -83,6 +83,13 @@ class TheSteps(unittest.TestCase):
         self.assertEqual(ACCENT, palette.shade(Palette.SHADES, "ink"))
         self.assertGreater(contrast(ACCENT, "000000"), READABLE)
 
+    def test_black_words_stay_on_a_deepest_step_the_paper_would_read_better_on(self) -> None:
+        """A dark accent stops the black words just above the floor, where white reads a little better: still black."""
+        dark = Palette(accent="1F5FA9", ink="000000")
+        deepest = dark.shade(Palette.SHADES, "ink")
+        self.assertGreater(contrast(deepest, dark.paper), contrast(deepest, dark.ink))
+        self.assertEqual(dark.ink, dark.shade_words(deepest, "ink", None))
+
 
 class TheLookLeftUnsaid(unittest.TestCase):
     def test_accent_is_what_a_project_that_says_nothing_gets(self) -> None:
