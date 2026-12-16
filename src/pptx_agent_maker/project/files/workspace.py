@@ -50,8 +50,9 @@ from ...layout.tokens import ALLOWED, ThemeError, theme_from
 
 REPO = Path(__file__).resolve().parents[4]
 FILENAME = "workspace.toml"
-#: 直下に置く folder (= 素材だけ。マニフェストも焼いたデッキも root に並ぶ)
-FOLDERS = ("assets",)
+#: 案件が持つ folder と、`[paths]` が言わない時の在処 (= root からの相対)。名前を持つのはこの表だけで、
+#: `show` もここから並べる。素材は直下、頁の絵 (= `pages`) はツールの状態の folder (= `review/ledger.py` の `STATE`) の下
+FOLDERS = {"assets": "assets", "pages": ".pptx-agent-maker/pages"}
 #: root 直下でツールが使う名前 (= マニフェストに使えない)
 RESERVED = (FILENAME, "recipes.toml")
 #: 案件だけが持つ鍵 (= テンプレートの値を受け継がない。在処はその `workspace.toml` からの相対)
@@ -70,6 +71,8 @@ class Workspace:
 
     root: Path
     assets: Path
+    #: `pages` が頁の絵と PDF を置く folder (= 資料ごとに 1 つ下の folder を切る)
+    pages: Path
     settings: dict = field(default_factory=dict)
     #: この案件が宣言した見た目 (= 書体と色と文字の大きさ。書体と色は、無ければテンプレートのもの)
     look: dict = field(default_factory=dict)
@@ -118,7 +121,7 @@ class Workspace:
             settings=data,
             look=look,
             template=template,
-            **{name: root / str(folders.get(name, name)) for name in FOLDERS},
+            **{name: root / str(folders.get(name, where)) for name, where in FOLDERS.items()},
         )
 
     @classmethod

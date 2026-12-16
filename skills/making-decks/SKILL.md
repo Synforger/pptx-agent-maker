@@ -112,6 +112,10 @@ toolkit built, do not follow this section: the method for finding the cause is i
    draws a file with any of these without complaint, so the visual check cannot find them, and
    PowerPoint turns them into a repair prompt. Schema validation (`validate.py` in Anthropic's
    skill) does not stand in for this check; run both
-2. **Look.** Render with `soffice --headless --convert-to pdf`, turn the PDF into images with
-   `pdftoppm -png`, and open every image one at a time. A script that reports "no problems" has not
-   looked at the page. These images are yours: the person sees the deck in the preview
+2. **Look.** Draw the deck with `pptx-agent-maker pages <project> <deck>.pptx` (inside a project,
+   `task pages -- <deck>.pptx`). It writes the PDF and one image per page under the project's
+   `.pptx-agent-maker/pages/<deck>/`, drawn the way the preview draws, and prints where. Open every
+   image one at a time. A script that reports "no problems" has not looked at the page. These images
+   are yours: the person sees the deck in the preview. Call a page by the number PowerPoint prints on
+   it, which is the number in the image's file name (`p01.png`); a deck whose cover carries no number
+   starts at 0, so a plain LibreOffice conversion would call every page one too high

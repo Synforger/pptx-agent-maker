@@ -236,6 +236,14 @@ class WhatReviewAndTitlesPrint(unittest.TestCase):
         self.assertRegex(lines[1], r"^\s*2 \(printed 1\)  題 A$")
         self.assertRegex(lines[2], r"^\s*3 \(printed 2\)  題 B$")
 
+    def test_move_names_where_the_page_ends_up_by_the_number_printed(self) -> None:
+        self.assertEqual(0, self.run_command("build", "deck")[0])
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+            code = main(["move", str(self.root / "deck.toml"), "2", "3"])
+        self.assertEqual(0, code, said.getvalue())
+        self.assertIn("moved page 2 to 3 (printed 2); built", said.getvalue())
+
     def test_a_difference_is_named_by_the_number_printed(self) -> None:
         self.assertEqual(0, self.run_command("build", "deck")[0])
         self.edit(lambda presentation: self.retitle(presentation, "題 B", "題 B (改)"))

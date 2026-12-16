@@ -3,7 +3,7 @@
 LibreOffice makes the PDFs and pdftoppm the pictures, both found and started by the preview's own `render.py`.
 Two things differ from the preview. The decks share one LibreOffice process, so they share its stand-in faces.
 And the pictures are PNG, because a JPEG's blocks spread one changed pixel over its neighbours and the count of
-differing pixels would stop being a count. `decks.py` calls this once per comparison.
+differing pixels would stop being a count. `decks.py` calls this once per comparison, and `pages` for the one deck it draws.
 
 呼ぶ前に、プレビューの部品が import できる所に在ること (= checkout のプレビューは `__main__` が道に載せる)。
 """
@@ -32,7 +32,12 @@ _PAGE_PICTURE = re.compile(r"-(\d+)\.png$")
 
 
 def bake_decks(decks: Sequence[Path], work: Path) -> list[list[Path]]:
-    """Each deck's pages as PNG files under `work`, in reading order (= hidden pages included).
+    """Each deck's pages as PNG files under `work`, in reading order (= hidden pages included)."""
+    return [pages for _pdf, pages in bake_decks_with_pdfs(decks, work)]
+
+
+def bake_decks_with_pdfs(decks: Sequence[Path], work: Path) -> list[tuple[Path, list[Path]]]:
+    """Each deck's PDF and its pages as PNG files under `work`, in reading order (= hidden pages included).
 
     ⚠ **資料を 1 本ずつ別の process で変換しない。**LibreOffice は無い書体の代わりを process ごとに選ぶので、
     分けると、同じ資料でも字のある頁が全部違う絵になる。1 つの process は渡された順に 1 本ずつ変換する。
@@ -49,7 +54,7 @@ def bake_decks(decks: Sequence[Path], work: Path) -> list[list[Path]]:
         copies.append(copy)
     with PROFILES.lease() as profile:
         pdfs = convert_to_pdfs(copies, together, profile)
-    return [_draw_pages(deck, pdf, folder) for deck, pdf, folder in zip(decks, pdfs, folders)]
+    return [(pdf, _draw_pages(deck, pdf, folder)) for deck, pdf, folder in zip(decks, pdfs, folders)]
 
 
 def open_pages(pages: list[Path]) -> Iterator[Image.Image]:
