@@ -117,6 +117,7 @@ class TheProjectCanCallTheToolkitTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             folder = Path(scratch)
             shutil.copy2(TASKFILE, folder / "Taskfile.yml")
+            shutil.copy2(TASKFILE.with_name("Taskfile.project.yml"), folder / "Taskfile.project.yml")
             maker = folder / "maker"
             maker.write_text('#!/bin/sh\necho \'{"w1": [1, 2]}\'\n', encoding="utf-8")
             maker.chmod(0o755)
@@ -332,7 +333,7 @@ class TheTemplateBuildsTest(unittest.TestCase):
         """
         workspace = Workspace.load(self.root)
         build(workspace, Manifest.load(workspace.manifest("example")))
-        theirs = {"_README.md", "Taskfile.yml", "workspace.toml", "specimen.pptx", "recipes.toml",
+        theirs = {"_README.md", "Taskfile.yml", "Taskfile.project.yml", "workspace.toml", "specimen.pptx", "recipes.toml",
                   "example.toml", "example.pptx", "assets", ".claude"}
         self.assertEqual({p.name for p in self.root.iterdir()} - theirs,
                          {".pptx-agent-maker"},

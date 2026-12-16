@@ -7,6 +7,15 @@ version: '3'
 # 覚えていなくても、ここで task を叩けば焼ける。
 #
 # ツールを別名で呼びたいときは `MAKER=...` で上書きする。
+#
+# ⚠ **この file はツールの持ち物で、`task refresh` が新しい版に置き換える。**この案件の task と、
+# build の後に流す検査は `Taskfile.project.yml` に書く (= 案件の持ち物で、`refresh` は触らない)。
+
+includes:
+  project:
+    taskfile: ./Taskfile.project.yml
+    vars:
+      MAKER: '{{.MAKER}}'
 
 vars:
   MAKER: '{{.MAKER | default "pptx-agent-maker"}}'
@@ -22,6 +31,8 @@ tasks:
     deps: [_tool]
     cmds:
       - '{{.MAKER}} build . {{.CLI_ARGS}}'
+      # 案件が足した検査は、build が通った後にここで走る (= `Taskfile.project.yml` の `after-build`)
+      - task: project:after-build
 
   move:
     desc: Move a page of a manifest to another place and build the deck (= task move -- w1 7 3)
@@ -68,10 +79,10 @@ tasks:
       - '{{.MAKER}} preview .'
 
   refresh:
-    desc: Take the tasks and the skill of the toolkit installed now (= after updating it)
+    desc: Take the tasks and the skill of the toolkit installed now (= after updating it; task refresh -- --force replaces a file edited here)
     deps: [_tool]
     cmds:
-      - '{{.MAKER}} refresh .'
+      - '{{.MAKER}} refresh . {{.CLI_ARGS}}'
 
   types:
     desc: List the page types, the keys each reads, and this project's recipes

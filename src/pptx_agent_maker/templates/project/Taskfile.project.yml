@@ -1,0 +1,16 @@
+version: '3'
+
+# この案件の task と、build の後に流す検査は、ここに書く。
+#
+# **この file は案件の持ち物。**`Taskfile.yml` はツールの持ち物で、`task refresh` が新しい版に置き換える。
+# そこへ足した行は消える。ここに書いた物は `refresh` が触らない。
+#
+# - `task build` は、組んで検査が通った後に `after-build` を呼ぶ。案件の検査 (= 字数・画像など) は
+#   `after-build` の `cmds` に足す。
+# - ここへ足した task は `task project:<名前>` で呼ぶ。
+# - ツールを呼ぶ名前は `{{.MAKER}}`、`task build -- w1` の `w1` は `{{.CLI_ARGS}}` で使える。
+#   `{{` を含む行は、yaml の都合で引用符で囲む (= `- 'python3 check.py {{.CLI_ARGS}}'`)。
+
+tasks:
+  after-build:
+    cmds: []
