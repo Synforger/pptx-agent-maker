@@ -165,6 +165,7 @@ function renderPicker() {
   $('deckDot').hidden = !cur;  // デッキが無い時に「正常」の緑を出さない
   $('deckMark').textContent = REBUILDING;
   $('deckMark').hidden = !rebuilding;
+  $('pickerBtn').title = rebuilding ? REBUILDING : '';  // the word is left out of a narrow bar: the dot and this say it
   $('meta').textContent = cur && !cur.error && !rebuilding
     ? cur.slides + ' pages · ' + (cur.last_ms / 1000).toFixed(1) + 's · '
       + fmtTime(cur.last_rendered_at)
@@ -426,7 +427,7 @@ function renderStage() {
     box.textContent = d.error;
     return;
   }
-  if (!S.decks.length) {
+  if (!S.decks.length && !d) {
     // エラーではない案内 (= 赤い文字だと壊れて見える)
     host.innerHTML = '';
     host.dataset.key = '';
@@ -438,6 +439,8 @@ function renderStage() {
   if (!d) {
     host.innerHTML = '';
     host.dataset.key = '';
+    // Said only of a deck this window has not read: one it has read stays drawn while the list lacks it, and nothing asks
+    // to choose another then (= that is what made a person choose another deck)
     const gone = S.active !== null && !S.decks.some((deck) => deck.name === S.active);
     box.hidden = !gone;
     box.classList.add('info');
@@ -806,6 +809,8 @@ async function loadDetail(opts) {
     if (r.ok) detail = await r.json();
   } catch (e) { return; }
   detail = detailToShow(S.active, detail);
+  // A deck the server does not give now (= it is not in the list for a moment) keeps what was last read of it
+  if (!detail) detail = S.details[S.active] || null;
   const wasShown = Boolean(S.details[S.active]);
   S.details[S.active] = detail;
   $('pageTotal').textContent = '/ ' + (detail ? detail.pages.length : 0);
@@ -870,8 +875,10 @@ async function loadDecks() {
     const known = S.details[d.name];
     if (known && known.version !== d.version) delete S.details[d.name];
   }
+  // The deck the window is on stays while the list lacks it (= being written again): its pages, outline and count are
+  // what was read last, and come again as read when it is back. The others are not the window's, and go.
   for (const name of Object.keys(S.details)) {
-    if (!S.decks.some((d) => d.name === name)) delete S.details[name];
+    if (name !== S.active && !S.decks.some((d) => d.name === name)) delete S.details[name];
   }
 
   // 一番新しい版を見ている窓は、同じ資料の次の版が出たらそちらへ移る (= 頁と目次の開け閉めはそのまま)

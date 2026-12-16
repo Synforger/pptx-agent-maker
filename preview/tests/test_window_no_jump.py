@@ -38,6 +38,9 @@ pytestmark = [pytest.mark.skipif(NODE is None or CHROME is None, reason="node an
 # The frames of the page, as the client keeps them: one for a project's address, one for the address with no project
 ONLY_M = "/?only=m"
 ANY = "/"
+# The same project in a frame as wide as a desk's window: the bar of a narrow frame (the two above) wraps sooner
+WIDE = "/?only=m&frame=wide"
+WIDE_PX = 1300
 LOOKING = "JSON.stringify({project: S.project, deck: S.active, page: S.page})"
 
 
@@ -124,6 +127,7 @@ class Scene:
         scene = self
         html = "".join(f'<iframe src="{self.preview_url}{address}" style="width:45vw;height:90vh"></iframe>'
                        for address in (ONLY_M, ANY))
+        html += f'<iframe src="{self.preview_url}{WIDE}" style="width:{WIDE_PX}px;height:90vh"></iframe>'
 
         class Page(http.server.BaseHTTPRequestHandler):
             def log_message(self, *args):
@@ -198,50 +202,81 @@ def test_a_deck_left_out_of_the_list_for_a_moment_is_still_the_window_s_deck(sce
     assert seen["back"] == {"project": "m", "deck": "report", "page": 3}
 
 
-# What the picker shows: the name on its button, the mark beside it, and every row of its menu with the one the window is on
+# What the picker and the stage show: the name on the button, the mark beside it, every row of the menu with the one the
+# window is on, the page count, the words over the stage and how many pages are drawn, and the height of the top bar
 PICKER = """JSON.stringify({deck: S.active, name: $('deckName').textContent, dot: !$('deckDot').hidden,
-  mark: $('deckMark').hidden ? '' : $('deckMark').textContent,
+  mark: $('deckMark').hidden ? '' : $('deckMark').textContent, title: $('pickerBtn').title,
   rows: [...document.querySelectorAll('#pickerMenu .row')].map((row) => ({
     deck: row.dataset.deck, on: row.classList.contains('active'), rebuilding: row.classList.contains('rebuilding'),
-    text: row.textContent}))})"""
+    text: row.textContent})),
+  total: $('pageTotal').textContent, said: $('errorBox').hidden ? '' : $('errorBox').textContent,
+  drawn: $('pages').children.length, page: S.page, bar: $('bar').getBoundingClientRect().height})"""
 
 
 def _picker(frame: str, name: str) -> dict:
     return {"do": "state", "frame": frame, "js": PICKER, "as": name}
 
 
+def _write_again(scene, frame: str, tag: str) -> list[dict]:
+    """The steps in which `frame`'s deck leaves the list and comes back, each state kept as `<tag>_<when>`."""
+    return [
+        _ready(frame),
+        {"do": "eval", "frame": frame, "js": "selectDeck('report').then(() => setPage(3, {scroll: true}))"},
+        {"do": "until", "frame": frame, "js": "S.active === 'report' && S.page === 3"},
+        {"do": "wait", "ms": 300},
+        _picker(frame, f"{tag}_before"),
+        scene.control("hide-report"),
+        {"do": "until", "frame": frame, "js": "S.decks.length === 2"},
+        {"do": "wait", "ms": 300},
+        _picker(frame, f"{tag}_gone"),
+        scene.control("show-report"),
+        {"do": "until", "frame": frame, "js": "S.decks.length === 3 && !!S.details.report"},
+        {"do": "wait", "ms": 300},
+        _picker(frame, f"{tag}_back"),
+    ]
+
+
 def test_the_picker_keeps_the_deck_the_window_is_on_while_the_list_lacks_it(scene, tmp_path, capsys):
     """The window's deck, gone from the list while it is written again, stays chosen in the picker with a mark."""
-    seen = scene.run(tmp_path, [
-        _ready(ONLY_M),
-        {"do": "eval", "frame": ONLY_M, "js": "selectDeck('report').then(() => setPage(3, {scroll: true}))"},
-        {"do": "until", "frame": ONLY_M, "js": "S.active === 'report' && S.page === 3"},
-        _picker(ONLY_M, "before"),
-        scene.control("hide-report"),
-        {"do": "until", "frame": ONLY_M, "js": "S.decks.length === 2"},
-        {"do": "wait", "ms": 300},
-        _picker(ONLY_M, "while_gone"),
-        scene.control("show-report"),
-        {"do": "until", "frame": ONLY_M, "js": "S.decks.length === 3 && !!S.details.report"},
-        {"do": "wait", "ms": 300},
-        _picker(ONLY_M, "back"),
-    ])
-    order = [row["deck"] for row in seen["before"]["rows"]]
+    seen = scene.run(tmp_path, _write_again(scene, ONLY_M, "m"))
+    order = [row["deck"] for row in seen["m_before"]["rows"]]
     assert sorted(order) == ["a1", "a3", "report"]
-    assert seen["before"]["name"] == "report" and seen["before"]["mark"] == ""
+    assert seen["m_before"]["name"] == "report" and seen["m_before"]["mark"] == ""
 
-    gone = seen["while_gone"]
-    assert gone["name"] == "report" and gone["dot"] and gone["mark"] == "rebuilding", gone
+    gone = seen["m_gone"]
+    assert gone["name"] == "report" and gone["dot"], gone
+    assert gone["title"] == "rebuilding", "a narrow bar leaves the word out, and the button says it"
     assert [row["deck"] for row in gone["rows"]] == order, "the deck keeps its place in the rows"
     assert [row["deck"] for row in gone["rows"] if row["on"]] == ["report"]
     assert [row["deck"] for row in gone["rows"] if row["rebuilding"]] == ["report"]
     assert "rebuilding" in next(row["text"] for row in gone["rows"] if row["deck"] == "report")
 
-    back = seen["back"]
-    assert back["name"] == "report" and back["mark"] == ""
+    back = seen["m_back"]
+    assert back["name"] == "report" and back["mark"] == "" and back["title"] == ""
     assert [row["deck"] for row in back["rows"]] == order
     assert not any(row["rebuilding"] for row in back["rows"])
     assert "reason=user-" not in capsys.readouterr().err, "no move is told as the person's while nobody pressed"
+
+
+def test_the_stage_keeps_what_was_read_of_the_deck_while_the_list_lacks_it(scene, tmp_path):
+    """Pages, their count and the page the window is at stay, and nothing asks the person to choose another deck."""
+    seen = scene.run(tmp_path, _write_again(scene, ONLY_M, "m"))
+    before, gone, back = seen["m_before"], seen["m_gone"], seen["m_back"]
+    assert before["total"] == f"/ {PAGES_PER_DECK}" and before["drawn"] == PAGES_PER_DECK
+    for kept in (gone, back):
+        assert kept["total"] == before["total"] and kept["drawn"] == before["drawn"], kept
+        assert kept["page"] == 3 and kept["said"] == "", kept
+
+
+def test_the_top_bar_is_one_row_high_whether_the_deck_is_in_the_list_or_not(scene, tmp_path):
+    """The mark must not wrap the bar: in a narrow frame the word is left out, in a wide one it fits.
+
+    The narrow frame is the one with the project field (ANY), whose bar is the first to run out of room."""
+    seen = scene.run(tmp_path, _write_again(scene, ANY, "narrow") + _write_again(scene, WIDE, "wide"))
+    for tag in ("narrow", "wide"):
+        bars = {when: seen[f"{tag}_{when}"]["bar"] for when in ("before", "gone", "back")}
+        assert bars["gone"] == bars["before"] == bars["back"], (tag, bars)
+    assert seen["wide_gone"]["mark"] == "rebuilding", "a wide bar says the word"
 
 
 def test_a_window_reloaded_while_its_project_is_not_listed_keeps_the_project(scene, tmp_path):
