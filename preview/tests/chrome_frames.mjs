@@ -8,6 +8,7 @@
 //   { do: 'reload', frame }                           load the frame again
 //   { do: 'get',    url }                             ask the test for something (= change what the server shows)
 //   { do: 'wait',   ms }
+//   { do: 'shot',   path }                            write a picture of the page that holds the frames to `path` (a PNG)
 // It prints { kept: { as: value }, failed: <what failed, or null> } as JSON.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -89,6 +90,10 @@ try {
   for (const step of scenario.steps) {
     if (step.do === 'wait') await sleep(step.ms);
     else if (step.do === 'get') await fetch(step.url);
+    else if (step.do === 'shot') {
+      const taken = await call('Page.captureScreenshot', { format: 'png' });
+      if (taken && taken.result) fs.writeFileSync(step.path, Buffer.from(taken.result.data, 'base64'));
+    }
     else if (step.do === 'eval') await inFrame(step.frame, step.js);
     else if (step.do === 'state') kept[step.as] = await inFrame(step.frame, step.js);
     else if (step.do === 'reload') {

@@ -5,6 +5,7 @@
 const S = {
   title: '',
   decks: [],        // 一覧用の軽い情報
+  seen: null,       // 開いているデッキの、一覧での位置と最後に読めた時の情報 (= 一覧から外れている間の選ぶ欄が使う。picker_rows.js)
   active: null,     // 開いているデッキ名
   project: null,    // この画面が見ている案件 (= 束ねて見る時だけ。問い合わせのたびに名乗る)
   listed: false,    // 案件を束ねて起動した server か (= /api/projects が答えた)
@@ -122,21 +123,26 @@ function toast(message, shownMs = TOAST_MS) {
 
 /* ---------- deck picker ---------- */
 
+/* The deck the window is on, as the page shows it: its entry in the list, else what the list said of it before it left. */
+const shownDeck = () => S.decks.find((d) => d.name === S.active) || (S.seen && S.seen.deck.name === S.active ? S.seen.deck : null);
+
 function renderPicker() {
   const menu = $('pickerMenu');
   menu.innerHTML = '';
-  if (!S.decks.length) {
+  const rows = pickerRows(S.decks, S.active, S.seen);
+  if (!rows.length) {
     const empty = document.createElement('div');
     empty.className = 'empty';
     empty.textContent = 'no .pptx here yet';
     menu.appendChild(empty);
   }
-  for (const d of S.decks) {
+  for (const { deck: d, rebuilding } of rows) {
     const row = document.createElement('div');
-    row.className = 'row' + (d.name === S.active ? ' active' : '');
+    row.className = 'row' + (d.name === S.active ? ' active' : '') + (rebuilding ? ' rebuilding' : '');
+    row.dataset.deck = d.name;
     row.setAttribute('role', 'option');
     const dot = document.createElement('span');
-    dot.className = 'dot' + (d.error ? ' err' : '');
+    dot.className = 'dot' + (d.error ? ' err' : '') + (rebuilding ? ' rebuilding' : '');
     const name = document.createElement('span');
     name.textContent = deckLabel(d);
     const file = document.createElement('span');
@@ -144,18 +150,23 @@ function renderPicker() {
     file.textContent = d.title ? d.name : '';
     const n = document.createElement('span');
     n.className = 'n';
-    n.textContent = d.error ? 'render error' : d.slides + ' pages';
+    n.textContent = rebuilding ? REBUILDING : d.error ? 'render error' : d.slides + ' pages';
     row.append(dot, name, file, n);
     row.onclick = () => { closePicker(); selectDeck(d.name, MOVE_REASONS.PICKER); };
     menu.appendChild(row);
   }
 
-  const cur = S.decks.find((d) => d.name === S.active);
+  // A deck the list lacks for a moment is still the one the window is on: it stays named, marked as being rebuilt
+  const cur = shownDeck();
+  const rebuilding = Boolean(cur) && !S.decks.some((d) => d.name === S.active);
   $('deckName').textContent = cur ? deckLabel(cur) : (S.decks.length ? '-' : '(no decks)');
-  $('deckDot').className = 'dot' + (cur && cur.error ? ' err' : '');
+  $('deckDot').className = 'dot' + (cur && cur.error ? ' err' : '') + (rebuilding ? ' rebuilding' : '');
   renderWindowTitle();
   $('deckDot').hidden = !cur;  // デッキが無い時に「正常」の緑を出さない
-  $('meta').textContent = cur && !cur.error
+  $('deckMark').textContent = REBUILDING;
+  $('deckMark').hidden = !rebuilding;
+  $('pickerBtn').title = rebuilding ? REBUILDING : '';  // the word is left out of a narrow bar: the dot and this say it
+  $('meta').textContent = cur && !cur.error && !rebuilding
     ? cur.slides + ' pages · ' + (cur.last_ms / 1000).toFixed(1) + 's · '
       + fmtTime(cur.last_rendered_at)
     : '';
@@ -165,7 +176,7 @@ function renderPicker() {
 const labelOf = (name) => deckLabel(S.decks.find((d) => d.name === name)) || name;
 
 function renderWindowTitle() {
-  const shown = windowTitle(S.decks.find((d) => d.name === S.active), S.project, S.title);
+  const shown = windowTitle(shownDeck(), S.project, S.title);
   if (shown !== null) document.title = shown;
 }
 
@@ -416,7 +427,7 @@ function renderStage() {
     box.textContent = d.error;
     return;
   }
-  if (!S.decks.length) {
+  if (!S.decks.length && !d) {
     // エラーではない案内 (= 赤い文字だと壊れて見える)
     host.innerHTML = '';
     host.dataset.key = '';
@@ -428,6 +439,8 @@ function renderStage() {
   if (!d) {
     host.innerHTML = '';
     host.dataset.key = '';
+    // Said only of a deck this window has not read: one it has read stays drawn while the list lacks it, and nothing asks
+    // to choose another then (= that is what made a person choose another deck)
     const gone = S.active !== null && !S.decks.some((deck) => deck.name === S.active);
     box.hidden = !gone;
     box.classList.add('info');
@@ -766,6 +779,7 @@ async function selectDeck(name, reason) {
   const before = looking();
   const left = S.active;
   S.active = name;
+  S.seen = seenDeck(S.decks, S.active, S.seen);
   noteMove(reason, before, looking());
   S.moveError = '';
   finishEdit(left);  // what was moved in the deck being left is sent, not dropped
@@ -795,6 +809,8 @@ async function loadDetail(opts) {
     if (r.ok) detail = await r.json();
   } catch (e) { return; }
   detail = detailToShow(S.active, detail);
+  // A deck the server does not give now (= it is not in the list for a moment) keeps what was last read of it
+  if (!detail) detail = S.details[S.active] || null;
   const wasShown = Boolean(S.details[S.active]);
   S.details[S.active] = detail;
   $('pageTotal').textContent = '/ ' + (detail ? detail.pages.length : 0);
@@ -851,6 +867,7 @@ async function loadDecks() {
   } catch (e) { return; }
   const before = S.decks;
   S.decks = listed;
+  S.seen = seenDeck(S.decks, S.active, S.seen);
 
   // 覚えている全情報のうち、描き直されたデッキのぶんは捨てる。開いている 1 本だけ
   // 更新していると、並べ比較の相手が古い絵のまま残る。
@@ -858,8 +875,10 @@ async function loadDecks() {
     const known = S.details[d.name];
     if (known && known.version !== d.version) delete S.details[d.name];
   }
+  // The deck the window is on stays while the list lacks it (= being written again): its pages, outline and count are
+  // what was read last, and come again as read when it is back. The others are not the window's, and go.
   for (const name of Object.keys(S.details)) {
-    if (!S.decks.some((d) => d.name === name)) delete S.details[name];
+    if (name !== S.active && !S.decks.some((d) => d.name === name)) delete S.details[name];
   }
 
   // 一番新しい版を見ている窓は、同じ資料の次の版が出たらそちらへ移る (= 頁と目次の開け閉めはそのまま)
@@ -879,6 +898,7 @@ async function loadDecks() {
     const was = looking();
     const first = await firstDeck(S.decks.map((d) => d.name));
     S.active = first.name;
+    S.seen = seenDeck(S.decks, S.active, S.seen);
     noteMove(MOVE_REASONS.FIRST_DECK, was, looking(), first.via);
     if (S.active !== null) view.setDeck(S.project, S.active);
     renderPicker();

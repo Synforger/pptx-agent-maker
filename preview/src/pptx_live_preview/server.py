@@ -57,7 +57,7 @@ _CONTENT_TYPES = {
     ".js": "text/javascript; charset=utf-8",
 }
 ASSET_PATHS = ("/app.css", "/app.js", "/window_view.js", "/window_moves.js", "/series_follow.js", "/deck_label.js",
-               "/page_move.js", "/open_deck.js")
+               "/picker_rows.js", "/page_move.js", "/open_deck.js")
 # The page's files, in the order they are folded into it.
 _PAGE_ASSETS = (
     ('<link rel="stylesheet" href="./app.css">', "app.css", "<style>\n%s\n</style>"),
@@ -65,6 +65,7 @@ _PAGE_ASSETS = (
     ('<script src="./window_moves.js"></script>', "window_moves.js", "<script>\n%s\n</script>"),
     ('<script src="./series_follow.js"></script>', "series_follow.js", "<script>\n%s\n</script>"),
     ('<script src="./deck_label.js"></script>', "deck_label.js", "<script>\n%s\n</script>"),
+    ('<script src="./picker_rows.js"></script>', "picker_rows.js", "<script>\n%s\n</script>"),
     ('<script src="./page_move.js"></script>', "page_move.js", "<script>\n%s\n</script>"),
     ('<script src="./open_deck.js"></script>', "open_deck.js", "<script>\n%s\n</script>"),
     ('<script src="./app.js"></script>', "app.js", "<script>\n%s\n</script>"),
