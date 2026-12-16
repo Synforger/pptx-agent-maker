@@ -128,8 +128,9 @@ class FourNamesOfAPage(unittest.TestCase):
                     self.assertEqual(line.strip(), said.strip(), f"the line of the page that prints {number}")
 
 
-@unittest.skipUnless(shutil.which("soffice") and shutil.which("pdftoppm") and shutil.which("pdftotext"),
-                     "reads the numbers LibreOffice prints: needs LibreOffice (soffice) and poppler (pdftoppm, pdftotext), "
+@unittest.skipUnless(all(shutil.which(name) for name in ("soffice", "pdftoppm", "pdftotext", "pdfinfo")),
+                     "reads the numbers LibreOffice prints: needs LibreOffice (soffice) and poppler (pdftoppm, pdftotext, "
+                     "pdfinfo), "
                      "which the machine that runs `task ci` before a commit has")
 class TheNumberPrintedOnThePdf(unittest.TestCase):
 

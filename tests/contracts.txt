@@ -163,7 +163,7 @@ src/pptx_agent_maker/review   | tests/review/test_review.py                    |
 
 # --- scripts ---
 scripts/check                 | tests/scripts/check/test_check_tools.py        | The two tools a refactor is checked with have to catch what they are for.
-src/pptx_agent_maker         | tests/scripts/check/test_mutant_tables.py      | A change under `src` does not leave a table of mutants looking for the code it replaced: the tables still fit the code they break.
+src/pptx_agent_maker          | tests/scripts/check/test_mutant_tables.py      | A change under `src` does not leave a table of mutants looking for the code it replaced: the tables still fit the code they break.
 scripts/check                 | tests/scripts/check/test_mutant_tables.py      | The tables of mutants this repository keeps still fit the code they break.
 scripts/examples              | tests/scripts/examples/test_example_albums.py  | The albums the example collection is browsed with: one per deck under each scene, one per form.
 scripts/examples              | tests/scripts/examples/test_example_folders.py | The collection of examples is written inside the folder it is gathered in.
