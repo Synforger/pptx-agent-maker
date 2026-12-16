@@ -53,6 +53,10 @@ class _Unavailable(Exception):
     """A resident soffice cannot be had here, and the conversion goes to the fallback."""
 
 
+class _Busy(_Unavailable):
+    """Another process holds the resident profile now: this conversion goes to the fallback, the next asks again."""
+
+
 class Resident:
     """One soffice kept running, asked for each conversion over a unix socket, one conversion after another.
 
@@ -65,8 +69,9 @@ class Resident:
     `Spawned` runs `MAX_RENDER_WORKERS` of them side by side; a conversion takes a fraction of what it took with
     the start-up, so the wait is shorter than the start-up it saves.
 
-    Where it cannot be had (= soffice cannot run the script, another process holds the profile), the conversion and
-    every later one goes to `fallback`, and one line says why.
+    Where it cannot be had (= soffice cannot run the script, the socket path is too long), the conversion and every
+    later one goes to `fallback`, and one line says why. While another process holds the profile, each conversion goes
+    to `fallback` and the next one asks for the resident again: one line when it begins, one when the resident is back.
     """
 
     def __init__(self, fallback: Converter, *, idle_seconds: float = IDLE_SECONDS,
@@ -77,6 +82,7 @@ class Resident:
         self._turn = threading.Lock()
         self._session: _Session | None = None
         self._unavailable: str | None = None
+        self._busy_conversions = 0
         self._is_stopped_at_exit = False
 
     @property
@@ -89,11 +95,16 @@ class Resident:
         with self._turn:
             if self._unavailable is None:
                 try:
-                    return [self._convert_one(deck, work_dir, profile) for deck in decks]
+                    pdfs = [self._convert_one(deck, work_dir, profile) for deck in decks]
+                except _Busy as reason:
+                    self._tell_busy(reason, len(decks))
                 except _Unavailable as reason:
                     self._unavailable = str(reason)
                     print(f"resident soffice not available ({reason}); every deck is converted by a soffice of its own",
                           file=sys.stderr)
+                else:
+                    self._tell_back()
+                    return pdfs
         return self.fallback.convert(decks, work_dir, profile)
 
     def stop(self) -> None:
@@ -104,6 +115,20 @@ class Resident:
     def _stop_at_exit(self) -> None:
         """End the running soffice as the preview ends, without waiting for a conversion in the middle of its work."""
         self._stop_session()
+
+    def _tell_busy(self, reason: _Busy, deck_count: int) -> None:
+        """Say once, as a profile gets held, that its conversions go to the fallback until it is let go."""
+        if self._busy_conversions == 0:
+            print(f"resident soffice busy ({reason}); each deck is converted by a soffice of its own until it is let go",
+                  file=sys.stderr)
+        self._busy_conversions += deck_count
+
+    def _tell_back(self) -> None:
+        """Say once, as the resident answers again, how many conversions the fallback made while it was held."""
+        if self._busy_conversions:
+            print(f"resident soffice is back after {self._busy_conversions} conversions made by a soffice of its own",
+                  file=sys.stderr)
+            self._busy_conversions = 0
 
     def _convert_one(self, deck: Path, work_dir: Path, profile: Path) -> Path:
         pdf = work_dir / f"{deck.stem}.pdf"
@@ -271,7 +296,7 @@ class _Session:
 
 
 def _claim_for_life(profile: Path) -> int:
-    """The profile's lock, held, when no other process runs soffice on it. Raises `_Unavailable` when one does.
+    """The profile's lock, held, when no other process runs soffice on it. Raises `_Busy` when one does.
 
     The lock file is the one a spawned soffice takes (= `render.convert_to_pdfs`), with the same holder record: the
     holder's process group and the time past which it is taken for stuck. A holder whose starter has ended, or
@@ -289,7 +314,7 @@ def _claim_for_life(profile: Path) -> int:
                 holder = os.pread(lock, 64, 0).split()
                 if len(holder) == 2 and (time.time() > int(holder[1]) or _orphaned(int(holder[0]))):
                     _stop_groups([(int(holder[0]), None)])
-        raise _Unavailable("another process runs soffice on the resident profile")
+        raise _Busy("another process runs soffice on the resident profile")
     except BaseException:
         os.close(lock)
         raise
