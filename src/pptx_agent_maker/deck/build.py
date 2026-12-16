@@ -16,7 +16,7 @@ from .._common.slide import read
 from ..layout import types
 from ..layout.parts.page import PageFullError
 from ..layout.tokens import Theme, ThemeError, allowed_pairs, theme_from
-from ..project.files.manifest import Entry, Manifest, ManifestError
+from ..project.files.manifest import Entry, Manifest, ManifestError, manifests_building
 from ..project.files.workspace import Workspace, WorkspaceError
 from ..review.take.fold import keep_safe
 from ..review.ledger import remember, touched_by_hand
@@ -87,6 +87,23 @@ def theme_of(workspace: Workspace, manifest: Manifest) -> Theme:
         raise ManifestError(f"{where}: {reason}") from reason
 
 
+def _refuse_a_shared_out(workspace: Workspace, manifest: Manifest, destination: Path) -> None:
+    """Stop before writing a deck that another manifest of the project writes too.
+
+    A manifest copied to try something keeps the `out` of the one it was copied from, and building it would write
+    over that deck and over the records kept for it.
+    """
+    if manifest.source is None:
+        return
+    others = sorted(other.source.name for other in manifests_building(workspace, destination)
+                    if other.source is not None and other.source.resolve() != manifest.source.resolve())
+    if others:
+        raise ManifestError(
+            f"{manifest.source.name} writes {manifest.out}, and so does {', '.join(others)} — building it would "
+            "write over that deck and its records. Give this manifest an `out` of its own, or try it with "
+            "`--out <file>`.")
+
+
 def build(workspace: Workspace, manifest: Manifest, *, out: Path | str | None = None) -> Path:
     """Assemble the deck the manifest describes and return where it landed.
 
@@ -98,6 +115,8 @@ def build(workspace: Workspace, manifest: Manifest, *, out: Path | str | None = 
     specimen = workspace.specimen(manifest.specimen).resolve()
 
     destination = workspace.out(manifest.out) if out is None else _trial_destination(out)
+    if out is None:
+        _refuse_a_shared_out(workspace, manifest, destination)
     lock = _open_in_powerpoint(destination)
     if lock is not None:
         raise OpenInPowerPointError(

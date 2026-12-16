@@ -106,3 +106,46 @@ class TheTrialBuild(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AManifestCopiedWithItsOut(unittest.TestCase):
+    """A manifest copied to try something keeps the `out` of the one it was copied from: building it would write over
+    that deck and its records, so the build stops before it writes anything."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / "project"
+        create(self.root)
+        make_dot()
+        a_specimen(self.root / "specimen.pptx", ["first"])
+        (self.root / "assets" / "deck").mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO / "tests" / "data" / "dot.png", self.root / "assets" / "deck" / "dot.png")
+        (self.root / "deck.toml").write_text(MANIFEST, encoding="utf-8")
+        (self.root / "try.toml").write_text(MANIFEST.replace('"A picture"', '"A trial"'), encoding="utf-8")
+        (self.root / "assets" / "try").mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO / "tests" / "data" / "dot.png", self.root / "assets" / "try" / "dot.png")
+
+    def build(self, name: str, *flags: str) -> tuple[int, str]:
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+            code = main(["build", str(self.root), name, *flags])
+        return code, said.getvalue()
+
+    def test_the_copy_stops_and_names_the_manifest_that_writes_the_deck(self) -> None:
+        code, said = self.build("try", "--skip-checks")
+        self.assertNotEqual(0, code, said)
+        self.assertIn("deck.toml", said)
+        self.assertIn("--out", said)
+        self.assertFalse((self.root / "deck.pptx").exists())
+
+    def test_the_copy_still_builds_a_trial_with_out(self) -> None:
+        trial = Path(self.tmp.name) / "trial.pptx"
+        code, said = self.build("try", "--out", str(trial), "--skip-checks")
+        self.assertEqual(0, code, said)
+        self.assertTrue(trial.is_file())
+
+    def test_a_manifest_alone_on_its_out_builds(self) -> None:
+        (self.root / "try.toml").write_text(MANIFEST.replace('"deck.pptx"', '"try.pptx"'), encoding="utf-8")
+        code, said = self.build("deck", "--skip-checks")
+        self.assertEqual(0, code, said)
