@@ -46,6 +46,12 @@ tasks:
     cmds:
       - '{{.MAKER}} titles . {{.CLI_ARGS}}'
 
+  pages:
+    desc: Draw a built deck as a PDF and one picture per page, named by the number PowerPoint prints on it (= task pages -- w1)
+    deps: [_tool]
+    cmds:
+      - '{{.MAKER}} pages . {{.CLI_ARGS}}'
+
   frames:
     desc: Print the frame each declared picture is given, as JSON, to draw it that size (= task frames -- w1)
     # 出力は JSON だけにする (= task が命令の行を先に出すと、受ける側がそのまま JSON として読めない)

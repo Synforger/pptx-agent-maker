@@ -15,8 +15,7 @@ from pathlib import Path
 
 from .project import Workspace, WorkspaceError, create
 from .project.files.manifest import Manifest, ManifestError
-
-FOLDERS = ("assets",)
+from .project.files.workspace import FOLDERS
 
 
 PREVIEW = Path(__file__).resolve().parents[2] / "preview" / "src"
@@ -362,6 +361,12 @@ def main(argv: list[str] | None = None) -> int:
     titled.add_argument("path", help="the project folder")
     titled.add_argument("manifest", help="a manifest name, with or without .toml")
 
+    paged = sub.add_parser("pages", help="draw a built deck as a PDF and one picture per page, named by the number "
+                                         "PowerPoint prints on it")
+    paged.add_argument("path", help="the project folder")
+    paged.add_argument("target", help="a manifest name (= its deck is drawn), or a built deck: a name ending in .pptx "
+                                      "in the project, or a path")
+
     framed = sub.add_parser("frames", help="print, as JSON, the frame each declared picture is given (= draw it that size)")
     framed.add_argument("path", help="the project folder")
     framed.add_argument("manifest", help="a manifest name, with or without .toml")
@@ -448,6 +453,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1 if changed_count(differences) else 0
 
         if args.command == "move":
+            from ._common.page_label import page_number
+            from ._common.slide import first_slide_number
             from .project.commands.move import move_page
 
             manifest_path = Path(args.manifest).expanduser()
@@ -457,7 +464,8 @@ def main(argv: list[str] | None = None) -> int:
                 raise ManifestError(f"no manifest at {manifest_path}")
             deck = move_page(Workspace.holding(manifest_path), manifest_path,
                              args.source - 1, args.target - 1, _checks)
-            print(f"moved page {args.source} to {args.target}; built {deck}")
+            # 行き先は組んだ後の資料の頁 (= 数え始めが 0 なら、刷られる番号も添える)
+            print(f"moved page {args.source} to {page_number(args.target, first_slide_number(deck))}; built {deck}")
             return 0
 
         workspace = Workspace.load(args.path)
@@ -612,6 +620,24 @@ def main(argv: list[str] | None = None) -> int:
             from .deck.titles import titles
 
             for line in titles(workspace, Manifest.load(workspace.manifest(args.manifest))):
+                print(line)
+            return 0
+
+        if args.command == "pages":
+            _use_checkout_preview()  # 頁を絵に描く部品は、プレビューと同じ
+            from pptx_live_preview.render import RenderError
+
+            from .project.commands.pages import PagesError, draw_pages
+            from .project.files.page_pictures import summary
+
+            try:
+                deck = (_deck_path(workspace, args.target) if args.target.endswith(".pptx")
+                        else workspace.out(Manifest.load(workspace.manifest(args.target)).out))
+                drawn = draw_pages(workspace, deck)
+            except (PagesError, RenderError) as error:
+                print(f"error: {error}", file=sys.stderr)
+                return 1
+            for line in summary(drawn.pdf, drawn.folder, drawn.names, drawn.first_number):
                 print(line)
             return 0
 
