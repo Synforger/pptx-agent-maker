@@ -32,7 +32,7 @@ build-backend = "setuptools.build_meta"
 # プロジェクトテンプレートはツールの一部として配る (= これが無いと、入れたツールの `init` が落ちる)。
 [tool.setuptools.package-data]
 pptx_agent_maker = ["templates/project/**/*", "templates/project/.gitignore",
-                    "templates/project/.claude/**/*"]
+                    "templates/project/.claude/**/*", "project/commands/owned_history.json"]
 pptx_live_preview = ["assets/*"]
 
 # プレビューもツールと一緒に入れる (= `preview/` は自分の pyproject を持つ別の package だが、

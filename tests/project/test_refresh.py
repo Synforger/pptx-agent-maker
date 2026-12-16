@@ -24,9 +24,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from pptx_agent_maker.__main__ import main  # noqa: E402
 from pptx_agent_maker.project import create  # noqa: E402
-from pptx_agent_maker.project.commands.owned_record import RECORD  # noqa: E402
+from pptx_agent_maker.project.commands.owned_history import known_versions  # noqa: E402
+from pptx_agent_maker.project.commands.owned_record import RECORD, fingerprint, owned_files  # noqa: E402
 from pptx_agent_maker.project.commands.scaffold import TEMPLATE  # noqa: E402
 
+REPO = Path(__file__).resolve().parents[2]
 PROJECT_TASKFILE = "Taskfile.project.yml"
 HAND_ADDED = "      - python3 scripts/check_words.py"
 
@@ -117,17 +119,43 @@ class Refreshing(unittest.TestCase):
         self.assertEqual([p.read_text(encoding="utf-8") for p in kept], [edited])
         self.assertIn("already up to date", self._run(), "the record was written again, so the next refresh is quiet")
 
-    def test_a_project_with_no_record_stops_only_when_a_line_would_be_lost(self) -> None:
-        """記録より前に建てた案件 ― 新しい版に無い行が 1 行でも在る file だけが止まる。"""
-        (self.root / RECORD).unlink()
-        self._edited_by_hand()
-        said = self._run(code=1)
-        self.assertIn(HAND_ADDED, said)
+    def _the_version_before_this_one(self, relative: str) -> str:
+        """The text a file of the template had before its present version, from the history of the repository."""
+        path = (TEMPLATE / relative).relative_to(REPO).as_posix()
+        done = subprocess.run(["git", "log", "--follow", "--format=%H", "--", path], cwd=REPO, text=True,
+                              capture_output=True)
+        for commit in done.stdout.split():
+            shown = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=REPO, capture_output=True)
+            if shown.returncode == 0 and shown.stdout != (TEMPLATE / relative).read_bytes():
+                return shown.stdout.decode("utf-8")
+        self.skipTest("the history of this clone holds no earlier version of the file")
+        return ""
 
-        (self.root / "Taskfile.yml").write_text("version: '3'\n", encoding="utf-8")  # 新しい版の行だけ、足りない
+    def test_a_project_with_no_record_and_a_version_the_toolkit_handed_out_is_replaced(self) -> None:
+        """⚠ 記録より前の案件は、手を入れていなくても止まった (= 全員に `--force` を打たせる形)。"""
+        (self.root / RECORD).unlink()
+        (self.root / "Taskfile.yml").write_text(self._the_version_before_this_one("Taskfile.yml"), encoding="utf-8")
         self._run()
         self.assertEqual((self.root / "Taskfile.yml").read_bytes(), (TEMPLATE / "Taskfile.yml").read_bytes())
         self.assertTrue((self.root / RECORD).is_file(), "the replaced files are recorded from then on")
+
+    def test_a_project_with_no_record_and_a_line_added_to_a_version_handed_out_stops(self) -> None:
+        (self.root / RECORD).unlink()
+        older = self._the_version_before_this_one("Taskfile.yml")
+        (self.root / "Taskfile.yml").write_text(older + HAND_ADDED + "\n", encoding="utf-8")
+        said = self._run(code=1)
+        self.assertIn(HAND_ADDED, said)
+
+    def test_a_project_with_no_record_and_a_version_never_handed_out_stops(self) -> None:
+        (self.root / RECORD).unlink()
+        (self.root / "Taskfile.yml").write_text("version: '3'\n", encoding="utf-8")
+        self._run(code=1)
+
+    def test_every_owned_file_of_the_template_is_in_the_table_of_versions_handed_out(self) -> None:
+        """⚠ 型の持ち物を変えて表を足し忘れると、記録の無い案件の全員が止まる (= `task owned-history`)。"""
+        missing = [relative for relative in owned_files(TEMPLATE)
+                   if fingerprint(TEMPLATE / relative) not in known_versions(relative)]
+        self.assertEqual(missing, [], "run `task owned-history` before the commit")
 
     def test_the_project_own_taskfile_is_not_touched_and_is_put_down_when_missing(self) -> None:
         own = self.root / PROJECT_TASKFILE

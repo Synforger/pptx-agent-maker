@@ -9,7 +9,8 @@
 雛形を置くだけ)。置き換える前の版は `.pptx-agent-maker/replaced/<時刻>/` に控える。
 
 ⚠ **手で直した file は、黙って置き換えない。**前に書いた時の指紋 (= `owned_record`) と今の file が
-違えば、新しい版で消える行を見せて止まる。`force` で控えを取って置き換える。
+違えば、新しい版で消える行を見せて止まる。記録の無い案件は、今の file が道具の配った版 (= `owned_history`)
+のどれかと同じなら、手は入っていない。`force` で控えを取って置き換える。
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .lost_lines import lost_lines
+from .owned_history import known_versions
 from .owned_record import STATE, fingerprint, load, owned_files, save
 from .scaffold import TEMPLATE
 
@@ -88,7 +90,7 @@ def _held(root: Path, differing: list[str]) -> dict[str, list[str]]:
 
     - 指紋が在り、今の file と同じ → 書いたまま (= 置き換えてよい)
     - 指紋が在り、今の file と違う → 手が入っている
-    - 指紋が無い (= 記録より前の案件) → 新しい版に無い行が 1 行でも在れば、手が入っているとみなす
+    - 指紋が無い (= 記録より前の案件) → 道具が配った版のどれとも違えば、手が入っている
     """
     record = load(root)
     held: dict[str, list[str]] = {}
@@ -98,7 +100,8 @@ def _held(root: Path, differing: list[str]) -> dict[str, list[str]]:
             continue
         lost = lost_lines(target.read_text(encoding="utf-8", errors="replace"),
                           (TEMPLATE / relative).read_text(encoding="utf-8", errors="replace"))
-        edited = fingerprint(target) != record[relative] if relative in record else bool(lost)
+        current = fingerprint(target)
+        edited = current != record[relative] if relative in record else current not in known_versions(relative)
         if edited:
             held[relative] = lost
     return held
