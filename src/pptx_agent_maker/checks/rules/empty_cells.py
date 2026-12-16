@@ -2,6 +2,7 @@
 
 空欄は「値が無い」のか「埋め忘れた」のか読み手に区別が付かない。値が無いなら「―」を置く。
 ⚠ 合計行や見出しの余白は空でよいので、**行の先頭列が埋まっている行**だけを見る。
+⚠ **意図して空けたセル (= `{ blank = true }`。書き出しが印を付ける) は数えない。**組んだ後に人が字を消したセルには印が無く、数える。
 ⚠ **部品を持つセルは数えない。**表のセルの部品 (= 絵・小さな棒) はセルの上に別の図形として重なり、セルの字は
 空のまま。その図形 (= 名前の印が `cell-part`) が枠の内側に在るセルは、空欄ではない。
 """
@@ -35,7 +36,8 @@ def run(deck: Path, config: dict | None = None) -> list[Finding]:
                 if not row[0].words.strip():
                     continue
                 for column, cell in enumerate(row[1:], start=2):
-                    if not cell.words.strip() and not any(cell.covers(part) for part in parts):
+                    if (not cell.words.strip() and not cell.meant_blank
+                            and not any(cell.covers(part) for part in parts)):
                         findings.append(Finding(
                             NAME, page.number, f"row {row_number} column {column} ({row[0].words[:20]!r})",
                             "blank cell — write a dash if there is no value"))

@@ -9,7 +9,7 @@ from pptx.enum.text import PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.util import Emu, Pt
 
-from ...layout.parts.elements import Table
+from ...layout.parts.elements import BLANK_CELL, Table
 from ...layout.tokens import MARK_FACE, Theme
 from ._shapes import _colour
 from ._words import _every_script, _leaded
@@ -34,6 +34,8 @@ def _table(slide, element: Table, theme: Theme) -> None:
     for row, height in zip(table.rows, element.heights or [theme.table_row_height()] * rows):
         row.height = Emu(height)
     plain = theme.table_look == "plain"
+    # 結合したセルが上のセルの続きになる側: (行, 列) → 結合の先頭のセル
+    joined = {(r + step, c): (r, c) for (r, c), count in element.spans.items() for step in range(1, count)}
     # 本文の縞は、区切りの行を数えずに続ける (= 区切りが入っても、縞の並びは同じ)
     above = 0
     for r, row in enumerate(element.rows):
@@ -45,22 +47,28 @@ def _table(slide, element: Table, theme: Theme) -> None:
         for c, value in enumerate(row):
             cell = table.cell(r, c)
             _pad(cell, theme)
+            # 結合の続きのセルは、先頭のセルの地を持つ (= 結合したセルの地と字の色は上のセルの物)
+            source = joined.get((r, c), (r, c))
             # 地の濃さを言ったセルは、資料の `shade_look` が作る段の地 (= 字の色も、その作り方が決める)
-            shaded = (r, c) in element.shades
-            ground = (theme.palette.shade(element.shades[(r, c)], theme.shade_look) if shaded
-                      else theme.table_ground(heading, r - above))
+            shaded = source in element.shades
+            ground = (theme.palette.shade(element.shades[source], theme.shade_look) if shaded
+                      else theme.table_ground(heading, source[0] - above))
             cell.fill.solid()
             cell.fill.fore_color.rgb = _colour(ground)
             if plain:
-                _rules(cell, theme)
+                _rules(cell, theme, open_above=(r, c) in joined, open_below=(r + 1, c) in joined and (r, c) in joined)
             cell.text = value
-            mark = (r, c) in element.marks
+            mark = source in element.marks
             # 字は地の上で読める方の色 (= 見出し行の地は案件の差し色。薄い差し色に白い字を決め打つと
             # 読めない見出しになった)
             ink = (theme.palette.shade_words(ground, theme.shade_look, theme.type.body) if shaded
                    else theme.palette.words_on(ground, theme.type.body, heading))
-            _cell_words(cell, theme, bold=heading, colour=element.highlight.get((r, c)) or ink, mark=mark,
+            _cell_words(cell, theme, bold=heading, colour=element.highlight.get(source) or ink, mark=mark,
                         centre=element.centre_values and c > 0)
+    for r, c in element.blanks:
+        _meant_blank(table.cell(r, c))
+    for (r, c), count in element.spans.items():
+        table.cell(r, c).merge(table.cell(r + count - 1, c))
 
 
 def _pad(cell, theme: Theme) -> None:
@@ -76,6 +84,10 @@ def _cell_words(cell, theme: Theme, *, bold: bool, colour: str, mark: bool = Fal
     for paragraph in cell.text_frame.paragraphs:
         paragraph.alignment = PP_ALIGN.CENTER if centre else PP_ALIGN.LEFT
         _leaded(paragraph, theme.type.body, theme)
+        if not paragraph.runs:
+            # 字の無いセルの行の高さは、段落の終わりの大きさ (= 書かないと既定の 18pt) で決まる。空けたセルと結合の
+            # 続きのセルが、行を字のあるセルより高くしない
+            paragraph._p.get_or_add_endParaRPr().set("sz", str(round(theme.type.body * 100)))
         for run in paragraph.runs:
             run.font.size = Pt(theme.type.body)
             run.font.bold = bold
@@ -106,18 +118,37 @@ def _band(table, r: int, columns: int, words: str, painted: tuple[str, str], the
     _cell_words(first, theme, bold=True, colour=ink)
 
 
-def _rules(cell, theme: Theme) -> None:
+def _meant_blank(cell) -> None:
+    """Mark a cell the page left empty on purpose, so the check of blank cells does not count it.
+
+    印はセルの拡張 (= `a:extLst`。セルの中の並びでは、字・性質の後ろ)。
+    """
+    tc = cell._tc
+    extensions = tc.makeelement(qn("a:extLst"), {})
+    extensions.append(extensions.makeelement(qn("a:ext"), {"uri": BLANK_CELL}))
+    tc.append(extensions)
+
+
+def _rules(cell, theme: Theme, *, open_above: bool = False, open_below: bool = False) -> None:
     """A rule on every side of a cell, in the colour of the rules (= `table_look = "plain"`).
+
+    結合したセルの中には横の罫線を引かない (= 続きのセルの上と、最後の続きでないセルの下)。内側の辺は、
+    辺ごと省かず「線なし」と書く (= 4 辺の並びを保つ)。結合の先頭のセルの下の辺は、結合したセル全体の下の辺
+    (= LibreOffice は先頭のセルの辺を読み、PowerPoint は最後の続きのセルの辺を読む。同じ線を両方に書く)。
 
     ⚠ **罫線は地より前に書く。**セルの性質の中の並びは、左・右・上・下の線、それから地 (= schema の決め)。
     並びが違う file を PowerPoint は修復しようとする。
     """
     properties = cell._tc.get_or_add_tcPr()
+    unruled = {"lnT": open_above, "lnB": open_below}
     for index, side in enumerate(("lnL", "lnR", "lnT", "lnB")):
         line = properties.makeelement(qn(f"a:{side}"), {"w": str(theme.spacing.hairline)})
-        fill = line.makeelement(qn("a:solidFill"), {})
-        fill.append(fill.makeelement(qn("a:srgbClr"), {"val": theme.palette.rule}))
-        line.append(fill)
+        if unruled.get(side):
+            line.append(line.makeelement(qn("a:noFill"), {}))
+        else:
+            fill = line.makeelement(qn("a:solidFill"), {})
+            fill.append(fill.makeelement(qn("a:srgbClr"), {"val": theme.palette.rule}))
+            line.append(fill)
         properties.insert(index, line)
 
 

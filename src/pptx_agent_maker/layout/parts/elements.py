@@ -197,6 +197,11 @@ class Figure(Element):
     frame: Rect | None = None
 
 
+#: 意図して空けた表のセルに付ける印 (= セルの拡張 `a:ext` の `uri`)。同じ空でも、組んだ後に人が字を消したセルには付かない。
+#: 組んだ資料に入るので、道具の名前を入れない (= 目次の木の名前空間 `urn:deck-outline:1` と同じ形)
+BLANK_CELL = "urn:deck-cell:blank"
+
+
 class Mark(str):
     """A status mark in a table cell (= a Harvey ball, or good / partly / bad): one character.
 
@@ -237,6 +242,10 @@ class Table(Element):
     heights: tuple[int, ...] = ()
     #: 値の列 (= 見出しの列を除く列) の字を中央に寄せる (= グラフの棒を揃えた表。棒と数字が縦に並ぶ)。偽なら左寄せ
     centre_values: bool = False
+    #: 意図して空けたセル (= `Blank`): (行, 列)。書き出しが印 `BLANK_CELL` を付け、空のセルの検査が数えない
+    blanks: frozenset[tuple[int, int]] = frozenset()
+    #: 下のマスを自分に結合したセル: (行, 列) → 何行ぶんか (= 2 以上)。結合した側のセルは字も地も持たず、この表が言う
+    spans: dict[tuple[int, int], int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

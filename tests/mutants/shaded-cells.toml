@@ -47,7 +47,7 @@ new = "return self.thinned(1 / self.SHADES * self.shade_top(look))"
 [[mutant]]
 name = "a shaded cell keeps the ground of its row"
 file = "src/pptx_agent_maker/write/pptx/_table.py"
-old = "            ground = (theme.palette.shade(element.shades[(r, c)], theme.shade_look) if shaded\n                      else theme.table_ground(heading, r - above))"
+old = "            ground = (theme.palette.shade(element.shades[source], theme.shade_look) if shaded\n                      else theme.table_ground(heading, source[0] - above))"
 new = "            ground = theme.table_ground(heading, r - above)"
 
 [[mutant]]

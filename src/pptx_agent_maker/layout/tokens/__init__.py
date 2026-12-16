@@ -18,7 +18,7 @@ from pptx_agent_maker.layout.tokens._error import ThemeError
 from pptx_agent_maker.layout.tokens._fonts import MARK_FACE, MONO_FACE, advance
 from pptx_agent_maker.layout.tokens._palette import ALLOWED, LARGE_BOLD, LARGE_SIZE, SHADE_LOOKS, Palette, READABLE, READABLE_LARGE, allowed_pairs, contrast, reading_floor
 from pptx_agent_maker.layout.tokens._settings import theme_from
-from pptx_agent_maker.layout.tokens._spacing import Band, Spacing, Under, divides, table_column_count
+from pptx_agent_maker.layout.tokens._spacing import Band, Blank, Merge, Spacing, Under, divides, merged_rows, table_column_count
 from pptx_agent_maker.layout.tokens._theme import DEFAULT, SLIDE_16_9, Theme
 from pptx_agent_maker.layout.tokens._type import BAND_LOOKS, BAND_WASHES, BAR_LOOKS, BOX_HEIGHTS, CAPTION_LOOKS, CARD_LOOKS, DERIVED, KICKERS, LEADING, LEADINGS, PAPER, ROLES, SIZED, SPACED, STATEMENT_SCALE, STRONG_LINES, TABLE_LOOKS, TENTATIVE_LOOKS, TIGHTENED, Type, USES
 
@@ -29,6 +29,7 @@ __all__ = [
     "BAR_LOOKS",
     "BOX_HEIGHTS",
     "Band",
+    "Blank",
     "CAPTION_LOOKS",
     "CARD_LOOKS",
     "DEFAULT",
@@ -40,6 +41,7 @@ __all__ = [
     "LEADINGS",
     "MARK_FACE",
     "MONO_FACE",
+    "Merge",
     "PAPER",
     "Palette",
     "READABLE",
@@ -64,6 +66,7 @@ __all__ = [
     "allowed_pairs",
     "contrast",
     "divides",
+    "merged_rows",
     "pt",
     "reading_floor",
     "table_column_count",

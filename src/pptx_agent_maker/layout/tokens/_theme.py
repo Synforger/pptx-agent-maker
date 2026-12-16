@@ -10,7 +10,7 @@ from pptx_agent_maker.layout.geometry import Rect, pt
 from pptx_agent_maker.layout.tokens._error import ThemeError
 from pptx_agent_maker.layout.tokens._fonts import advance
 from pptx_agent_maker.layout.tokens._palette import Palette
-from pptx_agent_maker.layout.tokens._spacing import Spacing, Under, _furniture, divides, table_column_count
+from pptx_agent_maker.layout.tokens._spacing import Spacing, Under, _furniture, divides, merged_rows, table_column_count
 from pptx_agent_maker.layout.tokens._type import LEADING, Type, USES
 
 
@@ -183,17 +183,29 @@ class Theme:
         全角の名前の列が 2 段と数えられ、入る表が「入らない」で止まった。見出しの行と区切りの行は太字で数える。
         """
         held = held or {}
+        spans = merged_rows(rows)
         heights = []
         for index, row in enumerate(rows):
             tallest = self.line_height()
             bold = index == 0 or divides(row)
             # 区切りの行は全部の列をまたぐ (= 1 列の幅で折ると、長い区切りが何段にも数えられる)
             for column, (cell, width) in enumerate(zip(row, [sum(widths)] if divides(row) else widths)):
-                usable = width - 2 * self.spacing.cell_pad_x
-                words = self.wraps(str(cell), max(usable, 1), bold=bold) * self.line_height()
-                tallest = max(tallest, held.get((index, column), words))
+                if (index, column) in spans:
+                    continue
+                tallest = max(tallest, held.get((index, column), self._words_height(cell, width, bold)))
             heights.append(tallest + 2 * self.spacing.cell_pad_y)
+        # 結合したマスの字は、結合した行の高さの合計に収まればよい (= 先頭の行だけを伸ばさない)。足りない分は最後の行が持つ
+        for (index, column), count in spans.items():
+            short = (self._words_height(rows[index][column], widths[column], False) + 2 * self.spacing.cell_pad_y
+                     - sum(heights[index:index + count]))
+            if short > 0:
+                heights[index + count - 1] += short
         return heights
+
+    def _words_height(self, cell, width: int, bold: bool) -> int:
+        """How tall a cell's words stand as they wrap in a column `width` wide, the padding left out."""
+        usable = width - 2 * self.spacing.cell_pad_x
+        return self.wraps(str(cell), max(usable, 1), bold=bold) * self.line_height()
 
     def table_ground(self, heading: bool, row: int) -> str:
         """The ground of a table's row: the heading's, or the body's stripe (= `row` from 0 at the top, bands not counted).

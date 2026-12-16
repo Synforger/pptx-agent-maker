@@ -1,0 +1,129 @@
+# A table cell left empty on purpose, and a cell that is one with the cell above it.
+
+tests = ["tests/layout/test_table_blank_and_merge.py", "tests/checks/test_table_blank_cells.py"]
+
+[[mutant]]
+name = "a blank of any value is taken"
+file = "src/pptx_agent_maker/layout/types/core/read.py"
+old = "        if value[\"blank\"] is not True:"
+new = "        if False:"
+
+[[mutant]]
+name = "a merge of any direction is taken"
+file = "src/pptx_agent_maker/layout/types/core/read.py"
+old = "        if value[\"merge\"] != \"up\":"
+new = "        if False:"
+
+[[mutant]]
+name = "a blank is read as plain words"
+file = "src/pptx_agent_maker/layout/types/core/read.py"
+old = "        return Blank()"
+new = "        return \"\""
+
+[[mutant]]
+name = "a merge is read as plain words"
+file = "src/pptx_agent_maker/layout/types/core/read.py"
+old = "        return Merge()"
+new = "        return \"\""
+
+[[mutant]]
+name = "a forgotten empty cell is let through as a blank"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
+old = "not isinstance(cell, (Held, Blank, Merge)):"
+new = "True:"
+
+[[mutant]]
+name = "a merge into the heading row is let through"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
+old = "                if r <= first_body:"
+new = "                if False:"
+
+[[mutant]]
+name = "a merge across a band is let through"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
+old = "                if divides(rows[r - 1]):"
+new = "                if False:"
+
+[[mutant]]
+name = "a merge into a cell that holds a part is let through"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
+old = "                if (r - 1, c) in held:"
+new = "                if False:"
+
+[[mutant]]
+name = "a table forgets which of its cells are merged"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
+old = "centre_values, blanks, merged_rows(rows))"
+new = "centre_values, blanks, {})"
+
+[[mutant]]
+name = "a table forgets which of its cells are blank"
+file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
+old = "centre_values, blanks, merged_rows(rows))"
+new = "centre_values, frozenset(), merged_rows(rows))"
+
+[[mutant]]
+name = "a third row written down a merge is not joined"
+file = "src/pptx_agent_maker/layout/tokens/_spacing.py"
+old = "                spans[top] = spans.get(top, 1) + 1"
+new = "                spans[top] = 2"
+
+[[mutant]]
+name = "the words of a merged cell stretch its first row"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
+old = "                if (index, column) in spans:\n                    continue\n"
+new = ""
+
+[[mutant]]
+name = "words too long for the rows of a merge are left to overflow"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
+old = "            if short > 0:"
+new = "            if False:"
+
+[[mutant]]
+name = "the rows of a merge grow in the first row, not the last"
+file = "src/pptx_agent_maker/layout/tokens/_theme.py"
+old = "                heights[index + count - 1] += short"
+new = "                heights[index] += short"
+
+[[mutant]]
+name = "a merged cell stands on a ground of its own"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
+old = "            source = joined.get((r, c), (r, c))"
+new = "            source = (r, c)"
+
+[[mutant]]
+name = "a rule runs through the top edge of a merged cell"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
+old = "open_above=(r, c) in joined,"
+new = "open_above=False,"
+
+[[mutant]]
+name = "a rule runs through the rows in the middle of a merge"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
+old = "open_below=(r + 1, c) in joined and (r, c) in joined)"
+new = "open_below=False)"
+
+[[mutant]]
+name = "the cells are never merged"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
+old = "        table.cell(r, c).merge(table.cell(r + count - 1, c))"
+new = "        pass"
+
+[[mutant]]
+name = "a cell with no words ends its paragraph at the size PowerPoint gives"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
+old = "            paragraph._p.get_or_add_endParaRPr().set(\"sz\", str(round(theme.type.body * 100)))"
+new = "            pass"
+
+[[mutant]]
+name = "a blank cell is not marked as meant"
+file = "src/pptx_agent_maker/write/pptx/_table.py"
+old = "        _meant_blank(table.cell(r, c))"
+new = "        pass"
+
+[[mutant]]
+name = "a blank cell is told as forgotten"
+file = "src/pptx_agent_maker/checks/rules/empty_cells.py"
+old = "if (not cell.words.strip() and not cell.meant_blank"
+new = "if (not cell.words.strip()"
