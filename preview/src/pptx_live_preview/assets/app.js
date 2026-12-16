@@ -24,7 +24,7 @@ const S = {
   drafts: new Map(),  // moves made while editing and not sent yet, by project and deck (page_move.js)
   pending: new Map(), // moves sent and not yet drawn by the server, by project and deck (page_move.js)
   moveError: '',    // why the last move failed
-  revealOnBuild: false, // the window sees this deck for the first time: the list opens the chapter of the page when it is built
+  revealOnBuild: '',  // the deck this window sees for the first time: its list opens the chapter of the page once it has chapters
 };
 
 const $ = (id) => document.getElementById(id);
@@ -374,7 +374,8 @@ function renderStrip() {
     const items = tree.length ? tree : wanted.map((page) => ({ page }));
     addItems(d, items, new Set(wanted), '', strip);
     strip.dataset.key = key;
-    if (S.revealOnBuild) { revealPage(S.page); S.revealOnBuild = false; }
+    // 目次の木は全頁を描いてから届くので、旗は章のある一覧を組んだ時に使う (= 描きかけの平らな一覧では使わない)
+    if (S.revealOnBuild === S.active && tree.length) { revealPage(S.page); S.revealOnBuild = ''; }
   }
   markCurrent();
 }
@@ -813,7 +814,7 @@ async function loadDetail(opts) {
     S.page = clampPage(S.page, detail);
   }
   // この窓が初めて見る資料だけは、今の頁の章を開いて始める (= 控えのある資料は、控えのとおりに開け閉めする)
-  if (view.page(S.project, S.active) === null) S.revealOnBuild = true;
+  if (view.page(S.project, S.active) === null) S.revealOnBuild = S.active;
   view.setPage(S.project, S.active, S.page);
   renderStage();
   renderStrip();

@@ -187,3 +187,19 @@ def test_a_page_reached_by_key_opens_its_closed_chapter(scene, tmp_path):
         _look("after"),
     ])
     assert seen["after"] == {"page": last + 1, "one": False, "two": True, "three": False}
+
+
+def test_a_deck_whose_chapters_come_after_its_pages_opens_the_chapter_of_its_page_when_they_come(scene, tmp_path):
+    """While a deck is drawn its pages come before its chapters (= the outline is read once every page is drawn), so
+    the first list a window builds may be flat: the chapter of its page opens when the chapters come."""
+    deck = scene.decks.deck(DECK)
+    deck.outline = st.outline_mod.Outline()  # as it is while the deck is still being drawn
+    seen = scene.run(tmp_path, [
+        _until("typeof S !== 'undefined' && !!S.details.talk && document.querySelectorAll('#filmstrip .pageRow').length > 0"),
+        _until("document.querySelectorAll('#filmstrip .node').length === 0"),
+        {"do": "get", "url": f"{scene.page}/control/rewrite"},
+        _until("document.querySelectorAll('#filmstrip .node').length === 3"),
+        {"do": "wait", "ms": 300},
+        _look("after"),
+    ])
+    assert seen["after"] == {"page": 1, "one": True, "two": False, "three": False}
