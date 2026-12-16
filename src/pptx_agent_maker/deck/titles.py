@@ -12,6 +12,10 @@ from ..project.files.manifest import Manifest
 from ..project.files.workspace import Workspace
 
 
+class PageNotFound(LookupError):
+    """No line can be given for the number asked: the deck is not built, or no page prints that number."""
+
+
 def titles(workspace: Workspace, manifest: Manifest) -> list[str]:
     """One line per page: its number, the small words above its title if any, and the title.
 
@@ -40,3 +44,21 @@ def titles(workspace: Workspace, manifest: Manifest) -> list[str]:
             title = f"(a page to {entry.kind} — build the deck to read its title)"
         lines.append(f"{labels[number - 1]:>{width}}  " + (f"[{kicker}]  " if kicker else "") + title)
     return lines
+
+
+def title_of_printed_number(workspace: Workspace, manifest: Manifest, printed: int) -> str:
+    """The line `titles` gives the page that prints `printed`, and only that line.
+
+    ⚠ **引くのは刷られる番号で、並びの位置ではない。**人が言う番号 (= 画面と PDF と `pages` の絵の名前) で
+    頁を引けるようにする。焼いていない資料は刷られる番号が決まらないので、焼いてから引くよう言って止まる。
+    無い番号は、在る番号の範囲を言って止まる。
+    """
+    built = workspace.out(manifest.out)
+    if not built.is_file():
+        raise PageNotFound(f"no deck at {built}: the numbers printed are not decided before it is built "
+                           "(task build -- <manifest>)")
+    first_number = first_slide_number(built)
+    count = len(manifest.entries)
+    if not first_number <= printed < first_number + count:
+        raise PageNotFound(f"no page prints {printed}: the pages print {first_number} .. {first_number + count - 1}")
+    return titles(workspace, manifest)[printed - first_number]

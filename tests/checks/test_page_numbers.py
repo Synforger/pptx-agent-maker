@@ -236,6 +236,25 @@ class WhatReviewAndTitlesPrint(unittest.TestCase):
         self.assertRegex(lines[1], r"^\s*2 \(printed 1\)  題 A$")
         self.assertRegex(lines[2], r"^\s*3 \(printed 2\)  題 B$")
 
+    def test_titles_page_gives_the_one_line_of_the_number_printed(self) -> None:
+        self.assertEqual(0, self.run_command("build", "deck")[0])
+        code, said = self.run_command("titles", "deck", "--page", "2")
+        self.assertEqual(0, code, said)
+        self.assertRegex(said.strip(), r"^3 \(printed 2\)  題 B$")
+        self.assertEqual(1, len(said.splitlines()), "the number printed is not the place in the file")
+
+    def test_titles_page_names_the_numbers_that_exist_when_none_matches(self) -> None:
+        self.assertEqual(0, self.run_command("build", "deck")[0])
+        code, said = self.run_command("titles", "deck", "--page", "3")
+        self.assertEqual(1, code, said)
+        self.assertIn("no page prints 3", said)
+        self.assertIn("0 .. 2", said)
+
+    def test_titles_page_asks_for_a_build_when_the_numbers_are_not_decided(self) -> None:
+        code, said = self.run_command("titles", "deck", "--page", "1")
+        self.assertEqual(1, code, said)
+        self.assertIn("build", said)
+
     def test_move_names_where_the_page_ends_up_by_the_number_printed(self) -> None:
         self.assertEqual(0, self.run_command("build", "deck")[0])
         said = io.StringIO()
