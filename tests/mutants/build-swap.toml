@@ -1,0 +1,21 @@
+# A build writes a work file and swaps it in once, so the deck's own path is never half-written.
+
+tests = ["tests/deck/test_build_swap.py"]
+
+[[mutant]]
+name = "the stages write the deck's own path, not the work file"
+file = "src/pptx_agent_maker/deck/build.py"
+old = "            with Deck.open(specimen, work) as deck:"
+new = "            with Deck.open(specimen, destination) as deck:"
+
+[[mutant]]
+name = "the work file is named like a deck"
+file = "src/pptx_agent_maker/deck/_internal/whole_write.py"
+old = 'WORK_SUFFIX = ".building"'
+new = 'WORK_SUFFIX = ".pptx"'
+
+[[mutant]]
+name = "a build that stops leaves its work file behind"
+file = "src/pptx_agent_maker/deck/_internal/whole_write.py"
+old = "        work.unlink(missing_ok=True)"
+new = "        pass"

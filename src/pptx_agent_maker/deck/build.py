@@ -23,6 +23,7 @@ from ..review.ledger import remember, touched_by_hand
 from ..review.series import record_write
 from ._internal.look import merged
 from ._internal.under import under_of
+from ._internal.whole_write import whole_write
 from .sections import outline, sections_of
 from ..write import add_page, aspect, new_deck, save, write_sections
 from . import Deck, Slide
@@ -135,16 +136,17 @@ def build(workspace: Workspace, manifest: Manifest, *, out: Path | str | None = 
         # Recorded before the file is written, so that when a new name appears its series can already be read
         record_write(workspace.root, manifest.source.stem, manifest.out)
 
-    with tempfile.TemporaryDirectory() as scratch:
-        declared = _bake_declared(workspace, manifest, Path(scratch), theme)
-        with Deck.open(specimen, destination) as deck:
-            for index, entry in enumerate(manifest.entries, start=1):
-                page = _place(deck, workspace, entry, declared, index, theme.under.layout)
-                _swap(page, workspace, manifest, entry, index)
-                for old, new in entry.replace:
-                    page.replace(old, new)
-    tree = outline(manifest, lambda number: read(destination)[number - 1].headline())
-    write_sections(destination, sections_of(tree), tree)
+    with whole_write(destination) as work:
+        with tempfile.TemporaryDirectory() as scratch:
+            declared = _bake_declared(workspace, manifest, Path(scratch), theme)
+            with Deck.open(specimen, work) as deck:
+                for index, entry in enumerate(manifest.entries, start=1):
+                    page = _place(deck, workspace, entry, declared, index, theme.under.layout)
+                    _swap(page, workspace, manifest, entry, index)
+                    for old, new in entry.replace:
+                        page.replace(old, new)
+        tree = outline(manifest, lambda number: read(work)[number - 1].headline())
+        write_sections(work, sections_of(tree), tree)
     remember(destination)
     return destination
 

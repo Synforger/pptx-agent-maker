@@ -43,6 +43,7 @@ src/pptx_agent_maker/deck     | tests/deck/test_agenda_follows.py              |
 src/pptx_agent_maker/deck     | tests/deck/test_appendix_agenda.py             | An agenda that says only `appendix = true` is the deck's agenda with its last chapter marked, and the other agendas keep that chapter off their cards.
 src/pptx_agent_maker/deck     | tests/deck/test_build.py                       | One manifest, three ways to make a page, one deck.
 src/pptx_agent_maker/deck     | tests/deck/test_build_out.py                   | `build --out <file>`: a trial build that writes beside nothing the manifest names.
+src/pptx_agent_maker/deck     | tests/deck/test_build_swap.py                  | A build writes a work file beside the deck and swaps it in once, so the deck's path is the whole earlier deck or the whole new one, and a build that stops leaves the earlier deck and no work file.
 src/pptx_agent_maker/deck     | tests/deck/test_deck.py                        | Copying a specimen page and importing one from an earlier deck.
 src/pptx_agent_maker/deck     | tests/deck/test_frames.py                      | The frame each declared picture is given, read without building (= `frames`).
 src/pptx_agent_maker/deck     | tests/deck/test_no_figure.py                   | A page whose requester said no figure is wanted passes the figure rule, and the build report says so.
