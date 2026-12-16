@@ -7,8 +7,8 @@ tests = ["tests/layout/test_table_cell_parts.py", "tests/checks/test_table_cell_
 [[mutant]]
 name = "a row is as tall as its words alone, not the part its cell holds"
 file = "src/pptx_agent_maker/layout/tokens/_theme.py"
-old = "tallest = max(tallest, held.get((index, column), words))"
-new = "tallest = max(tallest, words)"
+old = "tallest = max(tallest, held.get((index, column), self._words_height(cell, width, bold)))"
+new = "tallest = max(tallest, self._words_height(cell, width, bold))"
 
 [[mutant]]
 name = "the rows are written one line tall, whatever the page laid"
@@ -19,8 +19,8 @@ new = "[theme.table_row_height()] * rows"
 [[mutant]]
 name = "a cell that holds a part is refused as blank"
 file = "src/pptx_agent_maker/layout/parts/page/_holders.py"
-old = 'if str(cell).strip() == "" and not isinstance(cell, Held):'
-new = 'if str(cell).strip() == "":'
+old = "if str(cell).strip() == \"\" and not isinstance(cell, (Held, Blank, Merge)):"
+new = "if str(cell).strip() == \"\" and not isinstance(cell, (Blank, Merge)):"
 
 [[mutant]]
 name = "a part over a cell is not marked as one"
@@ -91,8 +91,8 @@ new = "if False:"
 [[mutant]]
 name = "a cell a part stands in is counted as blank"
 file = "src/pptx_agent_maker/checks/rules/empty_cells.py"
-old = "if not cell.words.strip() and not any(cell.covers(part) for part in parts):"
-new = "if not cell.words.strip():"
+old = "if (not cell.words.strip() and not cell.meant_blank\n                            and not any(cell.covers(part) for part in parts)):"
+new = "if not cell.words.strip() and not cell.meant_blank:"
 
 [[mutant]]
 name = "words over a table are read on the page's background"

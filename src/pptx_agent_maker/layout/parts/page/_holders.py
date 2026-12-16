@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from ...geometry import Rect
-from ...tokens import Band, divides
+from ...tokens import Band, Blank, Merge, divides, merged_rows
 from ..elements import Chart, Figure, Fill, Mark, Shade, Table, Text, TEXT_INSET_Y
 from ..look import Style, TONES
 from ._kinds import Card, Panel, card_text, Held, LaidTable, PageFullError
@@ -225,14 +225,17 @@ class _Holders:
             )
         for r, row in enumerate(rows):
             for c, cell in enumerate(row):
-                if str(cell).strip() == "" and not isinstance(cell, Held):
+                if str(cell).strip() == "" and not isinstance(cell, (Held, Blank, Merge)):
                     raise ValueError(
                         f"empty cell at row {r}, column {c} — write an explicit dash; "
                         "a blank reads as a value nobody managed to fill in"
                     )
+        self._check_merges(rows, header, held or {})
         placed = Rect(rect.left, rect.top, rect.width, needed)
         marks = frozenset((r, c) for r, row in enumerate(rows) for c, cell in enumerate(row)
                           if isinstance(cell, Mark))
+        blanks = frozenset((r, c) for r, row in enumerate(rows) for c, cell in enumerate(row)
+                           if isinstance(cell, Blank))
         shades = {(r, c): cell.level for r, row in enumerate(rows) for c, cell in enumerate(row)
                   if isinstance(cell, Shade) and cell.level}
         if header and any(r == 0 for r, _c in shades):
@@ -245,9 +248,30 @@ class _Holders:
         self.elements.append(
             Table("table", placed, tuple(tuple(str(c) for c in row) for row in rows),
                   header, highlight or {}, tuple(widths), marks, shades, bands,
-                  tuple(heights) if held else (), centre_values)
+                  tuple(heights) if held else (), centre_values, blanks, merged_rows(rows))
         )
         return LaidTable(placed, tuple(widths), tuple(heights), self._row_grounds(rows, bands, header))
+
+    @staticmethod
+    def _check_merges(rows: list[list[str]], header: bool, held: Mapping[tuple[int, int], int]) -> None:
+        """Stop a cell that merges into a cell it cannot join: the heading, a band, nothing, or a part."""
+        first_body = 1 if header else 0
+        for r, row in enumerate(rows):
+            for c, cell in enumerate(row):
+                if not isinstance(cell, Merge):
+                    continue
+                where = f"merge at row {r}, column {c}"
+                if r <= first_body:
+                    raise ValueError(
+                        f"{where}: there is no cell above it in the body — the heading row is not merged into, "
+                        "so the first row under it holds its own words")
+                if divides(rows[r - 1]):
+                    raise ValueError(f"{where}: a band stands above it — a merge does not cross a band")
+                if c >= len(rows[r - 1]):
+                    raise ValueError(f"{where}: the row above has no cell in this column")
+                # 続けて書いた結合は、先頭の結合の行で止まる (= 部品の真下の 1 行だけ見ればよい)
+                if (r - 1, c) in held:
+                    raise ValueError(f"{where}: the cell above holds a part — a cell of a part is not merged into")
 
     def _row_grounds(self, rows: list[list[str]], bands: dict[int, tuple[str, str]], header: bool) -> tuple[str, ...]:
         """The ground of every row, as the table is written (= the stripes skip the rows that divide it)."""

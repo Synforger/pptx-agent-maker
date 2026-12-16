@@ -1,4 +1,4 @@
-"""The distances a page may use (`Spacing`), and the bands and rules between rows. Read by `Theme` and the table builders."""
+"""The distances a page may use (`Spacing`), and the cells a table row may hold besides words: a band, a blank, a merge. Read by `Theme` and the table builders."""
 
 from __future__ import annotations
 
@@ -112,6 +112,49 @@ class Band(str):
 def divides(row) -> bool:
     """Whether a row of a table is a band across it (= its one cell is a `Band`), not cells in columns."""
     return len(row) == 1 and isinstance(row[0], Band)
+
+
+class Blank(str):
+    """A table cell left empty on purpose (= `{ blank = true }`): no words at all.
+
+    書き忘れの空 (= `""`・空白) と違い、空けたと書いたマス。字のまま表を通るので (= 印と濃さのセルと同じ)、
+    表を置く所は、この型だけを「空でよいマス」として通す。
+    """
+
+    def __new__(cls) -> "Blank":
+        return super().__new__(cls, "")
+
+
+class Merge(str):
+    """A table cell that is the cell above it (= `{ merge = "up" }`): no words, no ground of its own.
+
+    結合したマスの字・地・字の色は、上のマスの物。何行ぶんかは、下へ続けて書いた数 (= `merged_rows`)。
+    向きは今は上だけ (= 横の結合は書けない)。
+    """
+
+    def __new__(cls) -> "Merge":
+        return super().__new__(cls, "")
+
+
+def merged_rows(rows) -> dict[tuple[int, int], int]:
+    """The cells that stand over the cells under them: (row, column) from 0 → how many rows they cover (= 2 or more).
+
+    `Merge` のマスは、上のマスの続き (= その上が `Merge` なら、さらにその上)。上が無い・上が区切りの行のマスは
+    どこにも続かず、ここでは数えない (= 書いた形が正しいかは、表を置く所が確かめる)。
+    """
+    origin: dict[tuple[int, int], tuple[int, int]] = {}
+    spans: dict[tuple[int, int], int] = {}
+    for r, row in enumerate(rows):
+        if divides(row):
+            continue
+        for c, cell in enumerate(row):
+            if isinstance(cell, Merge) and (r - 1, c) in origin:
+                top = origin[(r - 1, c)]
+                origin[(r, c)] = top
+                spans[top] = spans.get(top, 1) + 1
+            else:
+                origin[(r, c)] = (r, c)
+    return spans
 
 
 def table_column_count(rows) -> int:

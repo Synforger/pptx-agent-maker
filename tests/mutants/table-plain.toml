@@ -153,7 +153,7 @@ new = "        if False:\n            return self.palette.wash"
 [[mutant]]
 name = "a plain table is baked with no rules"
 file = "src/pptx_agent_maker/write/pptx/_table.py"
-old = "            if plain:\n                _rules(cell, theme)\n            cell.text = value"
+old = "            if plain:\n                _rules(cell, theme, open_above=(r, c) in joined, open_below=(r + 1, c) in joined and (r, c) in joined)\n            cell.text = value"
 new = "            cell.text = value"
 
 [[mutant]]
@@ -219,8 +219,8 @@ new = "            pass\n"
 [[mutant]]
 name = "the stripe is counted from the top of the table"
 file = "src/pptx_agent_maker/write/pptx/_table.py"
-old = "else theme.table_ground(heading, r - above))"
-new = "else theme.table_ground(heading, r))"
+old = "else theme.table_ground(heading, source[0] - above))"
+new = "else theme.table_ground(heading, source[0]))"
 
 # -- the checks that read what is baked ---------------------------------------
 

@@ -12,7 +12,7 @@ from numbers import Real
 from pathlib import Path
 from typing import Callable
 
-from ...tokens import DEFAULT, PAPER, Band, Palette, Theme, table_column_count
+from ...tokens import DEFAULT, PAPER, Band, Blank, Merge, Palette, Theme, table_column_count
 from ...parts.elements import Mark, Shade
 from ...parts.look import Style, TONES
 from ...parts.page import CARD_ALIGNS, Card, Panel
@@ -87,6 +87,8 @@ def read_cell(value, what: str) -> str:
     地の濃さで値の大小を見せるセルは `{ text = "82%", shade = 3 }` (= 4 分の幾つか。段を決めるのは書く人)。
     印は `{ harvey = 3 }` か `{ mark = "ok" }` と書く。**印の字そのものを書かせない** ― 人ごとに
     違う字 (= ◯ と ○、✔ と ✓) が混ざり、書体によっては字形が無い。
+    意図して空けたマスは `{ blank = true }`、上のマスと 1 つにするマスは `{ merge = "up" }` (= 縦の結合。下へ続けて
+    書くと 3 行以上になる)。書き忘れの空 (= `""`・空白) は、これらと別に表を置く所が止める。
     部品 (= `{ figure = … }`) を持つセルは、`compose` のマスの表の本文の行だけが読む (= `cells/table.py`)。
     ここに届いた部品は、置けない所の物として止める。
     """
@@ -103,6 +105,14 @@ def read_cell(value, what: str) -> str:
         if value["mark"] not in MARKS:
             raise PageTypeError(f"{what}: `mark` is one of {', '.join(MARKS)}, not {value['mark']!r}")
         return Mark(MARKS[value["mark"]])
+    if set(value) == {"blank"}:
+        if value["blank"] is not True:
+            raise PageTypeError(f"{what}: `blank` is `true` (= the cell is left empty on purpose), not {value['blank']!r}")
+        return Blank()
+    if set(value) == {"merge"}:
+        if value["merge"] != "up":
+            raise PageTypeError(f"{what}: `merge` is \"up\" (= the cell is one with the cell above it), not {value['merge']!r}")
+        return Merge()
     if set(value) == {"text", "shade"}:
         level, words = value["shade"], str(value["text"])
         if isinstance(level, bool) or not isinstance(level, int) or not 0 <= level <= Palette.SHADES:
@@ -117,7 +127,8 @@ def read_cell(value, what: str) -> str:
     raise PageTypeError(
         f"{what} is {value!r} — a cell is its words, one mark ({{ harvey = 0 to {len(HARVEY) - 1} }} or "
         f"{{ mark = {' | '.join(repr(name) for name in MARKS)} }}), or its words on a ground as deep as "
-        f"its value ({{ text = …, shade = 0 to {Palette.SHADES} }}). A part (= a picture, a `bare` chart) stands only "
+        f"its value ({{ text = …, shade = 0 to {Palette.SHADES} }}), a cell left empty on purpose "
+        "({ blank = true }), or a cell one with the cell above it ({ merge = \"up\" }). A part (= a picture, a `bare` chart) stands only "
         "in a cell of the body rows of a `table` in a `compose` cell, with `table_columns` beside it")
 
 

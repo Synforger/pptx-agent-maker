@@ -14,6 +14,7 @@ import html
 import re
 from dataclasses import dataclass
 
+from ...layout.parts.elements import BLANK_CELL
 from ..._common.slide import Shape
 
 COLUMN = re.compile(r'<a:gridCol\b[^>]*\bw="(\d+)"')
@@ -40,6 +41,11 @@ class TableCell:
     @property
     def words(self) -> str:
         return html.unescape("".join(TEXT.findall(self.xml)))
+
+    @property
+    def meant_blank(self) -> bool:
+        """Whether the page left the cell empty on purpose (= the writer marked it `BLANK_CELL`)."""
+        return BLANK_CELL in self.xml
 
     def holds(self, x: int, y: int) -> bool:
         """Whether a point of the page lies in the cell (= its edges included)."""
