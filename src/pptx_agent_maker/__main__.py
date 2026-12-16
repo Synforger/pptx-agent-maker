@@ -193,6 +193,25 @@ def _preview(workspace, port: int, no_open: bool) -> int:
     return entry.serve(deckset, port, no_open, **_editor_for(entry.serve))
 
 
+def _held_by_refresh(held: dict[str, list[str]]) -> str:
+    """The sentence `refresh` stops on: each edited file with the lines the new version would drop, and the two ways on."""
+    lines = ["refresh stopped, and wrote nothing: these files of the toolkit were edited in this project, "
+             "and the new version replaces them:"]
+    for relative, lost in held.items():
+        lines.append(f"  {relative}")
+        lines.extend(f"    - {line}" for line in lost)
+        if not lost:
+            lines.append("    (every line of it stands in the new version; it differs by lines it lacks)")
+    lines += [
+        "A task of this project, or a check run after a build, belongs in Taskfile.project.yml "
+        "(= the project's own; `refresh` never replaces it). Move the lines above there, then run "
+        "`task refresh` again.",
+        "To replace the files as they are, keep the old ones under .pptx-agent-maker/replaced/, and drop "
+        "the lines above: `pptx-agent-maker refresh . --force`.",
+    ]
+    return "\n".join(lines)
+
+
 def _specimens(workspace) -> set[str]:
     """The files the project's manifests grow decks from (= not decks themselves)."""
     from .project.files.manifest import Manifest
@@ -316,6 +335,8 @@ def main(argv: list[str] | None = None) -> int:
 
     refreshed = sub.add_parser("refresh", help="hand an existing project the tasks and skill of this toolkit")
     refreshed.add_argument("path", help="the project folder")
+    refreshed.add_argument("--force", action="store_true",
+                           help="replace a file that was edited in this project too (= the old one is kept)")
 
     shown = sub.add_parser("show", help="print where a project keeps its things")
     shown.add_argument("path")
@@ -484,14 +505,19 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "refresh":
             from .project.commands.refresh import refresh
 
-            changed, kept = refresh(workspace.root)
-            if not changed:
+            result = refresh(workspace.root, force=args.force)
+            if result.held:
+                print(_held_by_refresh(result.held), file=sys.stderr)
+                return 1
+            if not result.changed and not result.added:
                 print("already up to date with this toolkit")
                 return 0
-            for relative in changed:
+            for relative in result.added:
+                print(f"  added {relative}")
+            for relative in result.changed:
                 print(f"  refreshed {relative}")
-            if kept is not None:
-                print(f"the versions it had are kept at {kept.relative_to(workspace.root)}")
+            if result.kept is not None:
+                print(f"the versions it had are kept at {result.kept.relative_to(workspace.root)}")
             return 0
 
         if args.command == "types":

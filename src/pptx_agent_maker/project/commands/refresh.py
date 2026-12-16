@@ -5,49 +5,62 @@
 エージェントは、ツールにある口を知らないまま古い手順で組む。
 
 ここはツールが持つ file だけを最新に置き換える。案件の file (= manifest、設定、テンプレート、
-素材、焼いたデッキ、recipe) には触らない。置き換える前の版は `.pptx-agent-maker/replaced/<時刻>/`
-に控える (= 案件で手を入れていても失わない)。
+素材、焼いたデッキ、recipe、`Taskfile.project.yml`) には触らない (`Taskfile.project.yml` は無ければ
+雛形を置くだけ)。置き換える前の版は `.pptx-agent-maker/replaced/<時刻>/` に控える。
+
+⚠ **手で直した file は、黙って置き換えない。**前に書いた時の指紋 (= `owned_record`) と今の file が
+違えば、新しい版で消える行を見せて止まる。記録の無い案件は、今の file が道具の配った版 (= `owned_history`)
+のどれかと同じなら、手は入っていない。`force` で控えを取って置き換える。
 """
 
 from __future__ import annotations
 
 import filecmp
 import shutil
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from .lost_lines import lost_lines
+from .owned_history import known_versions
+from .owned_record import STATE, fingerprint, load, owned_files, save
 from .scaffold import TEMPLATE
 
-#: ツールが持ち、案件が持たない file (= プロジェクトテンプレートからの相対 path)
-TOOL_OWNED = ("Taskfile.yml", "_README.md", ".claude/skills/deck")
-STATE = ".pptx-agent-maker"
+#: 案件の持ち物。無ければ雛形を置き、在れば触らない
+PROJECT_TASKFILE = "Taskfile.project.yml"
+
+
+@dataclass(frozen=True)
+class Refreshed:
+    """What a `refresh` did: what it replaced, what it added, where the old ones went, what it stopped on."""
+
+    changed: list[str]
+    added: list[str]
+    kept: Path | None
+    #: 手が入っていて置き換えなかった file と、新しい版で消える行 (= 空でない時は何も書いていない)
+    held: dict[str, list[str]]
 
 
 def stale(root: Path | str) -> list[str]:
-    """The toolkit's own files the project holds in another version, or lacks (= what `refresh` would replace).
+    """The toolkit's own files the project holds in another version, or lacks (= what `refresh` would put down).
 
     ⚠ **版の文字では比べない。**ツールの中身が変わっても版の文字は同じことがあり、案件の手順書が古いまま
     「up to date」と言った。比べるのは中身。
     """
     root = Path(root)
-    changed: list[str] = []
-    for owned in TOOL_OWNED:
-        source = TEMPLATE / owned
-        files = sorted(p for p in source.rglob("*") if p.is_file()) if source.is_dir() else [source]
-        for file in files:
-            relative = file.relative_to(TEMPLATE).as_posix()
-            target = root / relative
-            if not target.is_file() or not filecmp.cmp(file, target, shallow=False):
-                changed.append(relative)
+    changed = _differing(root)
+    if not (root / PROJECT_TASKFILE).is_file():
+        changed.append(PROJECT_TASKFILE)
     return changed
 
 
-def refresh(root: Path | str) -> tuple[list[str], Path | None]:
-    """Replace the toolkit's own files in a project; return what changed and where the old ones went."""
+def refresh(root: Path | str, *, force: bool = False) -> Refreshed:
+    """Replace the toolkit's own files in a project, unless a person edited one and `force` is not given."""
     root = Path(root)
-    changed = stale(root)
-    if not changed:
-        return [], None
+    changed = _differing(root)
+    held = {} if force else _held(root, changed)
+    if held:
+        return Refreshed([], [], None, held)
 
     kept = root / STATE / "replaced" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     for relative in changed:
@@ -55,8 +68,49 @@ def refresh(root: Path | str) -> tuple[list[str], Path | None]:
         if target.is_file():
             (kept / relative).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(target, kept / relative)
+    # ⚠ 案件の足し場を先に置く (= 新しい Taskfile.yml はこれを読み込むので、無いまま置くと task が動かない)
+    added = _place_project_taskfile(root)
     for relative in changed:
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(TEMPLATE / relative, target)
-    return changed, kept if kept.exists() else None
+    save(root, TEMPLATE)
+    return Refreshed(changed, added, kept if kept.exists() else None, {})
+
+
+def _differing(root: Path) -> list[str]:
+    """The owned files the project lacks or holds with other content."""
+    return [relative for relative in owned_files(TEMPLATE)
+            if not (root / relative).is_file()
+            or not filecmp.cmp(TEMPLATE / relative, root / relative, shallow=False)]
+
+
+def _held(root: Path, differing: list[str]) -> dict[str, list[str]]:
+    """The files a person edited, with the lines a newer version would drop from each.
+
+    - 指紋が在り、今の file と同じ → 書いたまま (= 置き換えてよい)
+    - 指紋が在り、今の file と違う → 手が入っている
+    - 指紋が無い (= 記録より前の案件) → 道具が配った版のどれとも違えば、手が入っている
+    """
+    record = load(root)
+    held: dict[str, list[str]] = {}
+    for relative in differing:
+        target = root / relative
+        if not target.is_file():
+            continue
+        lost = lost_lines(target.read_text(encoding="utf-8", errors="replace"),
+                          (TEMPLATE / relative).read_text(encoding="utf-8", errors="replace"))
+        current = fingerprint(target)
+        edited = current != record[relative] if relative in record else current not in known_versions(relative)
+        if edited:
+            held[relative] = lost
+    return held
+
+
+def _place_project_taskfile(root: Path) -> list[str]:
+    """Put the project's own Taskfile down when it has none; leave one that is there alone."""
+    target = root / PROJECT_TASKFILE
+    if target.is_file():
+        return []
+    shutil.copy2(TEMPLATE / PROJECT_TASKFILE, target)
+    return [PROJECT_TASKFILE]

@@ -9,6 +9,7 @@ description: Build or change a slide deck with pptx-agent-maker. Use when asked 
 それ以外に外の path を書かない。
 
 案件の folder の中だけで完結する (= `Taskfile.yml` がツールへの口を持つ)。
+⚠ 案件の task と build の後の検査は `Taskfile.project.yml` に書く (= `Taskfile.yml` はツールの持ち物で、`refresh` が置き換える)。
 
 **頁を設計する前に `craft.md` を読む** (= 何をどの順で言うか、何を載せないか、どの頁をどの型で組むか。
 型と検査が守れるのは座標と形までで、そこから先は書く人が決める)。

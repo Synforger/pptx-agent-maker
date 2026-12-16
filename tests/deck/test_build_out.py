@@ -54,9 +54,13 @@ class TheTrialBuild(unittest.TestCase):
         self.assertIn(f"built {trial.resolve()} ", said)
 
     def test_the_real_deck_is_not_made(self) -> None:
+        state = self.root / ".pptx-agent-maker"
+        # `init` already keeps its record of the toolkit's files there; the trial build adds nothing to it
+        before = sorted(p.relative_to(state) for p in state.rglob("*")) if state.exists() else []
         self.build("--out", str(Path(self.tmp.name) / "trial.pptx"), "--skip-checks")
         self.assertFalse((self.root / "deck.pptx").exists())
-        self.assertFalse((self.root / ".pptx-agent-maker").exists())
+        after = sorted(p.relative_to(state) for p in state.rglob("*")) if state.exists() else []
+        self.assertEqual(before, after)
 
     def test_the_real_deck_is_not_changed(self) -> None:
         code, said = self.build("--skip-checks")

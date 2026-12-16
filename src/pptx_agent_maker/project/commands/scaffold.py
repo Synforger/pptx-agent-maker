@@ -10,6 +10,8 @@ import shutil
 import zipfile
 from pathlib import Path
 
+from .owned_record import save as record_owned
+
 #: ⚠ **package の中に置く。**repo の木に置いていた間は、入れたツールから消えていて
 #: `init` が FileNotFoundError で落ちた (= repo から動かしたときだけ動いていた)。
 TEMPLATE = Path(__file__).resolve().parents[2] / "templates" / "project"
@@ -52,6 +54,8 @@ def create(destination: Path | str, *, name: str | None = None,
     settings.write_text(
         settings.read_text(encoding="utf-8").replace("<project>", name), encoding="utf-8"
     )
+    # 写した物の指紋を控える (= 次の `refresh` が、手の入った file を見分ける)
+    record_owned(destination, TEMPLATE)
     return destination
 
 

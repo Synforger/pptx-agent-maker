@@ -87,6 +87,11 @@ tasks:
     cmds:
       - uv run python scripts/generate/bake-template.py
 
+  owned-history:
+    desc: Rewrite the table of every version of the project template's toolkit-owned files (= after changing one of them, before the commit)
+    cmds:
+      - uv run python scripts/generate/owned_history.py
+
   snapshot:
     desc: Bake the corpus and rewrite the slide XML kept under tests/corpus/snapshot (= after a change meant to move a page)
     cmds:

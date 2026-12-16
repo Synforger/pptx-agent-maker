@@ -144,7 +144,7 @@ src/pptx_agent_maker/project  | tests/project/test_platform_root.py            |
 src/pptx_agent_maker/project  | tests/project/test_preview_projects.py         | `preview <folder of projects>` finds the projects under it, and a project's deck list leaves out its template and the parts its manifests take pages from (a deck that another round takes pages from stays).
 src/pptx_agent_maker/project  | tests/project/test_project.py                  | A deck project lives outside the toolkit, and the toolkit will not pretend otherwise.
 src/pptx_agent_maker/project  | tests/project/test_recipes.py                  | Recipes: a page written the same way twice, kept once.
-src/pptx_agent_maker/project  | tests/project/test_refresh.py                  | Handing an existing project what a newer toolkit carries.
+src/pptx_agent_maker/project  | tests/project/test_refresh.py                  | Handing an existing project what a newer toolkit carries: a file edited in the project is told and kept, not replaced (a project with no record is told by the table of versions handed out, which holds every present file); the project's own Taskfile is never touched; its after-build checks run after a build.
 src/pptx_agent_maker/project  | tests/project/test_round.py                    | Starting the next round from the one before.
 src/pptx_agent_maker/project  | tests/project/test_series.py                   | The decks of one chain of rounds, or the names one manifest wrote one after the other, share a key the preview's editor gives; a trial build, a copied deck and a deck outside any project have none.
 src/pptx_agent_maker/project  | tests/project/test_template.py                 | The project template ships with real files, and they are the toolkit's own look.

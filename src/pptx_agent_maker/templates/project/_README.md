@@ -55,6 +55,9 @@ folder を渡すと `specimen.pptx` と、その隣の `workspace.toml` を一�
 | `task preview` | 焼いたものをブラウザで追う |
 | `task show` | この案件が何をどこに置いているか |
 
+⚠ **案件の task と、build の後に流す検査は `Taskfile.project.yml` に書く。**`Taskfile.yml` はツールの持ち物で、
+`task refresh` が新しい版に置き換える (= そこへ足した行は消える)。
+
 **ツールはこの folder に入らない。**1 つの機械に 1 度入れて、案件はいくつでもそれを呼ぶ
 (= `pipx install <ツールの checkout>`)。入っていなければ task がその旨だけ言って止まる。
 
