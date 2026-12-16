@@ -33,11 +33,16 @@ _HASH_RE = re.compile(r"^[0-9a-f]{16}$")
 # だけを決める。短くするとモバイルの無線が一度も休めず、閲覧しているだけで
 # 電池と通信を食い続ける。
 SSE_PING_SECONDS = 20.0
+# A page that names a project the list lacks looks for it again this often (= it comes back to its project soon after
+# the project is listed again, not after a keep-alive).
+UNLISTED_RECHECK_SECONDS = 2.0
 
 # The paths that change something, besides /api/refresh: they take POST only.
 OPENED_PREFIX = "/api/opened/"
 SELECT_PREFIX = "/api/projects/select/"
-CHANGE_PREFIXES = (OPENED_PREFIX, SELECT_PREFIX)
+# A window tells here that it changed the project or the deck it looks at (= one line in the log, nothing else).
+MOVED_PATH = "/api/moved"
+CHANGE_PREFIXES = (OPENED_PREFIX, SELECT_PREFIX, MOVED_PATH)
 # The path that moves a deck's pages. It is there only when the preview was started with an editor.
 MOVES_PATH = re.compile(r"/api/decks/([^/]+)/moves")
 # The path that opens a deck on the server's machine. It is there only where `opener.can_open()` is true.
@@ -51,12 +56,13 @@ _CONTENT_TYPES = {
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
 }
-ASSET_PATHS = ("/app.css", "/app.js", "/window_view.js", "/series_follow.js", "/deck_label.js", "/page_move.js",
-               "/open_deck.js")
+ASSET_PATHS = ("/app.css", "/app.js", "/window_view.js", "/window_moves.js", "/series_follow.js", "/deck_label.js",
+               "/page_move.js", "/open_deck.js")
 # The page's files, in the order they are folded into it.
 _PAGE_ASSETS = (
     ('<link rel="stylesheet" href="./app.css">', "app.css", "<style>\n%s\n</style>"),
     ('<script src="./window_view.js"></script>', "window_view.js", "<script>\n%s\n</script>"),
+    ('<script src="./window_moves.js"></script>', "window_moves.js", "<script>\n%s\n</script>"),
     ('<script src="./series_follow.js"></script>', "series_follow.js", "<script>\n%s\n</script>"),
     ('<script src="./deck_label.js"></script>', "deck_label.js", "<script>\n%s\n</script>"),
     ('<script src="./page_move.js"></script>', "page_move.js", "<script>\n%s\n</script>"),
@@ -95,6 +101,38 @@ def _moves(body: bytes) -> list[tuple[int, int]] | None:
         if not all(type(number) is int and number >= 0 for number in move):
             return None
     return [(source, target) for source, target in moves]
+
+
+# The longest a value of a move may be in the log (= a name or an address a page made up must not fill a line).
+MOVE_VALUE_MAX_CHARS = 120
+
+
+def _spelled(value) -> str:
+    """A value of a move as one token of the log line: JSON, cut short, so a name cannot break the line."""
+    text = json.dumps(value, ensure_ascii=False)
+    return text if len(text) <= MOVE_VALUE_MAX_CHARS else text[:MOVE_VALUE_MAX_CHARS - 1] + "…"
+
+
+def moved_line(body: bytes, who: str) -> str | None:
+    """The log line for a window's report that it changed what it looks at, or None when the body is not one.
+
+    The line has the form of the `choice` lines beside it: `choice move reason=… via=… project=<from>-><to>
+    deck=<from>-><to> frame=… by=…`.
+    """
+    try:
+        said = json.loads(body)
+    except ValueError:
+        return None
+    if not isinstance(said, dict):
+        return None
+    before, after = said.get("from"), said.get("to")
+    if not isinstance(before, dict) or not isinstance(after, dict) or not isinstance(said.get("reason"), str):
+        return None
+    return (f"{time.strftime('%Y-%m-%d %H:%M:%S')} choice move reason={said['reason'][:40]} "
+            f"via={_spelled(said.get('via'))} "
+            f"project={_spelled(before.get('project'))}->{_spelled(after.get('project'))} "
+            f"deck={_spelled(before.get('deck'))}->{_spelled(after.get('deck'))} "
+            f"frame={_spelled(said.get('frame'))} by={who}")
 
 
 def make_handler(deckset: DeckSet, editor: Editor | None = None):
@@ -268,6 +306,8 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
                 self._remember(urllib.parse.unquote(path[len(OPENED_PREFIX):]))
             elif path.startswith(SELECT_PREFIX):
                 self._select(urllib.parse.unquote(path[len(SELECT_PREFIX):]))
+            elif path == MOVED_PATH:
+                self._note_move(body)
             elif moves is not None and (found := MOVES_PATH.fullmatch(path)):
                 self._move(urllib.parse.unquote(found[1]), body)
             elif (found := OPEN_PATH.fullmatch(path)) and opener.can_open():
@@ -388,15 +428,27 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
             self._note_choice("opened", deck)
             self._json({"ok": True})
 
+        def _note_move(self, body: bytes) -> None:
+            """Write the line for a window's change of project or deck. Nothing is changed by it."""
+            line = moved_line(body, self._who())
+            if line is None:
+                self._json({"error": "send the reason, and the project and deck before and after"}, code=400)
+                return
+            print(line, file=sys.stderr, flush=True)
+            self.send_response(204)
+            self.end_headers()
+
+        def _who(self) -> str:
+            """What asked: a headless browser (= a tab drove it) or a browser."""
+            return "headless" if "Headless" in (self.headers.get("User-Agent") or "") else "browser"
+
         def _note_choice(self, kind: str, name: str) -> None:
             """One line in the log for each choice a window makes that a window opened later starts from.
 
             Where a window came back on another deck than the one it had, these lines say which window chose what and
             when: a browser, or a headless one that a tab drove.
             """
-            agent = self.headers.get("User-Agent") or ""
-            who = "headless" if "Headless" in agent else "browser"
-            print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} choice {kind} project={self.key} name={name} by={who}",
+            print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} choice {kind} project={self.key} name={name} by={self._who()}",
                   file=sys.stderr, flush=True)
 
         def _refresh(self):
@@ -418,7 +470,8 @@ def make_handler(deckset: DeckSet, editor: Editor | None = None):
                 while True:
                     with self.ds.cond:
                         if self.ds.version == last:
-                            self.ds.cond.wait(timeout=SSE_PING_SECONDS)
+                            self.ds.cond.wait(timeout=SSE_PING_SECONDS if self.unlisted is None
+                                              else UNLISTED_RECHECK_SECONDS)
                         cur = self.ds.version
                     if self.unlisted is not None and self.unlisted in board.projects():
                         # The keep-alive header above would hold the socket open after the return.
