@@ -19,6 +19,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 const [chromePath, scenarioPath] = process.argv.slice(2);
 const scenario = JSON.parse(fs.readFileSync(scenarioPath, 'utf8'));
 const ANSWER_MS = 8000;
+// How long Chrome may take to open its debugging port: a cold start on a busy CI runner has taken more than 10 s
+const CHROME_START_MS = 25000;
 const kept = {};
 
 const freePort = () => new Promise((resolve) => {
@@ -32,7 +34,12 @@ const chrome = spawn(chromePath, ['--headless=new', '--disable-gpu', `--remote-d
 
 let failed = null;
 try {
-  for (let i = 0; i < 100; i++) { try { await fetch(`http://127.0.0.1:${port}/json/version`); break; } catch { await sleep(100); } }
+  const deadline = Date.now() + CHROME_START_MS;
+  let isListening = false;
+  while (!isListening && Date.now() < deadline) {
+    try { await fetch(`http://127.0.0.1:${port}/json/version`); isListening = true; } catch { await sleep(100); }
+  }
+  if (!isListening) throw new Error(`Chrome did not open its debugging port within ${CHROME_START_MS / 1000} s`);
   const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
   const socket = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
   await new Promise((resolve) => { socket.onopen = resolve; });
@@ -99,9 +106,12 @@ try {
   }
   try { await call('Browser.close'); } catch { /* the process is ended below */ }
 } finally {
-  const ended = new Promise((resolve) => chrome.once('exit', resolve));
-  chrome.kill();
-  await ended;
+  // A Chrome that has ended already sends no more `exit`: waiting for it would leave the script unsettled, and its error unsaid
+  if (chrome.exitCode === null && chrome.signalCode === null) {
+    const ended = new Promise((resolve) => chrome.once('exit', resolve));
+    chrome.kill();
+    await ended;
+  }
   fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 process.stdout.write(JSON.stringify({ kept, failed }));
