@@ -278,6 +278,30 @@ def test_a_profile_another_live_process_runs_soffice_on_is_not_waited_for(
             resident.stop()
 
 
+def test_a_profile_another_process_held_is_asked_for_again_once_it_lets_go_and_the_line_is_written_twice_only(
+        short_folder: Path, fake_soffice: Path, capsys) -> None:
+    held = short_folder / f"{_resident.PROFILE_NAME}.lock"
+    fallback = RecordingFallback()
+    resident = Resident(fallback)
+    try:
+        with open(held, "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            lock.write(f"{os.getpid()} {time.time() + 600:.0f}\n")
+            lock.flush()
+            assert _convert(resident, short_folder, "first").read_bytes() == b"%PDF fallback"
+            assert _convert(resident, short_folder, "second").read_bytes() == b"%PDF fallback"
+            assert _starts(fake_soffice) == 0
+        assert _convert(resident, short_folder, "third").read_bytes().startswith(b"%PDF fake of "), "it is the resident again"
+        _convert(resident, short_folder, "fourth")
+        assert fallback.calls == 2 and _starts(fake_soffice) == 1
+        said = capsys.readouterr().err.splitlines()
+        assert [line for line in said if "not available" in line] == [], "a held profile is not a soffice that cannot be had"
+        assert len([line for line in said if "busy" in line]) == 1, "one line for the whole time it was held"
+        assert len([line for line in said if "back" in line]) == 1, "and one when it is had again"
+    finally:
+        resident.stop()
+
+
 def test_a_soffice_whose_preview_has_gone_ends_by_itself_and_leaves_no_socket(
         short_folder: Path, fake_soffice: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     gone = subprocess.Popen([sys.executable, "-c", "pass"])
@@ -298,6 +322,77 @@ def test_the_names_the_preview_and_the_script_read_their_settings_by_are_the_sam
     in_preview = {name: getattr(_resident, name) for name in in_script}
     assert set(in_script) == {"SOCKET_VARIABLE", "OWNER_VARIABLE", "IDLE_VARIABLE", "CONVERSIONS_VARIABLE"}
     assert in_preview == in_script
+
+
+class _ApplicationServices:
+    """Stands in for the ApplicationServices framework: records each `TransformProcessType` and answers `status`."""
+
+    def __init__(self, status: int = 0) -> None:
+        self.calls: list[tuple[int, int, int]] = []
+
+        def transform_process_type(serial, transform: int) -> int:
+            self.calls.append((serial._obj.highLongOfPSN, serial._obj.lowLongOfPSN, transform))
+            return status
+
+        # a function, not a method: the real one is given `argtypes` and `restype`, which a method cannot hold
+        self.TransformProcessType = transform_process_type
+
+
+def _serve_the_script(system_name: str, services, short_folder: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Run `serve` of the real script, with `uno` and the framework replaced, on `system_name`, with nothing to convert.
+
+    The list it returns holds one word for each time the script asked for its desktop, which it does after the icon.
+    """
+    import ctypes
+    import importlib.util
+    import types
+
+    beans = types.ModuleType("com.sun.star.beans")
+    beans.PropertyValue = type("PropertyValue", (), {})
+    for module_name, fake_module in (("uno", types.ModuleType("uno")), ("com", types.ModuleType("com")),
+                         ("com.sun", types.ModuleType("com.sun")), ("com.sun.star", types.ModuleType("com.sun.star")),
+                         ("com.sun.star.beans", beans)):
+        monkeypatch.setitem(sys.modules, module_name, fake_module)
+    monkeypatch.setattr(sys, "platform", system_name)
+    if isinstance(services, Exception):
+        def load(path: str):
+            raise services
+        monkeypatch.setattr(ctypes, "CDLL", load)
+    else:
+        monkeypatch.setattr(ctypes, "CDLL", lambda path: services)
+    for variable, value in ((_resident.SOCKET_VARIABLE, str(short_folder / "s")), (_resident.OWNER_VARIABLE, str(os.getpid())),
+                            (_resident.IDLE_VARIABLE, "600"), (_resident.CONVERSIONS_VARIABLE, "0")):
+        monkeypatch.setenv(variable, value)
+    spec = importlib.util.spec_from_file_location("soffice_server_dock", _resident.SCRIPT_FILE)
+    server = importlib.util.module_from_spec(spec)
+    reached: list[str] = []
+    server.XSCRIPTCONTEXT = types.SimpleNamespace(getDesktop=lambda: reached.append("desktop"))
+    spec.loader.exec_module(server)
+    server.serve()
+    return reached
+
+
+def test_on_macos_the_soffice_turns_itself_into_a_process_with_no_icon_before_it_serves(
+        short_folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    services = _ApplicationServices()
+    _serve_the_script("darwin", services, short_folder, monkeypatch)
+    assert services.calls == [(0, 2, 4)], "this process (= kCurrentProcess) becomes a UIElement application, once"
+
+
+def test_off_macos_the_soffice_is_left_as_it_is(short_folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    services = _ApplicationServices()
+    _serve_the_script("linux", services, short_folder, monkeypatch)
+    assert services.calls == []
+
+
+@pytest.mark.parametrize("services", [_ApplicationServices(status=-50), OSError("no such framework")],
+                         ids=["it answers a status", "it cannot be loaded"])
+def test_where_the_icon_cannot_be_removed_one_line_says_so_and_the_soffice_serves(
+        services, short_folder: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+    reached = _serve_the_script("darwin", services, short_folder, monkeypatch)
+    said = capsys.readouterr().err.splitlines()
+    assert len(said) == 1 and "Dock" in said[0], said
+    assert reached == ["desktop"], "and it went on to serve"
 
 
 def test_nothing_is_written_outside_the_profiles_folder_and_what_is_written_there_goes_with_the_soffice(

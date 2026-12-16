@@ -12,9 +12,11 @@ The conversation, one line each way: the request is a JSON object `{"source": <p
 `ok`, or `error <why>`.
 """
 
+import ctypes
 import json
 import os
 import socket
+import sys
 import time
 
 import uno
@@ -32,6 +34,17 @@ REQUEST_SECONDS = 10.0
 #: The filter `--convert-to pdf` picks for a presentation.
 PDF_FILTER = "impress_pdf_Export"
 
+#: The framework that holds `TransformProcessType`, which macOS has no shorter name for.
+APPLICATION_SERVICES = "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices"
+#: `kCurrentProcess` as the two halves of a `ProcessSerialNumber` (= `highLongOfPSN`, `lowLongOfPSN`): this process.
+CURRENT_PROCESS = (0, 2)
+#: `kProcessTransformToUIElementApplication`: an application that has no Dock icon and no place in the app switcher.
+TRANSFORM_TO_UI_ELEMENT = 4
+
+
+class _ProcessSerialNumber(ctypes.Structure):
+    _fields_ = [("highLongOfPSN", ctypes.c_uint32), ("lowLongOfPSN", ctypes.c_uint32)]
+
 
 def _property(name, value):
     found = PropertyValue()
@@ -48,6 +61,26 @@ def _is_alive(pid):
     except PermissionError:
         return True
     return True
+
+
+def _leave_the_dock():
+    """Take this soffice's icon off the Dock and the app switcher; one line on stderr where macOS does not allow it.
+
+    A headless soffice is still an application to macOS (LibreOffice tdf#113601), so it shows an icon for as long as
+    it runs. A soffice with no icon converts the same, so a failure here does not stop the conversions.
+    """
+    if sys.platform != "darwin":
+        return
+    try:
+        transform = ctypes.CDLL(APPLICATION_SERVICES).TransformProcessType
+        transform.argtypes = [ctypes.POINTER(_ProcessSerialNumber), ctypes.c_uint32]
+        transform.restype = ctypes.c_int32
+        status = transform(ctypes.byref(_ProcessSerialNumber(*CURRENT_PROCESS)), TRANSFORM_TO_UI_ELEMENT)
+    except (OSError, AttributeError) as reason:
+        print(f"soffice stays on the Dock: TransformProcessType could not be called ({reason})", file=sys.stderr)
+        return
+    if status != 0:
+        print(f"soffice stays on the Dock: TransformProcessType answered {status}", file=sys.stderr)
 
 
 def _convert(desktop, source, target):
@@ -80,6 +113,7 @@ def _answer(desktop, connection):
 
 def serve(*arguments):
     """Answer requests until idle, done with the conversions it was given, or left without its owner."""
+    _leave_the_dock()
     path = os.environ[SOCKET_VARIABLE]
     owner = int(os.environ[OWNER_VARIABLE])
     idle_seconds = float(os.environ[IDLE_VARIABLE])

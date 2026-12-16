@@ -232,14 +232,17 @@ def deck_font_rows(fonts: DeckFonts, installed: frozenset[str] | None) -> dict[s
     if installed is None:
         return {}
     named = {face.lower() for face in FONT_SUBSTITUTES}
+    unknown = sorted(name for name in fonts.names if name.lower() not in installed and name.lower() not in named)
+    if not unknown:
+        return {}  # no name to ask LibreOffice about, so soffice is not looked for
     present = search_names(installed)
     try:
         soffice: str | None = soffice_bin()
     except RenderError:
         soffice = None  # LibreOffice の表を読めない機械では、表の答えは無いと読む
     rows: dict[str, str] = {}
-    for name in sorted(fonts.names):
-        if name.lower() in installed or name.lower() in named or (soffice is not None and has_libreoffice_answer(name, present, soffice)):
+    for name in unknown:
+        if soffice is not None and has_libreoffice_answer(name, present, soffice):
             continue
         defaults = DEFAULT_EAST_ASIAN if name in fonts.east_asian else DEFAULT_LATIN
         chosen = _first_installed(defaults, installed)
@@ -520,6 +523,10 @@ def convert_to_pdfs(decks: list[Path], work_dir: Path, profile: Path) -> list[Pa
     its work to the first and ends with 0 and no PDF (= measured), so the conversion holds the profile's lock and
     waits out one an earlier process left running there. A conversion past `conversion_deadline` is stopped with
     every process it started, and fails with `RenderError`.
+
+    ⚠ **On macOS this soffice shows a LibreOffice icon on the Dock and in the app switcher until it ends** (= LibreOffice
+    tdf#113601: a headless soffice is still an application), and `--convert-to` has no way to hide it. The preview does
+    not take this path by default: `Resident` keeps one soffice that has no icon, and comes here only as its fallback.
     """
     deadline = conversion_deadline(decks)
     lock = _claim(profile)
