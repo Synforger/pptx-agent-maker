@@ -195,7 +195,9 @@ def installed_families() -> frozenset[str] | None:
     fc_list = shutil.which("fc-list")
     if fc_list is None:
         return None
-    done = subprocess.run([fc_list, ":", "family"], capture_output=True, text=True)
+    # Its cache goes where the platform keeps the tool's (= fontconfig writes under HOME when XDG_* is not set)
+    done = subprocess.run([fc_list, ":", "family"], capture_output=True, text=True,
+                          env=xdg_environment(cache_root() / "_fc-list-xdg"))
     if done.returncode != 0:
         return None
     names = (name.strip().lower() for line in done.stdout.splitlines() for name in line.split(","))
