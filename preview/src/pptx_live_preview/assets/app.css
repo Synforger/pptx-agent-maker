@@ -91,10 +91,12 @@ body {
 }
 .pickerBtn:hover { background: #363c42; }
 .pickerBtn .deckName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pickerBtn .deckMark { color: var(--muted); font-size: 11px; font-style: italic; }
 .pickerBtn .caret { color: var(--muted); font-size: 11px; }
 
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
 .dot.err { background: var(--bad); }
+.dot.rebuilding { background: var(--muted); }  /* the deck is chosen and being written again: not drawn now, not broken */
 
 .pickerMenu {
   position: absolute;
@@ -123,6 +125,7 @@ body {
 .pickerMenu .row.active { background: #34506b; }
 .pickerMenu .row .file { color: var(--muted); font-size: 11px; margin-left: 6px; }
 .pickerMenu .row .n { margin-left: auto; color: var(--muted); }
+.pickerMenu .row.rebuilding .n { font-style: italic; }
 .pickerMenu .empty { padding: 10px; color: var(--muted); font-size: 13px; }
 
 /* ---- page number box ---- */

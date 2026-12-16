@@ -198,6 +198,52 @@ def test_a_deck_left_out_of_the_list_for_a_moment_is_still_the_window_s_deck(sce
     assert seen["back"] == {"project": "m", "deck": "report", "page": 3}
 
 
+# What the picker shows: the name on its button, the mark beside it, and every row of its menu with the one the window is on
+PICKER = """JSON.stringify({deck: S.active, name: $('deckName').textContent, dot: !$('deckDot').hidden,
+  mark: $('deckMark').hidden ? '' : $('deckMark').textContent,
+  rows: [...document.querySelectorAll('#pickerMenu .row')].map((row) => ({
+    deck: row.dataset.deck, on: row.classList.contains('active'), rebuilding: row.classList.contains('rebuilding'),
+    text: row.textContent}))})"""
+
+
+def _picker(frame: str, name: str) -> dict:
+    return {"do": "state", "frame": frame, "js": PICKER, "as": name}
+
+
+def test_the_picker_keeps_the_deck_the_window_is_on_while_the_list_lacks_it(scene, tmp_path, capsys):
+    """The window's deck, gone from the list while it is written again, stays chosen in the picker with a mark."""
+    seen = scene.run(tmp_path, [
+        _ready(ONLY_M),
+        {"do": "eval", "frame": ONLY_M, "js": "selectDeck('report').then(() => setPage(3, {scroll: true}))"},
+        {"do": "until", "frame": ONLY_M, "js": "S.active === 'report' && S.page === 3"},
+        _picker(ONLY_M, "before"),
+        scene.control("hide-report"),
+        {"do": "until", "frame": ONLY_M, "js": "S.decks.length === 2"},
+        {"do": "wait", "ms": 300},
+        _picker(ONLY_M, "while_gone"),
+        scene.control("show-report"),
+        {"do": "until", "frame": ONLY_M, "js": "S.decks.length === 3 && !!S.details.report"},
+        {"do": "wait", "ms": 300},
+        _picker(ONLY_M, "back"),
+    ])
+    order = [row["deck"] for row in seen["before"]["rows"]]
+    assert sorted(order) == ["a1", "a3", "report"]
+    assert seen["before"]["name"] == "report" and seen["before"]["mark"] == ""
+
+    gone = seen["while_gone"]
+    assert gone["name"] == "report" and gone["dot"] and gone["mark"] == "rebuilding", gone
+    assert [row["deck"] for row in gone["rows"]] == order, "the deck keeps its place in the rows"
+    assert [row["deck"] for row in gone["rows"] if row["on"]] == ["report"]
+    assert [row["deck"] for row in gone["rows"] if row["rebuilding"]] == ["report"]
+    assert "rebuilding" in next(row["text"] for row in gone["rows"] if row["deck"] == "report")
+
+    back = seen["back"]
+    assert back["name"] == "report" and back["mark"] == ""
+    assert [row["deck"] for row in back["rows"]] == order
+    assert not any(row["rebuilding"] for row in back["rows"])
+    assert "reason=user-" not in capsys.readouterr().err, "no move is told as the person's while nobody pressed"
+
+
 def test_a_window_reloaded_while_its_project_is_not_listed_keeps_the_project(scene, tmp_path):
     """The list can lack a project for a moment: a window that is made again then must not take the default one."""
     seen = scene.run(tmp_path, [
