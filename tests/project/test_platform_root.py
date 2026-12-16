@@ -154,6 +154,7 @@ class TheCommandsItStarts(Machine):
                 return "", ""
 
         profile = cache_root() / "_libreoffice" / "profile-0"
+        render.installed_families.cache_clear()  # it asks fc-list once per process; this run must see the asking
         with mock.patch("pptx_live_preview.render.subprocess.run", run), \
                 mock.patch("pptx_live_preview.render.subprocess.Popen", Started), \
                 mock.patch("pptx_live_preview.render.soffice_bin", return_value="soffice"), \
@@ -162,13 +163,15 @@ class TheCommandsItStarts(Machine):
             (self.dir / "work" / "a.pdf").write_bytes(b"%PDF")
             to_pdf(deck, self.dir / "work", profile)
             page_count(pdf)
-        self.assertEqual(["soffice", "pdfinfo"], [name for name, _ in asked])
+        # On macOS the conversion first asks fc-list which typefaces the machine has (= render.FONT_SUBSTITUTES)
+        lists_fonts = ["fc-list"] if sys.platform == "darwin" and shutil.which("fc-list") else []
+        self.assertEqual([*lists_fonts, "soffice", "pdfinfo"], [name for name, _ in asked])
         for name, environment in asked:
             for variable in XDG_VARIABLES:
                 self.assertTrue(Path(environment[variable]).is_relative_to(cache_root()), (name, variable))
         # 変換は 1 つのプロファイルに 1 本。設定と cache もそのプロファイルのものだけ
         self.assertEqual(str(cache_root() / "_libreoffice" / "profile-0-xdg" / "cache"),
-                         asked[0][1]["XDG_CACHE_HOME"])
+                         dict(asked)["soffice"]["XDG_CACHE_HOME"])
 
 
 #: Linux の LibreOffice と poppler の真似 (= XDG の変数が無ければ HOME の `.cache` と `.config` に書く)
