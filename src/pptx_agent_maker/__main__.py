@@ -10,6 +10,7 @@ import inspect
 import os
 import sys
 import threading
+import traceback
 import time
 from pathlib import Path
 
@@ -53,7 +54,10 @@ def _fingerprint() -> str:
     seen = hashlib.sha1()
     for package in packages:
         for path in sorted(package.rglob("*.py")):
-            stat = path.stat()
+            try:
+                stat = path.stat()
+            except FileNotFoundError:  # a checkout moving under the walk took it away: the next look counts it
+                continue
             seen.update(f"{package.name}/{path.relative_to(package)}:{stat.st_mtime_ns}:{stat.st_size}\n".encode())
     return seen.hexdigest()
 
@@ -75,7 +79,11 @@ def _restart_when_changed(started: str) -> None:
     seen = started
     while True:
         time.sleep(RESTART_POLL_S)
-        now = _fingerprint()
+        try:
+            now = _fingerprint()
+        except OSError:  # 1 回読めなくても見張りを止めない (= 止まると、以後の更新で起動し直さない)
+            traceback.print_exc()
+            continue
         if now != started and now == seen:
             print("the toolkit changed on disk; starting the preview again with it", file=sys.stderr, flush=True)
             with conversions_stopped():
