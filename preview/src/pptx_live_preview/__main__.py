@@ -40,6 +40,7 @@ def serve(deckset: DeckSet, port: int, no_open: bool, editor: Editor | None = No
         print("\nstopping.")
     finally:
         server.shutdown()
+        deckset.close()
     return 0
 
 

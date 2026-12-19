@@ -19,6 +19,7 @@ class SlowDecks:
         self.source = Path("decks")
         self.begun = threading.Event()
         self.let_go = threading.Event()
+        self.closed = threading.Event()
 
     def rescan_and_rerender(self, force: bool = False, rebuild: bool = False) -> None:
         self.begun.set()
@@ -42,4 +43,5 @@ def test_the_port_answers_while_the_first_drawing_still_runs() -> None:
             pass
     finally:
         decks.let_go.set()
+        decks.closed.set()  # the watch that follows the first drawing ends with the set
         server.server_close()

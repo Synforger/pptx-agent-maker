@@ -23,6 +23,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "preview" / "src"))
@@ -128,6 +130,12 @@ class FourNamesOfAPage(unittest.TestCase):
                     self.assertEqual(line.strip(), said.strip(), f"the line of the page that prints {number}")
 
 
+# 本物の soffice の 1 回の変換は単独で約 8.5 秒、機械が重いと 19 秒 (12-20、1 分の負荷 16 / 8 コアの実測)。
+# 全体の上限 12 秒では負荷で落ちるので、重い時の実測の 2.5 倍を置く
+SOFFICE_LIMIT_S = 45
+
+
+@pytest.mark.timeout(SOFFICE_LIMIT_S)
 @unittest.skipUnless(all(shutil.which(name) for name in ("soffice", "pdftoppm", "pdftotext", "pdfinfo")),
                      "reads the numbers LibreOffice prints: needs LibreOffice (soffice) and poppler (pdftoppm, pdftotext, "
                      "pdfinfo), "

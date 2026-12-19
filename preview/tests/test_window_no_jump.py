@@ -165,6 +165,7 @@ class Scene:
     def close(self) -> None:
         self.preview.shutdown()
         self.holder.shutdown()
+        self.board.close()
 
 
 @pytest.fixture

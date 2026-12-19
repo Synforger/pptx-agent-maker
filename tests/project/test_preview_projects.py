@@ -291,6 +291,31 @@ class StartingAgainWhenTheToolkitMoves(unittest.TestCase):
         execv, _looked = self._watch(["start", "start", _Stop()])
         execv.assert_not_called()
 
+    def test_a_look_that_fails_does_not_end_the_watching(self) -> None:
+        execv, looked = self._watch([OSError("the checkout moved"), "written", "written"])
+        execv.assert_called_once_with(sys.executable, sys.orig_argv)
+        self.assertEqual(3, looked, "the watching went on past the look that failed")
+
+    def test_a_file_taken_away_while_it_is_counted_is_left_out(self) -> None:
+        from pptx_agent_maker import __main__ as entry
+        with tempfile.TemporaryDirectory() as folder:
+            module = Path(folder) / "pptx_live_preview" / "__init__.py"
+            module.parent.mkdir()
+            module.write_text("", encoding="utf-8")
+            gone = (module.parent / "gone.py").resolve()
+            gone.write_text("", encoding="utf-8")
+            spec = mock.Mock(origin=str(module))
+            stat = Path.stat
+
+            def taken_away(path, *args, **kwargs):
+                if path == gone:
+                    raise FileNotFoundError(path)
+                return stat(path, *args, **kwargs)
+
+            with mock.patch.object(entry.importlib.util, "find_spec", return_value=spec), \
+                    mock.patch.object(Path, "stat", taken_away):
+                entry._fingerprint()
+
     def test_the_preview_s_own_files_count(self) -> None:
         from pptx_agent_maker import __main__ as entry
         with tempfile.TemporaryDirectory() as folder:

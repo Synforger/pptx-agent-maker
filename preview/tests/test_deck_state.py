@@ -242,21 +242,21 @@ def test_an_unexpected_failure_of_one_deck_does_not_stop_the_round(tmp_path, fak
     assert deckset.deck("w2").error is None and deckset.deck("w2").slides == 2
 
 
-def test_the_watch_goes_on_past_a_round_that_fails(monkeypatch):
+def test_the_watch_goes_on_past_a_round_that_fails():
     """巡回 1 回が例外で終わっても、見張りは次の巡回へ回る。"""
     rounds = []
 
     class Rounds:
+        closed = threading.Event()
+
         def rescan_and_rerender(self):
             rounds.append(1)
             if len(rounds) == 1:
                 raise OSError("the folder went away")
             if len(rounds) == 3:
-                raise SystemExit  # 試験から抜ける口 (= Exception ではないので見張りは拾わない)
+                self.closed.set()  # 試験から抜ける口 (= 閉じた集合の見張りは終わる)
 
-    monkeypatch.setattr(st.time, "sleep", lambda seconds: None)
-    with pytest.raises(SystemExit):
-        st.watch(Rounds())
+    st.watch(Rounds(), interval=0)
     assert len(rounds) == 3
 
 

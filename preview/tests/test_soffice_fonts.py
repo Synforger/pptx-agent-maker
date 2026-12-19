@@ -23,6 +23,14 @@ from pptx_live_preview import render
 from pptx_live_preview.render import RenderError, convert_to_pdfs, soffice_bin, soffice_environment
 
 
+#: 本物の soffice の 1 回の変換は単独で約 8.5 秒、機械が重いと 19 秒 (12-20、1 分の負荷 16 / 8 コアの実測)。
+#: 全体の上限 12 秒では負荷で落ちるので、重い時の実測の 2.5 倍を置く
+SOFFICE_LIMIT_S = 45
+pytestmark = pytest.mark.timeout(SOFFICE_LIMIT_S)
+#: 同じ資料を何回変換して、毎回同じ書体で描かれるかを見る。何回も変換する試験の上限は、1 回の上限のこの倍
+CONVERSIONS = 3
+
+
 def _on(platform: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "platform", platform)
     monkeypatch.delenv("FONTCONFIG_FILE", raising=False)
@@ -142,6 +150,7 @@ def _can_convert_with_hiragino() -> bool:
     return _can_convert_here() and "hiragino sans" in (render.installed_families() or ())
 
 
+@pytest.mark.timeout(SOFFICE_LIMIT_S * CONVERSIONS)
 @pytest.mark.skipif(not _can_convert_with_hiragino(), reason="LibreOffice, poppler and Hiragino on a Mac are needed")
 def test_a_typeface_the_machine_lacks_is_drawn_the_same_by_every_conversion(tmp_path, monkeypatch):
     monkeypatch.delenv("FONTCONFIG_FILE", raising=False)
@@ -150,7 +159,7 @@ def test_a_typeface_the_machine_lacks_is_drawn_the_same_by_every_conversion(tmp_
                     '<p style="font-family: Meiryo; font-weight: bold">太い一行 bold</p></body></html>\n',
                     encoding="utf-8")
     drawn = []
-    for attempt in range(3):
+    for attempt in range(CONVERSIONS):
         pdf = convert_to_pdfs([page], tmp_path / f"out{attempt}", tmp_path / "profile")[0]
         fonts = subprocess.run(["pdffonts", str(pdf)], capture_output=True, text=True, check=True).stdout
         drawn.append(sorted(line.split()[0].split("+")[-1] for line in fonts.splitlines()[2:]))
@@ -177,13 +186,14 @@ def _deck_naming(tmp_path, latin: str, east_asian: str):
     return deck
 
 
+@pytest.mark.timeout(SOFFICE_LIMIT_S * CONVERSIONS)
 @pytest.mark.skipif(not _can_convert_with_hiragino(), reason="LibreOffice, poppler and Hiragino on a Mac are needed")
 def test_typefaces_no_table_names_are_drawn_the_same_by_every_conversion(tmp_path, monkeypatch):
     pytest.importorskip("pptx")
     monkeypatch.delenv("FONTCONFIG_FILE", raising=False)
     deck = _deck_naming(tmp_path, "Zed Beta", "Qux Alpha")
     drawn = []
-    for attempt in range(3):
+    for attempt in range(CONVERSIONS):
         pdf = convert_to_pdfs([deck], tmp_path / f"out{attempt}", tmp_path / "profile")[0]
         fonts = subprocess.run(["pdffonts", str(pdf)], capture_output=True, text=True, check=True).stdout
         drawn.append(sorted(line.split()[0].split("+")[-1] for line in fonts.splitlines()[2:]))
