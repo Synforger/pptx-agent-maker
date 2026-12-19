@@ -25,9 +25,9 @@ from pptx_live_preview.render import (RenderError, numbered_as_powerpoint, pdfto
 from pptx_live_preview.state import DeckState
 
 
-#: 本物の soffice の 1 回の変換は単独で約 8.5 秒、機械が重いと 11.9 秒 (12-19 の実測)。全体の上限 12 秒では
-#: 負荷で落ちるので、重い時の実測の 2.5 倍を置く
-SOFFICE_LIMIT_S = 30
+#: 本物の soffice の 1 回の変換は単独で約 8.5 秒、機械が重いと 19 秒 (12-20、1 分の負荷 16 / 8 コアの実測)。
+#: 全体の上限 12 秒では負荷で落ちるので、重い時の実測の 2.5 倍を置く
+SOFFICE_LIMIT_S = 45
 pytestmark = pytest.mark.timeout(SOFFICE_LIMIT_S)
 
 
