@@ -101,6 +101,7 @@ class ChapterScene:
     def close(self) -> None:
         self.preview.shutdown()
         self.holder.shutdown()
+        self.decks.close()
 
 
 @pytest.fixture

@@ -12,12 +12,13 @@ import os
 import re
 import secrets
 import shutil
+import sys
 import threading
 import traceback
 import unicodedata
 from collections.abc import Iterable, Sequence
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import CancelledError, ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -209,7 +210,22 @@ class DeckState:
         return changed
 
     def _render_once(self, rebuild: bool) -> bool:
-        """Return True when something the browser can see actually changed."""
+        """Return True when something the browser can see actually changed; a deck that goes meanwhile is skipped.
+
+        ⚠ **A builder that replaces a deck, or a folder that is cleaned, takes the file away between two steps of a
+        drawing.** That is no failure of the deck and no cause for a traceback: one line says it, and the deck is
+        drawn when it is back. A file that is not the deck (= the converter) keeps its traceback.
+        """
+        try:
+            return self._render_source(rebuild)
+        except FileNotFoundError:
+            if self.pptx.exists():
+                raise
+            print(f"deck gone while rendering: {self.pptx.stem}", file=sys.stderr)
+            self._last_mtime = 0.0  # a deck that is back at the time it went is still one to draw
+            return False
+
+    def _render_source(self, rebuild: bool) -> bool:
         try:
             # 解像度も判定材料に混ぜる。デッキが同じでも焼く細かさを変えたら
             # 焼き直さないと、キャッシュに古い粗さの絵が残ったままになる。
@@ -384,9 +400,19 @@ class DeckSet:
         self.cond = threading.Condition(self.lock)
         self.decks: dict[str, DeckState] = {}
         self.version = 0
+        #: Set when the set is closed; `watch` ends when it sees it
+        self.closed = threading.Event()
         # 0.5 秒ごとの巡回のたびに pool を作って捨てないよう、1 個を使い回す
         self._pool = ThreadPoolExecutor(max_workers=MAX_RENDER_WORKERS)
         self._rebuilds = RebuildQueue(lambda: self.rescan_and_rerender(force=True, rebuild=True))
+
+    def close(self) -> None:
+        """Stop drawing: the watch ends, and a round asked for after this does nothing. Closing twice is fine.
+
+        A conversion that is running ends by itself; the ones waiting for a worker are dropped.
+        """
+        self.closed.set()
+        self._pool.shutdown(wait=False, cancel_futures=True)
 
     def _discover(self) -> list[Path]:
         if not self.is_folder:
@@ -399,6 +425,8 @@ class DeckSet:
 
     def rescan_and_rerender(self, force: bool = False, rebuild: bool = False) -> None:
         """force skips the settle wait (= startup); rebuild ignores the store (= refresh button)."""
+        if self.closed.is_set():
+            return
         with self.lock:
             found = self._discover()
             names = {p.stem for p in found}
@@ -414,7 +442,11 @@ class DeckSet:
         # 各デッキの soffice 変換は重い (数十秒/本) 上に無関係な I/O 待ちなので、
         # デッキ間は並列 (GIL は subprocess 待ちでは問題にならない)。ただし同時本数は
         # 抑える (= 1 本あたり CPU 1 コアと数百 MB、無制限だとフォルダが育つと詰まる)。
-        list(self._pool.map(lambda deck: self._rerender_one(deck, force, rebuild), decks))
+        try:
+            list(self._pool.map(lambda deck: self._rerender_one(deck, force, rebuild), decks))
+        except (RuntimeError, CancelledError):  # `close` shut the pool down under this round: that is its end
+            if not self.closed.is_set():
+                raise
 
     def redraw(self, deck: DeckState) -> None:
         """Draw one deck as its file is now, and return once that is done, whoever does the drawing."""
@@ -467,13 +499,16 @@ class DeckSet:
             return [self.decks[n].summary() for n in sorted(self.decks)]
 
 
-def watch(deckset: DeckSet, interval: float = 0.5) -> None:
-    while True:
+def watch(deckset: DeckSet | Switchboard, interval: float = 0.5) -> None:
+    """Draw what changed in `deckset` every `interval` seconds, until it is closed."""
+    while not deckset.closed.is_set():
         try:
             deckset.rescan_and_rerender()
         except Exception:  # 巡回 1 回の失敗で見張りを止めない (= 止まると、組み直しても画面が古いまま残る)
+            if deckset.closed.is_set():
+                break
             traceback.print_exc()
-        time.sleep(interval)
+        deckset.closed.wait(interval)
 
 
 class Opened:
@@ -560,6 +595,7 @@ class Switchboard:
         ⚠ **案件が 1 つも無くても起きている。**案件の無い機械の常駐が起動を断ると、launchd が起こし
         直しては落ちる。空の間は `Nothing` を見せ、最初の案件が見つかった時にそれへ切り替える。
         """
+        self.closed = threading.Event()
         self._projects = dict(projects)
         self.opened = opened or Opened()
         self._nothing = Nothing(dpi)
@@ -615,8 +651,16 @@ class Switchboard:
                              daemon=True).start()
         return decks
 
+    def close(self) -> None:
+        """Close every project, and the empty page: the watch ends and nothing is drawn after this."""
+        self.closed.set()
+        for decks in [*self._projects.values(), self._nothing]:
+            decks.close()
+
     def rescan_and_rerender(self, force: bool = False, rebuild: bool = False) -> None:
         """Keep the default project, and every project looked at lately, up to date."""
+        if self.closed.is_set():
+            return
         if self._name is None:  # 空の画面は通知を待つだけで一覧を取りに来ないので、巡回が探し直す
             self._rediscover()
         now = time.monotonic()
@@ -638,7 +682,7 @@ class Switchboard:
                 if decks.problem}
 
     def _rediscover(self) -> None:
-        if self._discover is None or time.monotonic() - self._looked < self.REDISCOVER_SECONDS:
+        if self._discover is None or self.closed.is_set() or time.monotonic() - self._looked < self.REDISCOVER_SECONDS:
             return
         self._looked = time.monotonic()
         found = self._discover()
