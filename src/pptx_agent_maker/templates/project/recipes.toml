@@ -4,7 +4,7 @@
 # Parts are the same for one cell of a compose page: a cell writes `part = "<name>"` and
 # `fill = { ... }` for the holes. The ones below are samples — rewrite them for this project,
 # or drop the ones it does not use. When the same part turns up in two projects, lift it into
-# the company template (`pptx-agent-maker lift <project> <template> --part <name>`).
+# the company template (`deck lift <project> <template> --part <name>`).
 
 # The figure the page is about, set very large, with what it means under it.
 [parts.big_number]

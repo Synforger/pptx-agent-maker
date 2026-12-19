@@ -26,7 +26,7 @@ from pptx_agent_maker.__main__ import main  # noqa: E402
 from pptx_agent_maker.project import Workspace, create  # noqa: E402
 from pptx_agent_maker.project.files.page_pictures import picture_names  # noqa: E402
 from pptx_agent_maker.project.files.workspace import FOLDERS  # noqa: E402
-from pptx_agent_maker.review.ledger import STATE  # noqa: E402
+from pptx_agent_maker.project.files.state_folder import STATE  # noqa: E402
 
 #: `soffice` の代わり。LibreOffice と同じく、隠した頁 (= `show="0"`) は PDF に出さず、1 頁を 1 行にする
 FAKE_SOFFICE = """#!{python}

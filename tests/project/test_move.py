@@ -29,7 +29,8 @@ from pptx_agent_maker.project.commands import move as move_module  # noqa: E402
 from pptx_agent_maker.project.commands.move import LOCK, MoveError, move_page, move_pages  # noqa: E402
 from pptx_agent_maker.project.commands.preview_editor import PreviewEditor  # noqa: E402
 from pptx_agent_maker.project.files.workspace import Workspace  # noqa: E402
-from pptx_agent_maker.review.ledger import STATE, touched_by_hand  # noqa: E402
+from pptx_agent_maker.project.files.state_folder import STATE  # noqa: E402
+from pptx_agent_maker.review.ledger import touched_by_hand  # noqa: E402
 from deck.test_deck import a_specimen, make_dot  # noqa: E402
 
 AGENDA_RULE_LIFTED = True

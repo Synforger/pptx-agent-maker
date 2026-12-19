@@ -36,11 +36,13 @@ import unicodedata
 from pathlib import Path
 from typing import NamedTuple
 
-from pptx_live_preview.platform_root import config_folder
+from pptx_live_preview.platform_root import TOOL_NAME, config_folder, tool_folder
+
+from .state_folder import PREVIOUS_STATE, STATE
 
 FILENAME = "preview.toml"
 #: 探す時に下りない folder (= 控え・ツールの状態)
-NOT_PROJECTS = {"_archive", "_edits", ".pptx-agent-maker", "node_modules"}
+NOT_PROJECTS = {"_archive", "_edits", STATE, PREVIOUS_STATE, "node_modules"}
 
 
 #: 案件の設定が読めない時に一覧から外す名前 (= `init` が必ず置くテンプレート)
@@ -63,6 +65,14 @@ class Offer(NamedTuple):
 def default_places_file() -> Path:
     """The places file of this machine: under the platform root when one is given, else ~/.config."""
     return config_folder() / FILENAME
+
+
+def default_examples_folder() -> Path:
+    """Where the collection of example decks is gathered: under the platform root when one is given, else ~/.local/share."""
+    references = tool_folder("references")
+    if references is not None:
+        return references / "examples"
+    return Path.home() / ".local" / "share" / TOOL_NAME / "examples"
 
 
 def load(path: Path | str | None = None) -> dict:

@@ -27,6 +27,7 @@ from pptx_agent_maker.project import create  # noqa: E402
 from pptx_agent_maker.project.commands.owned_history import known_versions  # noqa: E402
 from pptx_agent_maker.project.commands.owned_record import RECORD, fingerprint, owned_files  # noqa: E402
 from pptx_agent_maker.project.commands.scaffold import TEMPLATE  # noqa: E402
+from pptx_agent_maker.project.files.state_folder import STATE  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 PROJECT_TASKFILE = "Taskfile.project.yml"
@@ -54,7 +55,7 @@ class Refreshing(unittest.TestCase):
         return {p.relative_to(self.root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                 for p in self.root.rglob("*") if p.is_file()
                 and p.relative_to(self.root).as_posix() not in owned
-                and not p.relative_to(self.root).as_posix().startswith((".claude/", ".pptx-agent-maker/"))}
+                and not p.relative_to(self.root).as_posix().startswith((".claude/", f"{STATE}/"))}
 
     def _written_by_an_older_toolkit(self, relative: str, text: str) -> None:
         """Put `text` there as an older toolkit's own version: the record says the toolkit wrote it."""
@@ -83,12 +84,12 @@ class Refreshing(unittest.TestCase):
     def test_what_it_replaced_is_kept(self) -> None:
         self._written_by_an_older_toolkit("Taskfile.yml", "# an older Taskfile")
         self._run()
-        kept = list((self.root / ".pptx-agent-maker" / "replaced").rglob("Taskfile.yml"))
+        kept = list((self.root / STATE / "replaced").rglob("Taskfile.yml"))
         self.assertEqual([p.read_text(encoding="utf-8") for p in kept], ["# an older Taskfile"])
 
     def test_an_up_to_date_project_is_left_alone(self) -> None:
         self.assertIn("already up to date", self._run())
-        self.assertFalse((self.root / ".pptx-agent-maker" / "replaced").exists())
+        self.assertFalse((self.root / STATE / "replaced").exists())
 
     def test_init_records_what_it_wrote(self) -> None:
         record = json.loads((self.root / RECORD).read_text(encoding="utf-8"))
@@ -109,13 +110,13 @@ class Refreshing(unittest.TestCase):
         self.assertIn("--force", said)
         self.assertEqual((self.root / "_README.md").read_text(encoding="utf-8"), "# an older README",
                          "a stop writes nothing, not even the files nobody edited")
-        self.assertFalse((self.root / ".pptx-agent-maker" / "replaced").exists())
+        self.assertFalse((self.root / STATE / "replaced").exists())
 
     def test_force_replaces_an_edited_file_and_keeps_the_old_one(self) -> None:
         edited = self._edited_by_hand()
         self._run("--force")
         self.assertEqual((self.root / "Taskfile.yml").read_bytes(), (TEMPLATE / "Taskfile.yml").read_bytes())
-        kept = list((self.root / ".pptx-agent-maker" / "replaced").rglob("Taskfile.yml"))
+        kept = list((self.root / STATE / "replaced").rglob("Taskfile.yml"))
         self.assertEqual([p.read_text(encoding="utf-8") for p in kept], [edited])
         self.assertIn("already up to date", self._run(), "the record was written again, so the next refresh is quiet")
 

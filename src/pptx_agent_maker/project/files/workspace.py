@@ -47,18 +47,24 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ...layout.tokens import ALLOWED, ThemeError, theme_from
+from .state_folder import STATE, placed
 
 REPO = Path(__file__).resolve().parents[4]
 FILENAME = "workspace.toml"
 #: 案件が持つ folder と、`[paths]` が言わない時の在処 (= root からの相対)。名前を持つのはこの表だけで、
-#: `show` もここから並べる。素材は直下、頁の絵 (= `pages`) はツールの状態の folder (= `review/ledger.py` の `STATE`) の下
-FOLDERS = {"assets": "assets", "pages": ".pptx-agent-maker/pages"}
+#: `show` もここから並べる。素材は直下、頁の絵 (= `pages`) はツールの状態の folder (= `state_folder.py` の `STATE`) の下
+FOLDERS = {"assets": "assets", "pages": f"{STATE}/pages"}
 #: root 直下でツールが使う名前 (= マニフェストに使えない)
 RESERVED = (FILENAME, "recipes.toml")
 #: 案件だけが持つ鍵 (= テンプレートの値を受け継がない。在処はその `workspace.toml` からの相対)
 OWN_KEYS = ("root", "paths", "template")
 #: テンプレートの物に案件の物を足す配列 (= 表と鍵の組。ほかの配列は案件の物が丸ごと勝つ)
 ADDED_LISTS = (("checks", ALLOWED),)
+
+
+def _folder(root: Path, named: dict, name: str, default: str) -> Path:
+    """Where the project keeps `name`: the `[paths]` entry when it gives one, else the default under `root`."""
+    return root / str(named[name]) if name in named else placed(root, default)
 
 
 class WorkspaceError(RuntimeError):
@@ -121,7 +127,7 @@ class Workspace:
             settings=data,
             look=look,
             template=template,
-            **{name: root / str(folders.get(name, where)) for name, where in FOLDERS.items()},
+            **{name: _folder(root, folders, name, where) for name, where in FOLDERS.items()},
         )
 
     @classmethod

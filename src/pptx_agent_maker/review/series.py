@@ -14,7 +14,8 @@ import tempfile
 import unicodedata
 from pathlib import Path
 
-from .ledger import STATE, held
+from ..project.files.state_folder import state_folder
+from .ledger import held
 
 SERIES = "series.json"
 SERIES_LOCK = "series.lock"
@@ -29,7 +30,7 @@ def _nfc(name: str) -> str:
 
 
 def _file(root: Path) -> Path:
-    return Path(root) / STATE / SERIES
+    return state_folder(root) / SERIES
 
 
 def _read(root: Path) -> dict[str, dict]:

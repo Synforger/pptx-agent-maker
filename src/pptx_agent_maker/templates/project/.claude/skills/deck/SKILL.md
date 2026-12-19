@@ -1,11 +1,11 @@
 ---
 name: deck
-description: Build or change a slide deck with pptx-agent-maker. Use when asked to make, edit, rebuild or review a .pptx deck in a project that has a workspace.toml — declaring pages from the page types, copying from a specimen, importing a page from an earlier deck, checking a built deck, or folding a person's hand edits back in.
+description: Build or change a slide deck with the `deck` command. Use when asked to make, edit, rebuild or review a .pptx deck in a project that has a workspace.toml — declaring pages from the page types, copying from a specimen, importing a page from an earlier deck, checking a built deck, or folding a person's hand edits back in.
 ---
 
 # Building a deck
 
-**ツールは `pptx-agent-maker`、案件はその外の folder。**案件を見つける口は `workspace.toml` 1 枚で、
+**ツールは `deck`、案件はその外の folder。**案件を見つける口は `workspace.toml` 1 枚で、
 それ以外に外の path を書かない。
 
 案件の folder の中だけで完結する (= `Taskfile.yml` がツールへの口を持つ)。
@@ -63,7 +63,7 @@ description: Build or change a slide deck with pptx-agent-maker. Use when asked 
 10. **全頁の辻褄を洗う** ― 頁を足し引きしたら、頁番号・章番号・目次・呼び名・数字・人が直した結論が、全頁で
     合っているかを見る。頁の数字と断定は結果の表と突き合わせ、前の回の課題の一覧と今回の頁も突き合わせる
 11. **人が見ている画面に、組んだ版が出たかを確かめる** ― 人はデッキを、機械に常駐しているプレビュー
-    (= `pptx-agent-maker preview` を OS の service で走らせた物) で見る。⚠ **自分で焼いた絵を見て
+    (= `deck preview` を OS の service で走らせた物) で見る。⚠ **自分で焼いた絵を見て
     済ませない。**その画面の欄にこの案件が出ていて、組んだ版が映っていることまで確かめる:
 
     ```bash
@@ -96,7 +96,7 @@ description: Build or change a slide deck with pptx-agent-maker. Use when asked 
     (= 文・絵の差し替え・グラフの数・`layers` で重ねた部品の位置と大きさ。色・線・書式や、図形を足した・消した頁は
     今まで通り `import`)。型で書いた頁 (`flow` など) は、図形の名前の道が展開した後の木の道なので、頁の単位で探す。
     焼き直して直した版と同じに読めることを確かめてから書く (= 違えば何も書かずに止まる)
-    取り込んだ頁は 1 頁 1 行で、資料の隣の道具の置き場 (`.pptx-agent-maker`) の `reviews.jsonl` に残る (= 何がどう直ったか、直す前と後の版の在処)。
+    取り込んだ頁は 1 頁 1 行で、資料の隣の道具の置き場 (`.deck`) の `reviews.jsonl` に残る (= 何がどう直ったか、直す前と後の版の在処)。
     直されずに通った頁も `kept` の行で残る (= 良いと読める頁の候補。`craft.md` の「運び方」の `exemplars.md`)
 14. **同じ形を 2 回書いたら上げる** ― `task promote -- <名前> w1:5 w2:7`。
     ⚠ **3 回目を複製で書かない。**前の世代は上げずに複製し続け、同じ頁の手書きが溜まった
@@ -204,8 +204,7 @@ conclusion = "持ち帰ってほしい 1 行"
 
 **型を足す。**手で図形を置く道は無い (= その口を塞いだのが、このツールの設計そのもの)。
 型は `compose` の段への展開として足す (= 木に割れない型だけが、自分の描き手を持つ)。
-手順 = ツールの repo の `docs/reference/adding-a-type.ja.md`
-(= https://github.com/Synforger/pptx-agent-maker/blob/main/docs/reference/adding-a-type.ja.md)。⚠ **足す前に、付属で足りないかを見る**
+手順 = 道具の docs の `docs/reference/adding-a-type.ja.md`。⚠ **足す前に、付属で足りないかを見る**
 (= カード・表・読み方・要点で済むことが多い)。
 
 ## 見た目

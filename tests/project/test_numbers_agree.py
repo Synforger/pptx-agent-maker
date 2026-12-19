@@ -35,7 +35,7 @@ from support.templates import a_template, with_a_cover  # noqa: E402
 
 from pptx_agent_maker.__main__ import main  # noqa: E402
 from pptx_agent_maker.project import create  # noqa: E402
-from pptx_agent_maker.review.ledger import STATE  # noqa: E402
+from pptx_agent_maker.project.files.state_folder import STATE  # noqa: E402
 from pptx_live_preview.render import read_numbering  # noqa: E402
 
 #: 頁の番号は、頁の字の一番最後の行に 1 つだけ刷られる (= 題と脚注に、数字だけの行を作らない)

@@ -19,9 +19,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-#: ツールが案件の folder に置く唯一のもの。**案件の持ち物と同じ階層に散らさない** ―
-#: 直下に並ぶのはマニフェストと焼いたデッキと素材だけ、という形を守る。
-STATE = ".pptx-agent-maker"
+from ..project.files.state_folder import state_folder
+
 LEDGER = "built.json"
 #: The file beside the ledger that builds take in turn while they change it
 LEDGER_LOCK = "built.lock"
@@ -29,7 +28,7 @@ LAST = "last"
 
 
 def _state(deck: Path) -> Path:
-    return Path(deck).parent / STATE
+    return state_folder(Path(deck).parent)
 
 
 def _key(name: str) -> str:

@@ -3,7 +3,7 @@
 ## 案件を建てる
 
 ```bash
-pptx-agent-maker init <案件のフォルダ> --specimen <テンプレート.pptx or それを置いた folder>
+deck init <案件のフォルダ> --specimen <テンプレート.pptx or それを置いた folder>
 ```
 
 ⚠ **見た目は建てるときに決める** (= あとから `specimen.pptx` を手で置き換えると、
@@ -55,7 +55,7 @@ footer = "採点表から"
 ## 会社のテンプレートへ上げる (= `lift`)
 
 ```bash
-pptx-agent-maker lift <案件> <テンプレートの folder> \
+deck lift <案件> <テンプレートの folder> \
     [--recipe <名前>]... [--page <deck>:<頁>]... \
     [--keep "<そのまま残す文言>"]... [--replace "<案件の語>=<差し替え前提の語>"]...
 ```

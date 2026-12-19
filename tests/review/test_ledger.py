@@ -12,7 +12,8 @@ from tempfile import TemporaryDirectory
 
 import fcntl
 
-from pptx_agent_maker.review.ledger import LEDGER, LEDGER_LOCK, STATE, remember, touched_by_hand
+from pptx_agent_maker.project.files.state_folder import STATE
+from pptx_agent_maker.review.ledger import LEDGER, LEDGER_LOCK, remember, touched_by_hand
 
 #: A deck name with voiced kana, so its composed (NFC) and decomposed (NFD) forms differ.
 TYPED = "\u8cc7\u6599\u30c7\u30c3\u30ad.pptx"

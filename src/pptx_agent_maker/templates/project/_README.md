@@ -1,6 +1,6 @@
 # <project>
 
-デッキ 1 案件の置き場。**ツールはここに入らない** (= ツールは `pptx-agent-maker`、ここは案件の
+デッキ 1 案件の置き場。**ツールはここに入らない** (= ツールは `deck`、ここは案件の
 ものだけ)。ツールがこの folder を見つける口は `workspace.toml` 1 枚。
 
 ```
@@ -26,7 +26,7 @@
 ## 始め方
 
 ```bash
-pptx-agent-maker init <案件のフォルダ> --specimen <テンプレート.pptx or テンプレートを置いた folder>
+deck init <案件のフォルダ> --specimen <テンプレート.pptx or テンプレートを置いた folder>
 cd <案件のフォルダ> && task build -- example
 ```
 
