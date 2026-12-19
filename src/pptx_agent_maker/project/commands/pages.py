@@ -1,7 +1,8 @@
 """`pages`: draw a built deck as a PDF and one picture per page, the pictures named by the numbers PowerPoint prints.
 
 `__main__` が呼ぶ (= 読み書き)。変換はプレビューと `compare` が通る道 (= `compare/bake.py`: 番号を PowerPoint と同じに
-揃えた写しを作ってから LibreOffice に渡す) の 1 本で、ここから `soffice` を直に呼ばない。
+揃えた写しを作ってから、プレビューの取り替えの口 `Converter` に渡す) の 1 本で、ここから `soffice` を直に呼ばない。
+常駐の soffice が使えれば Dock に出ない常駐で描き、使えなければ 1 本ずつの soffice に落ちる (= 終わるまで Dock に出る)。
 呼ぶ前に、プレビューの部品が import できる所に在ること (= checkout のプレビューは `__main__` が道に載せる)。
 """
 

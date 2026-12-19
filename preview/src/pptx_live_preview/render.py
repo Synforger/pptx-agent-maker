@@ -525,8 +525,9 @@ def convert_to_pdfs(decks: list[Path], work_dir: Path, profile: Path) -> list[Pa
     every process it started, and fails with `RenderError`.
 
     ⚠ **On macOS this soffice shows a LibreOffice icon on the Dock and in the app switcher until it ends** (= LibreOffice
-    tdf#113601: a headless soffice is still an application), and `--convert-to` has no way to hide it. The preview does
-    not take this path by default: `Resident` keeps one soffice that has no icon, and comes here only as its fallback.
+    tdf#113601: a headless soffice is still an application), and `--convert-to` has no way to hide it. Neither the
+    preview nor `pages` and `compare` take this path by default: `Resident` keeps one soffice that has no icon, and
+    comes here only as the fallback of `Spawned` (= `PPTX_LIVE_PREVIEW_CONVERTER=spawned`, or where no resident can be had).
     """
     deadline = conversion_deadline(decks)
     lock = _claim(profile)
