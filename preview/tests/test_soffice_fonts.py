@@ -23,6 +23,12 @@ from pptx_live_preview import render
 from pptx_live_preview.render import RenderError, convert_to_pdfs, soffice_bin, soffice_environment
 
 
+#: 本物の soffice の 1 回の変換は単独で約 8.5 秒、機械が重いと 11.9 秒 (12-19 の実測)。全体の上限 12 秒では
+#: 負荷で落ちるので、重い時の実測の 2.5 倍を置く
+SOFFICE_LIMIT_S = 30
+pytestmark = pytest.mark.timeout(SOFFICE_LIMIT_S)
+
+
 def _on(platform: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "platform", platform)
     monkeypatch.delenv("FONTCONFIG_FILE", raising=False)
