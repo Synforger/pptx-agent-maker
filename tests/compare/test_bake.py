@@ -2,7 +2,9 @@
 
 `soffice` and `pdftoppm` are stood in for, so these run on a machine without them: the stand-in soffice draws
 differently in each process, the way LibreOffice does when a deck names a typeface the machine lacks. A deck here
-is a text file with one line for each of its pages.
+is a text file with one line for each of its pages. The stand-in cannot serve the resident soffice's script, so these
+draw by `Spawned`, the converter `PPTX_LIVE_PREVIEW_CONVERTER=spawned` picks; that `bake` goes through the converter
+it is given is a test of its own.
 """
 
 from __future__ import annotations
@@ -19,7 +21,9 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "preview" / "src"))
 
-from pptx_agent_maker.compare import compare_decks  # noqa: E402
+from pptx_agent_maker.compare import bake, compare_decks  # noqa: E402
+from pptx_live_preview.converter import chosen  # noqa: E402
+from pptx_live_preview.converter.choice import CONVERTER_VARIABLE  # noqa: E402
 from pptx_live_preview.render import RenderError  # noqa: E402
 
 #: `soffice` の代わり。起動ごとに違う印を全部の頁に付ける。「broken」の資料は、成功の code のまま PDF を作らない
@@ -66,6 +70,9 @@ class DrawingBothDecksInOneProcess(unittest.TestCase):
                                              "XDG_CACHE_HOME": str(self.folder / "cache")})
         patch.start()
         self.addCleanup(patch.stop)
+        converter = mock.patch.object(bake, "CONVERTER", chosen({CONVERTER_VARIABLE: "spawned"}))
+        converter.start()
+        self.addCleanup(converter.stop)
 
     def _deck(self, name: str, *pages: str) -> Path:
         deck = self.folder / name
@@ -106,6 +113,25 @@ class DrawingBothDecksInOneProcess(unittest.TestCase):
         before, after = self._deck("before.pptx", "one"), self._deck("spoilt.pptx", "broken")
         with self.assertRaisesRegex(RenderError, "expected pdf not produced.*spoilt"):
             compare_decks(before, after)
+
+    def test_the_pdfs_come_from_the_converter_bake_holds_and_from_one_request_for_all_the_decks(self) -> None:
+        asked: list[tuple[list[str], Path]] = []
+
+        class Recording:
+            def convert(self, decks, work_dir: Path, profile: Path) -> list[Path]:
+                asked.append(([deck.name for deck in decks], profile))
+                pdfs = []
+                for deck in decks:
+                    pdf = work_dir / f"{deck.stem}.pdf"
+                    pdf.write_text("recorded\n")
+                    pdfs.append(pdf)
+                return pdfs
+
+        before, after = self._deck("before.pptx", "one"), self._deck("after.pptx", "one")
+        with mock.patch.object(bake, "CONVERTER", Recording()):
+            compare_decks(before, after)
+        self.assertEqual([names for names, _profile in asked], [["0-before.pptx", "1-after.pptx"]])
+        self.assertEqual(asked[0][1].parent.name, "_libreoffice-compare", "on the profile bake leases, not the preview's")
 
 
 if __name__ == "__main__":

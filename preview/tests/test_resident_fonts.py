@@ -2,8 +2,8 @@
 
 A deck's names come from its theme, pages, layouts and masters. A name the machine lacks that `FONT_SUBSTITUTES` and
 LibreOffice do not answer gets a row (= Hiragino for a name an East Asian run uses, Arial for the others); the rows
-stay in the profile. A resident soffice reads its settings as it starts, so it is started again only for a deck that
-brings a new row, and left running for the rest. LibreOffice is swapped for the small script of `test_converter`.
+stay in the profile. A resident soffice reads its settings as it starts, so it is started again only for a request that
+brings a new row (= the decks of one request are learned together, before the first is drawn), and left running for the rest. LibreOffice is swapped for the small script of `test_converter`.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from test_converter import fake_soffice, resident  # noqa: F401  (= fixtures)
+from test_converter import _starts, fake_soffice, resident  # noqa: F401  (= fixtures)
 
 from pptx_live_preview import render
 from pptx_live_preview.font_names import deck_fonts
@@ -146,3 +146,14 @@ def test_a_resident_soffice_starts_again_only_for_a_deck_that_brings_a_new_row(
     assert resident.process_id == restarted, "the name is met now, so the soffice stays"
     table = font_rows(short_folder / "profile-resident")
     assert table["Foo Gothic"] == "Hiragino Sans"
+
+
+def test_two_decks_of_one_request_that_bring_new_names_are_drawn_by_one_soffice(
+        resident, short_folder: Path, fake_soffice: Path, monkeypatch) -> None:  # noqa: F811
+    _on_a_mac(monkeypatch)
+    before = _deck(short_folder, "before", slide=_slide(_typeface("ea", "Foo Gothic")))
+    after = _deck(short_folder, "after", slide=_slide(_typeface("latin", "Bar Sans")))
+    pdfs = resident.convert([before, after], short_folder, short_folder / "profile-0")
+    assert [pdf.name for pdf in pdfs] == ["before.pdf", "after.pdf"]
+    assert _starts(fake_soffice) == 1, "learned deck by deck, the second name would end the soffice that drew the first"
+    assert {"Foo Gothic", "Bar Sans"} <= font_rows(short_folder / "profile-resident").keys()

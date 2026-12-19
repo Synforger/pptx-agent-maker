@@ -80,8 +80,8 @@ new = "[pdftoppm_bin(), \"-jpeg\","
 [[mutant]]
 name = "each deck is drawn by a process of its own, so each gets a stand-in face of its own"
 file = "src/pptx_agent_maker/compare/bake.py"
-old = "pdfs = convert_to_pdfs(copies, together, profile)"
-new = "pdfs = [convert_to_pdfs([copy], together, profile)[0] for copy in copies]"
+old = "pdfs = CONVERTER.convert(copies, together, profile)"
+new = "pdfs = [CONVERTER.convert([copy], together, profile)[0] for copy in copies]"
 
 [[mutant]]
 name = "two versions with one file name give one PDF, so the second overwrites the first"
