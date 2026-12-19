@@ -313,3 +313,70 @@ def test_a_window_made_again_while_the_server_is_starting_keeps_its_project(scen
         _look(ANY, "back"),
     ])
     assert seen["back"]["project"] == "t" and seen["back"]["deck"] == "c1", seen
+
+
+def _opened_again(frame: str, *, forgetting: bool) -> list[dict]:
+    """The steps that make `frame` again while its deck is out of the list; `forgetting` also empties the window's memory."""
+    forget = "sessionStorage.clear(); localStorage.clear(); " if forgetting else ""
+    return [
+        {"do": "eval", "frame": frame, "js": f"{forget}window.__before_reload = true"},
+        {"do": "reload", "frame": frame},
+        {"do": "until", "frame": frame, "js": "!window.__before_reload && S.listed === true && S.active !== null",
+         "timeoutMs": 8000},
+        {"do": "wait", "ms": 300},
+    ]
+
+
+def _chosen_lines(err: str) -> list[str]:
+    return [line for line in err.splitlines() if "choice move reason=first-deck" in line]
+
+
+def test_a_window_made_again_while_its_deck_is_out_of_the_list_keeps_the_deck_it_remembers(scene, tmp_path, capsys):
+    """The window remembers its deck: it takes it though the list lacks it, and draws it as it is back."""
+    seen = scene.run(tmp_path, [
+        _ready(WIDE),
+        {"do": "eval", "frame": WIDE, "js": "selectDeck('report')"},
+        {"do": "until", "frame": WIDE, "js": "S.active === 'report' && !!S.details.report"},
+        scene.control("hide-report"),
+        {"do": "until", "frame": WIDE, "js": "S.decks.length === 2"},
+        *_opened_again(WIDE, forgetting=False),
+        _picker(WIDE, "gone"),
+        scene.control("show-report"),
+        {"do": "until", "frame": WIDE, "js": "S.decks.length === 3 && !!S.details.report"},
+        {"do": "wait", "ms": 300},
+        _picker(WIDE, "back"),
+    ])
+    gone = seen["gone"]
+    assert gone["name"] == "report" and gone["mark"] == "rebuilding", gone
+    assert [row["deck"] for row in gone["rows"] if row["on"] and row["rebuilding"]] == ["report"], gone
+    last = _chosen_lines(capsys.readouterr().err)[-1]
+    assert 'via="window-memory"' in last and '->"report"' in last, last
+    assert seen["back"]["name"] == "report" and seen["back"]["mark"] == ""
+    assert not any(row["rebuilding"] for row in seen["back"]["rows"])
+    assert seen["back"]["drawn"] == PAGES_PER_DECK
+
+
+def test_a_window_with_no_memory_takes_the_deck_the_server_opened_last_though_the_list_lacks_it(scene, tmp_path, capsys):
+    """A window made new has nothing of its own: the deck the server remembers is its start, listed or not."""
+    seen = scene.run(tmp_path, [
+        _ready(WIDE),
+        {"do": "eval", "frame": WIDE, "js": "selectDeck('report')"},
+        {"do": "until", "frame": WIDE, "js": "S.active === 'report' && !!S.details.report"},
+        {"do": "wait", "ms": 500},
+        scene.control("hide-report"),
+        {"do": "until", "frame": WIDE, "js": "S.decks.length === 2"},
+        *_opened_again(WIDE, forgetting=True),
+        _picker(WIDE, "gone"),
+    ])
+    gone = seen["gone"]
+    assert gone["name"] == "report" and gone["mark"] == "rebuilding", gone
+    assert "This deck is not in the list now" in gone["said"], gone
+    last = _chosen_lines(capsys.readouterr().err)[-1]
+    assert 'via="server-opened"' in last and '->"report"' in last, last
+
+
+def test_a_window_no_one_remembers_starts_on_the_newest_deck(scene, tmp_path, capsys):
+    """Only a window that neither it nor the server has a deck for takes the newest one."""
+    scene.run(tmp_path, [_ready(ONLY_M), _ready(WIDE)])
+    lines = _chosen_lines(capsys.readouterr().err)
+    assert lines and all('via="newest"' in line for line in lines), lines

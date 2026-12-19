@@ -843,18 +843,20 @@ async function loadDetail(opts) {
 
 /* 開いた時に出すデッキ。⚠ URL の末尾 (#w2) は見ない ― ブックマークの URL が古い回を
    指したまま、開き直すたびにその回が出ていた。この窓が最後に開いていた物、無ければ
-   (= 新しく開いた窓は) server が覚えている最後に開かれた物、それも無ければ一番新しく触った物。 */
+   (= 新しく開いた窓は) server が覚えている最後に開かれた物、それも無ければ一番新しく触った物。
+   ⚠ 覚えている資料は、一覧に今無くても持つ (= 書き直している間は一覧から消える)。一覧にある物だけを採ると、
+   開き直した瞬間に消えていた窓が、覚えのない一番新しい資料へ飛んだ。一覧に無い資料の見え方は loadDecks と同じ。 */
 async function firstDeck(names) {
-  if (!names.length) return { name: null, via: 'no-decks' };
   const own = view.deck(S.project);
-  if (own && names.includes(own)) return { name: own, via: 'window-memory' };
+  if (own) return { name: own, via: 'window-memory' };
   try {
     const r = await fetch(at('api/opened'));
     if (r.ok) {
       const remembered = (await r.json()).deck;
-      if (remembered && names.includes(remembered)) return { name: remembered, via: 'server-opened' };
+      if (remembered) return { name: remembered, via: 'server-opened' };
     }
   } catch (e) { /* 覚えが読めなくても、一番新しい物を出す */ }
+  if (!names.length) return { name: null, via: 'no-decks' };
   const newest = S.decks.reduce((a, b) => ((b.modified || 0) > (a.modified || 0) ? b : a));
   return { name: newest.name, via: 'newest' };
 }
