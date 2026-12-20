@@ -32,7 +32,8 @@ DRIVER_TIMEOUT_S = 90
 PAGES_PER_DECK = 5
 
 # A scene starts a Chrome and waits for the page to settle between its steps: longer than the repo's 12 s of one test
-pytestmark = [pytest.mark.skipif(NODE is None or CHROME is None, reason="node and Chrome are needed"),
+pytestmark = [pytest.mark.release_only,
+              pytest.mark.skipif(NODE is None or CHROME is None, reason="node and Chrome are needed"),
               pytest.mark.timeout(40)]
 
 # The frames of the page, as the client keeps them: one for a project's address, one for the address with no project

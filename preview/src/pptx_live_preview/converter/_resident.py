@@ -95,6 +95,7 @@ class Resident:
         with self._turn:
             if self._unavailable is None:
                 try:
+                    self._learn_fonts(profile.parent / PROFILE_NAME, decks)
                     pdfs = [self._convert_one(deck, work_dir, profile) for deck in decks]
                 except _Busy as reason:
                     self._tell_busy(reason, len(decks))
@@ -133,7 +134,6 @@ class Resident:
     def _convert_one(self, deck: Path, work_dir: Path, profile: Path) -> Path:
         pdf = work_dir / f"{deck.stem}.pdf"
         deadline = conversion_deadline([deck])
-        self._learn_fonts(profile.parent / PROFILE_NAME, deck)
         for attempt in (1, 2):
             session = self._session_on(profile.parent / PROFILE_NAME)
             try:
@@ -156,15 +156,18 @@ class Resident:
             return pdf
         raise AssertionError("unreachable")
 
-    def _learn_fonts(self, profile: Path, deck: Path) -> None:
-        """Put the typefaces `deck` names, when the profile has not met them, into its replacement table.
+    def _learn_fonts(self, profile: Path, decks: Sequence[Path]) -> None:
+        """Put the typefaces `decks` name, when the profile has not met them, into its replacement table.
 
         soffice reads its settings as it starts and writes them out as it ends, so the running one is ended first
-        and the next conversion starts a fresh one. A deck with no new name leaves the running soffice as it is.
+        and the next conversion starts a fresh one. ⚠ **It is done once for the decks of one request, before the
+        first of them is converted**: learned deck by deck, a new name in the second deck would end the soffice
+        that drew the first, and the decks of one request would be drawn by two processes, which stand in for a
+        missing typeface differently. Decks with no new name leave the running soffice as it is.
         """
-        if new_font_rows(profile, [deck]):
+        if new_font_rows(profile, list(decks)):
             self._stop_session()
-            write_font_substitutions(profile, font_rows(profile, [deck]))
+            write_font_substitutions(profile, font_rows(profile, list(decks)))
 
     def _session_on(self, profile: Path) -> _Session:
         """The running soffice, or a new one when none runs."""
