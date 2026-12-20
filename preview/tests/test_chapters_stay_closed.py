@@ -29,7 +29,8 @@ FIRST_SLIDE_ID = 256  # build_deck's own first id
 FRAME = "/"
 SCENE_TIMEOUT_S = 40
 
-pytestmark = [pytest.mark.skipif(NODE is None or CHROME is None, reason="node and Chrome are needed"),
+pytestmark = [pytest.mark.release_only,
+              pytest.mark.skipif(NODE is None or CHROME is None, reason="node and Chrome are needed"),
               pytest.mark.timeout(SCENE_TIMEOUT_S)]
 
 # Whether the chapter named `name` is open in the page list, and the page the window is at
