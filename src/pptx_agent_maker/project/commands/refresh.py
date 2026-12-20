@@ -6,7 +6,9 @@
 
 ここはツールが持つ file だけを最新に置き換える。案件の file (= manifest、設定、テンプレート、
 素材、焼いたデッキ、recipe、`Taskfile.project.yml`) には触らない (`Taskfile.project.yml` は無ければ
-雛形を置くだけ)。置き換える前の版は `.pptx-agent-maker/replaced/<時刻>/` に控える。
+雛形を置くだけ)。置き換える前の版は `.deck/replaced/<時刻>/` に控える。
+古い名前の状態の folder (= `state_folder.py` の `PREVIOUS_STATE`) だけを持つ案件は、ここが 1 回の改名で `.deck/` へ移す
+(= ほかの命令は移さず、古い folder をそのまま読み書きする)。両方在る時は何も書かずに言って止まる。
 
 ⚠ **手で直した file は、黙って置き換えない。**前に書いた時の指紋 (= `owned_record`) と今の file が
 違えば、新しい版で消える行を見せて止まる。記録の無い案件は、今の file が道具の配った版 (= `owned_history`)
@@ -21,9 +23,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from ..files.state_folder import PREVIOUS_STATE, STATE, both_exist, move_previous, state_folder
 from .lost_lines import lost_lines
 from .owned_history import known_versions
-from .owned_record import STATE, fingerprint, load, owned_files, save
+from .owned_record import fingerprint, load, owned_files, save
 from .scaffold import TEMPLATE
 
 #: 案件の持ち物。無ければ雛形を置き、在れば触らない
@@ -39,6 +42,8 @@ class Refreshed:
     kept: Path | None
     #: 手が入っていて置き換えなかった file と、新しい版で消える行 (= 空でない時は何も書いていない)
     held: dict[str, list[str]]
+    #: 古い名前の状態の folder を `.deck/` へ移した時 True
+    moved_state: bool = False
 
 
 def stale(root: Path | str) -> list[str]:
@@ -51,17 +56,24 @@ def stale(root: Path | str) -> list[str]:
     changed = _differing(root)
     if not (root / PROJECT_TASKFILE).is_file():
         changed.append(PROJECT_TASKFILE)
+    if state_folder(root).name == PREVIOUS_STATE:
+        changed.append(PREVIOUS_STATE)
     return changed
 
 
 def refresh(root: Path | str, *, force: bool = False) -> Refreshed:
     """Replace the toolkit's own files in a project, unless a person edited one and `force` is not given."""
     root = Path(root)
+    if both_exist(root):
+        raise RuntimeError(f"refresh stopped, and wrote nothing: this project holds both {PREVIOUS_STATE}/ and "
+                           f"{STATE}/ — keep the one with the pages and the record you want in {STATE}/, "
+                           f"and remove the other, then run `task refresh` again")
     changed = _differing(root)
     held = {} if force else _held(root, changed)
     if held:
         return Refreshed([], [], None, held)
 
+    moved_state = move_previous(root)
     kept = root / STATE / "replaced" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     for relative in changed:
         target = root / relative
@@ -75,7 +87,7 @@ def refresh(root: Path | str, *, force: bool = False) -> Refreshed:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(TEMPLATE / relative, target)
     save(root, TEMPLATE)
-    return Refreshed(changed, added, kept if kept.exists() else None, {})
+    return Refreshed(changed, added, kept if kept.exists() else None, {}, moved_state)
 
 
 def _differing(root: Path) -> list[str]:

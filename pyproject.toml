@@ -23,6 +23,7 @@ addopts = "--durations=10"
 # どの python に入っているかを人が覚えていないと 1 頁も焼けない。
 [project.scripts]
 pptx-agent-maker = "pptx_agent_maker.__main__:main"
+deck = "pptx_agent_maker.__main__:main"
 pptx-live-preview = "pptx_live_preview.__main__:main"
 
 [build-system]

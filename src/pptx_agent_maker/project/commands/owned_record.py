@@ -11,9 +11,10 @@ import hashlib
 import json
 from pathlib import Path
 
+from ..files.state_folder import STATE, placed
+
 #: ツールが持ち、案件が持たない file (= プロジェクトテンプレートからの相対 path)
 TOOL_OWNED = ("Taskfile.yml", "_README.md", ".claude/skills/deck")
-STATE = ".pptx-agent-maker"
 RECORD = f"{STATE}/owned.json"
 
 
@@ -35,7 +36,7 @@ def fingerprint(path: Path) -> str:
 def load(root: Path) -> dict[str, str]:
     """What was recorded for a project; empty when nothing was, or the record cannot be read."""
     try:
-        data = json.loads((root / RECORD).read_text(encoding="utf-8"))
+        data = json.loads(placed(root, RECORD).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     if not isinstance(data, dict):
@@ -51,7 +52,7 @@ def save(root: Path, template: Path) -> None:
     """
     record = {relative: fingerprint(template / relative) for relative in owned_files(template)}
     text = json.dumps(record, indent=2, sort_keys=True) + "\n"
-    target = root / RECORD
+    target = placed(root, RECORD)
     if target.is_file() and target.read_text(encoding="utf-8") == text:
         return
     target.parent.mkdir(parents=True, exist_ok=True)

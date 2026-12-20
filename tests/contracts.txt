@@ -50,6 +50,7 @@ src/pptx_agent_maker/deck     | tests/deck/test_no_figure.py                   |
 src/pptx_agent_maker/deck     | tests/deck/test_numbered_kickers.py            | `kicker = "auto"` numbers each page of a chapter from where it stands; a kicker a page writes wins.
 src/pptx_agent_maker/deck     | tests/deck/test_sections.py                    | A deck with agenda pages carries PowerPoint's sections, one for each chapter an agenda opens, and an outline of chapters, parts and pages in a customXml part; a deck with no agenda is not changed by them.
 src/pptx_agent_maker/deck     | tests/deck/test_built_names.py                 | No part of a built deck (docProps, shape names, customXml and every other part) holds the toolkit's name or its owner's.
+src/pptx_agent_maker/templates | tests/deck/test_project_names.py            | No file of the project template, and none of a project just made, built in or refreshed, holds the toolkit's name or its owner's.
 src/pptx_agent_maker/deck     | tests/deck/test_swap.py                        | New pictures and table cells on a page someone arranged by hand.
 src/pptx_agent_maker/deck     | tests/deck/test_under.py                       | A declared page knows the layout it will sit on.
 src/pptx_agent_maker/deck     | tests/deck/test_xml_parts.py                   | The toolkit reads the XML parts of a deck with the same parser settings as python-pptx.
@@ -153,6 +154,7 @@ src/pptx_agent_maker/project  | tests/project/test_recipes.py                  |
 src/pptx_agent_maker/project  | tests/project/test_refresh.py                  | Handing an existing project what a newer toolkit carries: a file edited in the project is told and kept, not replaced (a project with no record is told by the table of versions handed out, which holds every present file); the project's own Taskfile is never touched; its after-build checks run after a build.
 src/pptx_agent_maker/project  | tests/project/test_round.py                    | Starting the next round from the one before.
 src/pptx_agent_maker/project  | tests/project/test_series.py                   | The decks of one chain of rounds, or the names one manifest wrote one after the other, share a key the preview's editor gives; a trial build, a copied deck and a deck outside any project have none.
+src/pptx_agent_maker/project  | tests/project/test_state_folder.py             | The state folder is named in one place; `refresh` moves the old name to `.deck/` in one step (and stops when both are there), and until then the old folder is read as it is.
 src/pptx_agent_maker/project  | tests/project/test_template.py                 | The project template ships with real files, and they are the toolkit's own look.
 src/pptx_agent_maker/templates | tests/project/test_reference_keys.py            | The deck skill's `reference.md` names every key, role, kind and type the toolkit reads, in the section where a deck's writer looks for it, and every type's expansion.
 

@@ -21,6 +21,7 @@ sys.path.insert(0, str(REPO / "tests"))
 
 from pptx_agent_maker.__main__ import main  # noqa: E402
 from pptx_agent_maker.project import create  # noqa: E402
+from pptx_agent_maker.project.files.state_folder import STATE  # noqa: E402
 from deck.test_deck import a_specimen, make_dot  # noqa: E402
 
 MANIFEST = ('specimen = "specimen.pptx"\nout = "deck.pptx"\n\n'
@@ -54,7 +55,7 @@ class TheTrialBuild(unittest.TestCase):
         self.assertIn(f"built {trial.resolve()} ", said)
 
     def test_the_real_deck_is_not_made(self) -> None:
-        state = self.root / ".pptx-agent-maker"
+        state = self.root / STATE
         # `init` already keeps its record of the toolkit's files there; the trial build adds nothing to it
         before = sorted(p.relative_to(state) for p in state.rglob("*")) if state.exists() else []
         self.build("--out", str(Path(self.tmp.name) / "trial.pptx"), "--skip-checks")
@@ -67,7 +68,7 @@ class TheTrialBuild(unittest.TestCase):
         self.assertEqual(0, code, said)
         real = self.root / "deck.pptx"
         before = real.read_bytes()
-        ledger = {p: p.read_bytes() for p in (self.root / ".pptx-agent-maker").rglob("*") if p.is_file()}
+        ledger = {p: p.read_bytes() for p in (self.root / STATE).rglob("*") if p.is_file()}
         self.build("--out", str(Path(self.tmp.name) / "trial.pptx"), "--skip-checks")
         self.assertEqual(before, real.read_bytes())
         self.assertEqual(ledger, {p: p.read_bytes() for p in ledger})

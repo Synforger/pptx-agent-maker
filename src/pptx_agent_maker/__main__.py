@@ -16,6 +16,7 @@ from pathlib import Path
 
 from .project import Workspace, WorkspaceError, create
 from .project.files.manifest import Manifest, ManifestError
+from .project.files.state_folder import PREVIOUS_STATE, STATE
 from .project.files.workspace import FOLDERS
 
 
@@ -213,8 +214,8 @@ def _held_by_refresh(held: dict[str, list[str]]) -> str:
         "A task of this project, or a check run after a build, belongs in Taskfile.project.yml "
         "(= the project's own; `refresh` never replaces it). Move the lines above there, then run "
         "`task refresh` again.",
-        "To replace the files as they are, keep the old ones under .pptx-agent-maker/replaced/, and drop "
-        "the lines above: `pptx-agent-maker refresh . --force`.",
+        f"To replace the files as they are, keep the old ones under {STATE}/replaced/, and drop "
+        "the lines above: `deck refresh . --force`.",
     ]
     return "\n".join(lines)
 
@@ -499,6 +500,10 @@ def main(argv: list[str] | None = None) -> int:
             for name in FOLDERS:
                 folder = getattr(workspace, name)
                 print(f"  {name:<9} {folder}{'' if folder.exists() else '   (missing)'}")
+            from .project.files.places import default_examples_folder
+
+            examples = default_examples_folder()
+            print(f"examples   {examples}{'' if examples.exists() else '   (missing)'}")
             return 0
 
         if args.command == "promote":
@@ -528,7 +533,9 @@ def main(argv: list[str] | None = None) -> int:
             if result.held:
                 print(_held_by_refresh(result.held), file=sys.stderr)
                 return 1
-            if not result.changed and not result.added:
+            if result.moved_state:
+                print(f"  moved {PREVIOUS_STATE}/ to {STATE}/")
+            if not result.changed and not result.added and not result.moved_state:
                 print("already up to date with this toolkit")
                 return 0
             for relative in result.added:

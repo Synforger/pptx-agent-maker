@@ -17,9 +17,10 @@ from ...checks import run_built, stopping
 from ...deck.build import build, theme_of
 from ...deck.sections import followed
 from ...layout.tokens import Theme
-from ...review.ledger import STATE, held, remember
+from ...review.ledger import held, remember
 from ..files.manifest import Manifest
 from ..files.reorder import reordered, with_items
+from ..files.state_folder import state_folder
 from ..files.workspace import Workspace
 
 #: The file in the project's state folder that moves take in turn, from reading the manifest to the end of the build
@@ -57,7 +58,7 @@ def move_pages(workspace: Workspace, manifest_path: Path, moves: Sequence[tuple[
     if not moves:
         raise MoveError("there is no move to make")
     path = Path(manifest_path).resolve()
-    with held(workspace.root / STATE / LOCK):
+    with held(state_folder(workspace.root) / LOCK):
         written = path.read_bytes()
         try:
             manifest = Manifest.load(path)

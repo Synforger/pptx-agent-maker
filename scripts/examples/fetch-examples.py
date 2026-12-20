@@ -45,8 +45,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from pptx_agent_maker.project.files.places import default_places_file
-from pptx_live_preview.platform_root import tool_folder
+from pptx_agent_maker.project.files.places import default_examples_folder, default_places_file
 
 ALIGN = "https://huggingface.co/datasets/Yqy6/Slides-Align"
 ALIGN_API = "https://huggingface.co/api/datasets/Yqy6/Slides-Align/tree/main/"
@@ -299,14 +298,6 @@ def albums(root: Path, decks: list[dict]) -> list[tuple[str, Path]]:
             (forms / f"{form}.album").write_text("\n".join(lines) + "\n", encoding="utf-8")
     offers.append(("見本 · 頁の形", forms))
     return offers
-
-
-def default_examples_folder() -> Path:
-    """Where the collection is gathered: under the platform root when one is given, else ~/.local/share."""
-    references = tool_folder("references")
-    if references is not None:
-        return references / "examples"
-    return Path.home() / ".local" / "share" / "pptx-agent-maker" / "examples"
 
 
 def main(argv: list[str] | None = None) -> int:

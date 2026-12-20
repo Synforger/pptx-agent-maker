@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pptx_agent_maker.__main__ import main  # noqa: E402
 from pptx_agent_maker._common.slide import read  # noqa: E402
 from pptx_agent_maker.project import create  # noqa: E402
+from pptx_agent_maker.project.files.state_folder import STATE  # noqa: E402
 from pptx_agent_maker.review.take import apply as applying  # noqa: E402
 from deck.test_swap import arranged_by_hand  # noqa: E402
 
@@ -263,7 +264,7 @@ class TakingAnEditIn(unittest.TestCase):
 
     def _record(self, *, kept: bool = False) -> list[dict]:
         """The lines of the record, without the pages that came through unchanged unless asked for."""
-        path = self.root / ".pptx-agent-maker" / "reviews.jsonl"
+        path = self.root / STATE / "reviews.jsonl"
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.is_file() else []
         return rows if kept else [row for row in rows if row["how"] != "kept"]
 
@@ -272,7 +273,7 @@ class TakingAnEditIn(unittest.TestCase):
         self._edit(lambda d: self._retext(d, "手法 A の結果", "手法 A の結果 (改)"))
         code, said = self._apply()
         self.assertEqual(code, 0, said)
-        self.assertIn("recorded page by page in .pptx-agent-maker/reviews.jsonl", said)
+        self.assertIn(f"recorded page by page in {STATE}/reviews.jsonl", said)
         [row] = self._record()
         self.assertEqual(("words", 2, 2, 2, "w1.pptx", "w1.toml"),
                          (row["how"], row["page"], row["printed"], row["built_page"], row["deck"], row["manifest"]))

@@ -2,7 +2,7 @@ version: '3'
 
 # この案件のデッキを組む口。
 #
-# ツールそのものは `pptx-agent-maker` で、ここに在るのは**その呼び出しだけ** (= 案件の中に
+# ツールそのものは `deck` で、ここに在るのは**その呼び出しだけ** (= 案件の中に
 # ツールは入らない)。この file 1 枚で folder が完結する ― ツールがどの python に入っているかを
 # 覚えていなくても、ここで task を叩けば焼ける。
 #
@@ -18,7 +18,7 @@ includes:
       MAKER: '{{.MAKER}}'
 
 vars:
-  MAKER: '{{.MAKER | default "pptx-agent-maker"}}'
+  MAKER: '{{.MAKER | default "deck"}}'
 
 tasks:
   default:
@@ -128,5 +128,5 @@ tasks:
           {{.MAKER}} is not on PATH, so nothing here can be built.
 
           The toolkit lives outside this folder and is installed once per machine:
-            pipx install <the pptx-agent-maker checkout>
+            pipx install <the toolkit's checkout>
           Nothing in this project needs to change — it never contains the toolkit.

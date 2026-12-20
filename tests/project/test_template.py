@@ -30,6 +30,7 @@ from pptx_agent_maker.project.commands.scaffold import TEMPLATE as INSTALLED  # 
 from pptx_agent_maker.layout.tokens import DEFAULT  # noqa: E402
 from pptx_agent_maker.project import Workspace, create  # noqa: E402
 from pptx_agent_maker.project.files.manifest import Manifest  # noqa: E402
+from pptx_agent_maker.project.files.state_folder import STATE  # noqa: E402
 
 TEMPLATE = REPO / "src" / "pptx_agent_maker" / "templates" / "project"
 SPECIMEN = TEMPLATE / "specimen.pptx"
@@ -336,7 +337,7 @@ class TheTemplateBuildsTest(unittest.TestCase):
         theirs = {"_README.md", "Taskfile.yml", "Taskfile.project.yml", "workspace.toml", "specimen.pptx", "recipes.toml",
                   "example.toml", "example.pptx", "assets", ".claude"}
         self.assertEqual({p.name for p in self.root.iterdir()} - theirs,
-                         {".pptx-agent-maker"},
+                         {STATE},
                          "the toolkit left something of its own beside the project's files")
 
     def test_the_specimen_is_not_offered_as_a_deck_to_look_at(self) -> None:
