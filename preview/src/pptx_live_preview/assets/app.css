@@ -65,7 +65,7 @@ body {
 .btn:hover { background: var(--chrome-hi); }
 .btn.on { background: #34506b; border-color: #4d7ba6; color: #fff; }
 .btn.icon { width: 34px; padding: 0; font-size: 16px; }
-#stripBtn { display: none; }   /* 広い画面では頁一覧が常に出ている */
+#stripBtn { display: flex; align-items: center; justify-content: center; }  /* 頁一覧を畳む・出す (細い画面では引き出し) */
 .btn.spinning { animation: spin .8s linear infinite; }
 @keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
 
@@ -370,6 +370,13 @@ body {
   aspect-ratio: auto 16 / 9;
   background: #fff;
   box-shadow: 0 2px 14px rgba(0, 0, 0, .45);
+}
+
+/* ---- wide screens: the page list folds away, and the slides take its room ----
+   畳んだ間は幅の上限 (1280px) を外し、1 枚が画面の高さに収まる幅を上限にする (= 一覧の分だけでなく、画面いっぱいまで大きくなる) */
+@media (min-width: 821px) {
+  body.stripHidden #filmstrip { display: none; }
+  body.stripHidden #pages img { max-width: min(96%, calc((100vh - var(--bar-height, 56px) - 40px) * 16 / 9)); }
 }
 
 .errorBox {
