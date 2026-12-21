@@ -1,0 +1,1 @@
+sh -c 'grep -v "^test-select:" | xargs uv run python -m pytest -q'
