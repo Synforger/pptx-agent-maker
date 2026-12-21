@@ -126,3 +126,16 @@ def test_frames_at_other_addresses_in_one_page_do_not_read_each_others_choice():
       return { deck: again.deck('m'), page: again.page('m', 'report') };
     """)
     assert seen == {"deck": "report", "page": 7}
+
+
+def test_a_window_keeps_its_page_list_folded_and_a_new_window_starts_as_the_last_one_left_it():
+    seen = run_scenario("""
+      const shared = store(), a = open(store(), shared);
+      const before = a.stripHidden();
+      a.setStripHidden(true);
+      const b = open(store(), shared);                 // a new window at the same address
+      const started = b.stripHidden();
+      b.setStripHidden(false);                         // B shows its list again: A keeps its own
+      return { before, folded: a.stripHidden(), started, b: b.stripHidden(), a: a.stripHidden() };
+    """)
+    assert seen == {"before": False, "folded": True, "started": True, "b": False, "a": True}

@@ -108,6 +108,16 @@ function createWindowView(own, shared, place) {
       return new Set(started);
     },
 
+    /* Whether this window folded its page list away (wide screens). A window with nothing of its own starts as
+       the last window at its address left it. */
+    stripHidden() {
+      return read().stripHidden === true;
+    },
+
+    setStripHidden(hidden) {
+      write({ ...read(), stripHidden: hidden === true });
+    },
+
     setOpened(project, deck, keys) {
       change('opened', viewKey(project, deck), [...keys]);
       try { shared.setItem(outlineKey(project, deck), JSON.stringify([...keys])); } catch (e) { /* not kept */ }

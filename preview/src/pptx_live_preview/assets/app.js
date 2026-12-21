@@ -391,11 +391,28 @@ function renderStrip() {
   markCurrent();
 }
 
-/* 細い画面では頁一覧を引き出しとして開閉する。広い画面では常に出ているので
-   このボタン自体が現れない。 */
+/* 細い画面と広い画面の境 (= app.css の @media と同じ値) */
+const NARROW_SCREEN = window.matchMedia('(max-width: 820px)');
+
+/* 細い画面では頁一覧を引き出しとして重ねて開閉する。広い画面では一覧を畳んでスライドに幅を譲り、
+   畳んだかを窓ごとに覚える (= 描き直しと開き直しで勝手に出てこない)。 */
 function toggleStrip() {
-  const open = document.body.classList.toggle('stripOpen');
-  if (open) { renderStrip(); scrollStripIntoView(); }
+  if (NARROW_SCREEN.matches) {
+    const open = document.body.classList.toggle('stripOpen');
+    if (open) { renderStrip(); scrollStripIntoView(); }
+    return;
+  }
+  const hidden = document.body.classList.toggle('stripHidden');
+  view.setStripHidden(hidden);
+  showStripState();
+  if (!hidden) { renderStrip(); scrollStripIntoView(); }
+}
+
+/* ☰ の見出しを、押すと何が起きるかに合わせる */
+function showStripState() {
+  const hidden = document.body.classList.contains('stripHidden');
+  $('stripBtn').title = hidden ? 'show the page list' : 'hide the page list';
+  $('stripBtn').setAttribute('aria-pressed', hidden ? 'false' : 'true');
 }
 
 function closeStrip() {
@@ -982,6 +999,8 @@ document.addEventListener('click', (e) => {
   if (!$('picker').contains(e.target)) closePicker();
 });
 
+document.body.classList.toggle('stripHidden', view.stripHidden());
+showStripState();
 $('stripBtn').onclick = () => toggleStrip();
 for (const btn of document.querySelectorAll('.overlayClose')) {
   btn.onclick = (e) => { e.stopPropagation(); closeOverlay(); };
