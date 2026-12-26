@@ -2,7 +2,7 @@
 # and the timeline's three steps (read, measure, place).
 
 tests = ["tests/layout/test_look.py", "tests/layout/test_timeline.py", "tests/layout/test_roadmap.py", "tests/layout/test_flow.py",
-         "tests/layout/test_grounds.py", "tests/layout/test_compose.py"]
+         "tests/layout/test_grounds.py", "tests/layout/test_compose.py", "tests/layout/test_theme.py"]
 
 # -- the one reader (layout/types/core/read.py) --------------------------------
 
@@ -149,3 +149,11 @@ name = "a project may name a ground after the white a panel stands on"
 file = "src/pptx_agent_maker/layout/tokens/_settings.py"
 old = "        if name == PAPER:\n            raise ThemeError("
 new = "        if False:\n            raise ThemeError("
+
+# -- the line round a light ground (= Palette.edge) ---------------------
+
+[[mutant]]
+name = "a channel past zero is cut on its own, so a ground of middling lightness gets an edge of another hue"
+file = "src/pptx_agent_maker/layout/tokens/_palette.py"
+old = "        return \"\".join(f\"{round(255 - gap * depth):02X}\" for gap in gaps)"
+new = "        return \"\".join(f\"{max(round(255 - gap * self.EDGE_DEPTH), 0):02X}\" for gap in gaps)"

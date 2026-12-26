@@ -192,7 +192,12 @@ class Palette:
         return "".join(f"{round(low + (high - low) * share):02X}" for low, high in zip(paper, colour))
 
     def edge(self, ground: str) -> str:
-        """The colour of the line round a light ground: the same hue, further from white."""
-        channels = (int(ground[index:index + 2], 16) for index in (0, 2, 4))
-        return "".join(f"{max(round(255 - (255 - channel) * self.EDGE_DEPTH), 0):02X}"
-                       for channel in channels)
+        """The colour of the line round a light ground: the same hue, further from white.
+
+        ⚠ **3 つの成分を同じ倍で離す。**成分ごとに 0 で切ると、中間の明るさの地では切れた成分だけが止まり、色味が
+        変わる (= 水色の地に紺の枠、緑の地に黒の枠が付いた)。倍は `EDGE_DEPTH` を上限に、いちばん離れた成分が
+        ちょうど 0 に届く所で止める。
+        """
+        gaps = [255 - int(ground[index:index + 2], 16) for index in (0, 2, 4)]
+        depth = min(self.EDGE_DEPTH, 255 / max(*gaps, 1))
+        return "".join(f"{round(255 - gap * depth):02X}" for gap in gaps)
