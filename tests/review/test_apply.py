@@ -66,6 +66,7 @@ page = 1
 kind = "declare"
 type = "bare"
 title = "まとめ"
+why = "決める事を 2 つに絞る頁"
 cards = [["一", "いち"], ["二", "に"]]
 '''
 
@@ -204,6 +205,7 @@ class TakingAnEditIn(unittest.TestCase):
         page = self._pages()[3]
         self.assertEqual(page["kind"], "import")
         self.assertTrue(page["deck"].startswith("_edits/"))
+        self.assertEqual("決める事を 2 つに絞る頁", page["why"], "the note of the page was lost with the declaration")
         self._rebuilds_as_edited()
         self.assertIn("新しく足した一文", [t for p in read(self.deck) for t in p.texts()])
 

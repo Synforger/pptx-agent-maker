@@ -177,3 +177,11 @@ name = "a page the manifest cannot bake is not kept as edited"
 file = "src/pptx_agent_maker/review/take/apply.py"
 old = "        unfaithful = list(placed)"
 new = "        unfaithful = []"
+
+# -- the note of a page kept as edited --
+
+[[mutant]]
+name = "a page kept as edited loses the note it carried"
+file = "src/pptx_agent_maker/review/take/apply.py"
+old = 'declared.get("why") or "PowerPoint で整えた頁"'
+new = '"PowerPoint で整えた頁"'

@@ -54,6 +54,7 @@ rows = [ { cells = [ { card = { heading = "外", body = "そと" } }, { panel = 
 kind = "declare"
 type = "compose"
 title = "重ねた頁"
+why = "上の札を下の札に重ねて見せる"
 conclusion = "c"
 rows = [ { cells = [ { card = { heading = "下", body = "いち\\nに\\nさん\\nよん\\nご\\nろく\\nなな\\nはち" }, layers = [ { at = [0.5, 0.1], width = 0.4, card = { heading = "上", body = "ちゅう" } } ] }, { figure = "wide.png" } ] } ]
 
@@ -328,6 +329,7 @@ class TakingAnEditOfNestedPages(unittest.TestCase):
         code, said = self._apply()
         self.assertEqual(0, code, said)
         self.assertEqual("import", self._pages()[3]["kind"])
+        self.assertEqual("PowerPoint で整えた頁", self._pages()[3]["why"], "a page with no note says where it came from")
         self.assertEqual(["declare"] * 3 + ["import"] + ["declare"], [page["kind"] for page in self._pages()])
 
     def test_a_word_painted_red_keeps_the_page_as_edited_with_the_word_on_it(self) -> None:
@@ -351,6 +353,7 @@ class TakingAnEditOfNestedPages(unittest.TestCase):
         self._edit(widen)
         self.assertEqual(0, self._apply()[0])
         self.assertEqual("import", self._pages()[1]["kind"])
+        self.assertEqual("上の札を下の札に重ねて見せる", self._pages()[1]["why"], "the note was lost with the declaration")
 
 
 class TheEditsThatGoIntoCells(unittest.TestCase):

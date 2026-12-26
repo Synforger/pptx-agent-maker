@@ -220,7 +220,15 @@ def _take(i, j, old: _Page, new: _Page, raw: dict, manifest: Manifest, workspace
         f"{page}: changed in a way the manifest cannot say ({what}) — now imported as it was "
         f"edited, from {shelf} {page_label(j + 1, edited_first)}")
     result.rows.append({**row, "how": "edited"})
-    return {"kind": "import", "deck": shelf, "page": j + 1, "why": "PowerPoint で整えた頁"}
+    return _as_edited(shelf, j + 1, raw)
+
+
+def _as_edited(shelf: str, page: int, declared: dict) -> dict:
+    """The entry that takes the page from the edited deck; the note the page carried stays with it.
+
+    `why` は頁の主役・写す元と、人の直しで分かった好みを持つ。宣言と一緒に捨てると、次の回がそれを読めない。
+    """
+    return {"kind": "import", "deck": shelf, "page": page, "why": declared.get("why") or "PowerPoint で整えた頁"}
 
 
 def _by_place(i: int, old: _Page, new: _Page, raw: dict, manifest: Manifest, workspace):
@@ -266,7 +274,7 @@ def _keep_what_bakes_as_edited(workspace, staged: Path, text: str, pages: list[d
         # 宣言が焼けない時 (= 頁の止める文は `build` が `ManifestError` に包む) は、どの頁が悪いか分からない。戻した頁を全部凍らせる
         unfaithful = list(placed)
     for one in unfaithful:
-        pages[one.at] = {"kind": "import", "deck": shelf, "page": one.edited + 1, "why": "PowerPoint で整えた頁"}
+        pages[one.at] = _as_edited(shelf, one.edited + 1, pages[one.at])
         one.row["how"] = "edited"
         result.notes.append(f"{page_label(one.edited + 1, edited_first)} (edited): the manifest cannot say all of the "
                             "edit (= a colour, a line, or a place it has no word for) — now imported as it was edited")
