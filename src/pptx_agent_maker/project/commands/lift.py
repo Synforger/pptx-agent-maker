@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ...deck.pages.text import STAND_IN, decide, stand_in
+from ...write import write_properties
 from ..files.recipes import FILENAME as RECIPES
 from ..files.recipes import HEADER, HOLE, recipe_block
 from ..files.recipes import load as load_recipes
@@ -137,6 +138,8 @@ def lift(project: Path | str, template: Path | str, *, recipes: list[str] = (),
                     page.forget_descriptions()
                     result.pages.append(position)
                     result.words[f"specimen page {position}"] = placed
+            # テンプレートは次の案件すべてに配る物なので、画面に出ない部品も組んだ資料と同じに書き直す
+            write_properties(staged_deck)
 
         missed = [old for old, count in hits.items() if not count]
         if missed:
