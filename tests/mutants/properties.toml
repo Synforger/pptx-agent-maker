@@ -1,0 +1,52 @@
+# The parts no page shows are written again from the pages, the sensitivity label stays, and the check reads
+# both the slide count and the list of titles.
+
+tests = ["tests/deck/test_built_properties.py", "tests/checks/test_stale_properties.py"]
+
+[[mutant]]
+name = "a build does not write the properties again"
+file = "src/pptx_agent_maker/deck/build.py"
+old = "        write_properties(work)\n"
+new = ""
+
+[[mutant]]
+name = "the check does not look at the slide count"
+file = "src/pptx_agent_maker/checks/rules/stale_properties.py"
+old = "if said is not None and int(said) != len(pages):"
+new = "if False:"
+
+[[mutant]]
+name = "the check reads every group as page titles"
+file = "src/pptx_agent_maker/checks/rules/stale_properties.py"
+old = "for title in listed[first:first + groups[titles_at]]:"
+new = "for title in listed:"
+
+[[mutant]]
+name = "parts nothing points at stay in the package"
+file = "src/pptx_agent_maker/write/properties.py"
+old = "    _drop_unreachable(parts)\n"
+new = ""
+
+[[mutant]]
+name = "comments stay on the pages"
+file = "src/pptx_agent_maker/write/properties.py"
+old = "PERSONAL = (\"comments\", "
+new = "PERSONAL = ("
+
+[[mutant]]
+name = "the pages keep naming the relationships that were taken"
+file = "src/pptx_agent_maker/write/properties.py"
+old = "    if owner in parts:\n        _forget("
+new = "    if False:\n        _forget("
+
+[[mutant]]
+name = "the sensitivity label goes with the other custom properties"
+file = "src/pptx_agent_maker/write/properties.py"
+old = "if row.get(\"name\", \"\").startswith(LABEL_PREFIX)]"
+new = "if False]"
+
+[[mutant]]
+name = "handwriting is taken for a custom XML part"
+file = "src/pptx_agent_maker/write/properties.py"
+old = "return target.startswith(\"customXml/\") and not"
+new = "return not"

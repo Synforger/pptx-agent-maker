@@ -16,16 +16,16 @@ kept elsewhere.
 
 from __future__ import annotations
 
-import os
 import re
 import uuid
 import zipfile
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from lxml import etree
 
+from .._common.archive import CONTENT_TYPES, drop_children, edit_part, part_bytes, read_package, write_package
 from .._common.xml_part import load_part_text
 
 if TYPE_CHECKING:
@@ -41,7 +41,6 @@ SECTION_NAMESPACE = uuid.UUID("0b6e1a52-3f0c-5d2e-9a47-6f1c2b8d4e90")
 
 OUTLINE_NS = "urn:deck-outline:1"
 PRESENTATION_RELS = "ppt/_rels/presentation.xml.rels"
-CONTENT_TYPES = "[Content_Types].xml"
 RELS_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
 TYPES_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
 DATASTORE_NS = "http://schemas.openxmlformats.org/officeDocument/2006/customXml"
@@ -60,9 +59,7 @@ def write_sections(path: Path | str, sections: Sequence[Section], outline: Seque
     ファイルは、節か木を足す・外す時だけ、1 回で書き直す。どちらも無く、持っていなかった資料は 1 byte も変わらない。
     """
     path = Path(path)
-    with zipfile.ZipFile(path) as archive:
-        infos = {info.filename: info for info in archive.infolist()}
-        parts = {name: archive.read(info) for name, info in infos.items()}
+    infos, parts = read_package(path)
     root = load_part_text(parts[PRESENTATION])
     had_sections = _clear(root)
     had_outline = _clear_outline(parts)
@@ -73,17 +70,10 @@ def write_sections(path: Path | str, sections: Sequence[Section], outline: Seque
         _write(root, sections, slide_ids)
     if outline:
         _check_outline(outline, len(slide_ids))
-    parts[PRESENTATION] = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+    parts[PRESENTATION] = part_bytes(root)
     if outline:
         _write_outline(parts, outline, slide_ids)
-    scratch = path.with_name(path.name + ".sections")
-    try:
-        with zipfile.ZipFile(scratch, "w") as rewritten:
-            for name, data in parts.items():
-                rewritten.writestr(infos.get(name) or _new_info(name, infos[PRESENTATION]), data)
-        os.replace(scratch, path)
-    finally:
-        scratch.unlink(missing_ok=True)
+    write_package(path, ((infos.get(name) or _new_info(name, infos[PRESENTATION]), data) for name, data in parts.items()))
 
 
 def _clear(root: etree._Element) -> bool:
@@ -149,23 +139,11 @@ def _clear_outline(parts: dict[str, bytes]) -> bool:
         props = [] if rels is None else [rel.get("Target") for rel in load_part_text(rels)]
         for target in props:
             parts.pop(f"customXml/{target}", None)
-            _edit(parts, CONTENT_TYPES, lambda root, target=target: _drop(root, "Override", "PartName", f"/customXml/{target}"))
-        _edit(parts, PRESENTATION_RELS, lambda root, base=base: _drop(root, "Relationship", "Target", f"../customXml/{base}"))
+            edit_part(parts, CONTENT_TYPES,
+                      lambda root, target=target: drop_children(root, "Override", "PartName", f"/customXml/{target}"))
+        edit_part(parts, PRESENTATION_RELS,
+                  lambda root, base=base: drop_children(root, "Relationship", "Target", f"../customXml/{base}"))
     return bool(found)
-
-
-def _drop(root: etree._Element, tag: str, attribute: str, value: str) -> None:
-    """Remove the children `tag` of `root` whose `attribute` is `value`."""
-    for node in list(root):
-        if etree.QName(node).localname == tag and node.get(attribute) == value:
-            root.remove(node)
-
-
-def _edit(parts: dict[str, bytes], name: str, change: Callable[[etree._Element], None]) -> None:
-    """Change a part the deck has as XML, and put it back."""
-    root = load_part_text(parts[name])
-    change(root)
-    parts[name] = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
 
 
 def _check_outline(outline: Sequence[Node], slide_count: int) -> None:
@@ -190,21 +168,21 @@ def _write_outline(parts: dict[str, bytes], outline: Sequence[Node], slide_ids: 
                   if f"customXml/item{n}.xml" not in parts and f"customXml/itemProps{n}.xml" not in parts)
     listing = etree.Element(f"{{{OUTLINE_NS}}}outline", nsmap={"pam": OUTLINE_NS})
     _add_nodes(listing, outline, slide_ids)
-    parts[f"customXml/item{number}.xml"] = etree.tostring(listing, xml_declaration=True, encoding="UTF-8", standalone=True)
+    parts[f"customXml/item{number}.xml"] = part_bytes(listing)
 
     guid = uuid.uuid5(OUTLINE_NAMESPACE, f"{number}\n{outline[0].name}")
     store = etree.Element(f"{{{DATASTORE_NS}}}datastoreItem", nsmap={"ds": DATASTORE_NS})
     store.set(f"{{{DATASTORE_NS}}}itemID", "{" + str(guid).upper() + "}")
     references = etree.SubElement(store, f"{{{DATASTORE_NS}}}schemaRefs")
     etree.SubElement(references, f"{{{DATASTORE_NS}}}schemaRef").set(f"{{{DATASTORE_NS}}}uri", OUTLINE_NS)
-    parts[f"customXml/itemProps{number}.xml"] = etree.tostring(store, xml_declaration=True, encoding="UTF-8", standalone=True)
+    parts[f"customXml/itemProps{number}.xml"] = part_bytes(store)
 
     own = etree.Element(f"{{{RELS_NS}}}Relationships", nsmap={None: RELS_NS})
     etree.SubElement(own, f"{{{RELS_NS}}}Relationship", Id="rId1", Type=CUSTOM_XML_PROPS_REL, Target=f"itemProps{number}.xml")
-    parts[f"customXml/_rels/item{number}.xml.rels"] = etree.tostring(own, xml_declaration=True, encoding="UTF-8", standalone=True)
+    parts[f"customXml/_rels/item{number}.xml.rels"] = part_bytes(own)
 
-    _edit(parts, PRESENTATION_RELS, lambda root: _add_relationship(root, number))
-    _edit(parts, CONTENT_TYPES, lambda root: _add_content_types(root, number))
+    edit_part(parts, PRESENTATION_RELS, lambda root: _add_relationship(root, number))
+    edit_part(parts, CONTENT_TYPES, lambda root: _add_content_types(root, number))
 
 
 def _add_nodes(parent: etree._Element, nodes: Sequence[Node | int], slide_ids: Sequence[str]) -> None:

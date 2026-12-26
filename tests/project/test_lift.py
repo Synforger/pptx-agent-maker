@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from pptx_agent_maker.__main__ import main  # noqa: E402
 from pptx_agent_maker.checks import run_all  # noqa: E402
-from pptx_agent_maker.checks.rules import untyped_parts  # noqa: E402
+from pptx_agent_maker.checks.rules import stale_properties, untyped_parts  # noqa: E402
 from pptx_agent_maker.project import create  # noqa: E402
 from pptx_agent_maker.project.files.recipes import load_parts  # noqa: E402
 
@@ -135,6 +135,9 @@ class Lifting(unittest.TestCase):
                           if n.startswith("ppt/slides/slide") and n.endswith(".xml"))
         self.assertNotIn("dot.png", xml, "the alt text still names the project's file")
         self.assertEqual(untyped_parts.run(specimen), [])
+        # 上げる前のテンプレートの作成者や説明は、次の案件に配る側に残らない
+        self.assertEqual(("", ""), (deck.core_properties.author, deck.core_properties.comments))
+        self.assertEqual([], stale_properties.run(specimen))
 
     def test_a_stand_in_picture_keeps_the_frame_of_the_picture_it_replaces(self) -> None:
         """⚠ 仮の絵は元の枠と同じ比で作るので、枠に合わせ直さない。

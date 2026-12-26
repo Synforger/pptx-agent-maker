@@ -25,7 +25,7 @@ from ._internal.look import merged
 from ._internal.under import under_of
 from ._internal.whole_write import whole_write
 from .sections import outline, sections_of
-from ..write import add_page, aspect, new_deck, save, write_sections
+from ..write import add_page, aspect, new_deck, save, write_properties, write_sections
 from . import Deck, Slide
 
 
@@ -147,6 +147,7 @@ def build(workspace: Workspace, manifest: Manifest, *, out: Path | str | None = 
                         page.replace(old, new)
         tree = outline(manifest, lambda number: read(work)[number - 1].headline())
         write_sections(work, sections_of(tree), tree)
+        write_properties(work)
     remember(destination)
     return destination
 

@@ -27,6 +27,7 @@ src/pptx_agent_maker/checks   | tests/checks/test_section_agenda.py            |
 src/pptx_agent_maker/checks   | tests/checks/test_stops.py                     | A check that sets `STOPS = False` is told in the report and does not end a `build` or a `check` with 1.
 src/pptx_agent_maker/checks   | tests/checks/test_table_cell_parts.py          | A part over a table cell lies inside it in the deck; `empty_cells` and `contrast` read the cell it stands on.
 src/pptx_agent_maker/checks   | tests/checks/test_table_blank_cells.py          | A cell written `{ blank = true }` is not told by `empty_cells`, and a cell emptied by hand after the build still is.
+src/pptx_agent_maker/checks   | tests/checks/test_stale_properties.py         | stale_properties: a page title or a slide count in docProps that no page accounts for is told and stops; a deck PowerPoint saved is quiet.
 src/pptx_agent_maker/checks   | tests/checks/test_story.py                     | Reading a deck as a story: its titles in order, a title that runs too long, data with no source.
 src/pptx_agent_maker/checks   | tests/checks/test_unnamed_axis.py              | A declared chart of categories whose value axis has no name is said, wherever on the page it stands.
 src/pptx_agent_maker/checks   | tests/checks/test_untoned_cards.py             | A card with no `tone`, in a project that names its own grounds (= `untoned_cards`).
@@ -50,6 +51,7 @@ src/pptx_agent_maker/deck     | tests/deck/test_deck.py                        |
 src/pptx_agent_maker/deck     | tests/deck/test_frames.py                      | The frame each declared picture is given, read without building (= `frames`).
 src/pptx_agent_maker/deck     | tests/deck/test_no_figure.py                   | A page whose requester said no figure is wanted passes the figure rule, and the build report says so.
 src/pptx_agent_maker/deck     | tests/deck/test_numbered_kickers.py            | `kicker = "auto"` numbers each page of a chapter from where it stands; a kicker a page writes wins.
+src/pptx_agent_maker/write    | tests/deck/test_built_properties.py            | The parts of a built deck that no page shows carry nothing of the deck the specimen was before; the sensitivity label stays.
 src/pptx_agent_maker/deck     | tests/deck/test_sections.py                    | A deck with agenda pages carries PowerPoint's sections, one for each chapter an agenda opens, and an outline of chapters, parts and pages in a customXml part; a deck with no agenda is not changed by them.
 src/pptx_agent_maker/deck     | tests/deck/test_built_names.py                 | No part of a built deck (docProps, shape names, customXml and every other part) holds the toolkit's name or its owner's.
 src/pptx_agent_maker/templates | tests/deck/test_project_names.py            | No file of the project template, and none of a project just made, built in or refreshed, holds the toolkit's name or its owner's.
