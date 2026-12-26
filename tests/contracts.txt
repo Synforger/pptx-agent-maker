@@ -8,7 +8,7 @@
 # what is refused, what a command prints or writes. Before removing a test, look for the red it has seen
 # (tests/mutants/ and the history); a test that stopped a real defect keeps its row.
 #
-# Slow tests (Actions, PR #197, the ten slowest): test_line_breaks.py 3.84 s (every name of the corpus is built),
+# Slow tests (Actions, PR #197, the ten slowest): test_line_breaks.py 3.84 s (every name of the corpus is built, now in five tests),
 # test_mutant_tables.py 1.59 s (the example table is run end to end). Every other test call is under 1 s.
 scripts/check                 | tests/scripts/check/test_snapshot_same_shapes.py | `snapshot.py --same-shapes` lets a page that draws the same shapes in another order through, unless shapes that lie over each other swap.
 scripts/check                 | tests/scripts/check/test_snapshot_names.py | `snapshot.py --same-but-names` lets a page through whose shapes differ in their names alone, and nothing else: not their order, places, words or numbers.
