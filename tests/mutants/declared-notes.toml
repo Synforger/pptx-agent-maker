@@ -1,0 +1,75 @@
+# The checks that tell, without stopping, what a manifest alone can say: one broken thing for each check.
+
+tests = ["tests/checks/test_page_words.py", "tests/checks/test_page_figures.py", "tests/checks/test_page_order.py"]
+
+[[mutant]]
+name = "a body one line over the limit is let through, and so is every longer one"
+file = "src/pptx_agent_maker/checks/declared/long_card.py"
+old = "if lines > limit]"
+new = "if lines > limit * 10]"
+
+[[mutant]]
+name = "a picture under 6 tenths of its frame is taken as filling it"
+file = "src/pptx_agent_maker/checks/declared/loose_picture.py"
+old = "FILLED = 0.6"
+new = "FILLED = 0.0"
+
+[[mutant]]
+name = "one note beside a footer is never enough, nor are two"
+file = "src/pptx_agent_maker/checks/declared/many_notes.py"
+old = "if notes >= NOTES_BESIDE:"
+new = "if notes > NOTES_BESIDE:"
+
+[[mutant]]
+name = "a chapter no agenda highlights is not told"
+file = "src/pptx_agent_maker/checks/declared/agenda_match.py"
+old = "if marked and missing:"
+new = "if False:"
+
+[[mutant]]
+name = "each chart is compared with itself"
+file = "src/pptx_agent_maker/checks/declared/other_scales.py"
+old = "first = first_of.setdefault(name, chart)"
+new = "first = chart"
+
+[[mutant]]
+name = "a heading round a chart is not its name"
+file = "src/pptx_agent_maker/checks/declared/untitled_chart.py"
+old = "not headed(page.elements, chart)"
+new = "True"
+
+[[mutant]]
+name = "numbered headings are not seen as a reading order"
+file = "src/pptx_agent_maker/checks/declared/reading_order.py"
+old = "if len(numbers) < 2:"
+new = "if True:"
+
+[[mutant]]
+name = "a column of numbered boxes is not read as a way"
+file = "src/pptx_agent_maker/checks/declared/numbering_way.py"
+old = "        return DOWN\n"
+new = "        return \"\"\n"
+
+[[mutant]]
+name = "a picture with no name is taken as named"
+file = "src/pptx_agent_maker/checks/declared/unnamed_pictures.py"
+old = "bare = [picture for picture in row if not named(page, picture)]"
+new = "bare = []"
+
+[[mutant]]
+name = "a deeper ground on a smaller number is let through"
+file = "src/pptx_agent_maker/checks/declared/shade_order.py"
+old = "if rising and falling else"
+new = "if False else"
+
+[[mutant]]
+name = "another order of the same names is not told"
+file = "src/pptx_agent_maker/checks/declared/compared_order.py"
+old = "if order != names and number != page.number:"
+new = "if False:"
+
+[[mutant]]
+name = "a deck with two kinds of comma is let through"
+file = "src/pptx_agent_maker/checks/rules/mixed_marks.py"
+old = 'PAIRS = (("、", "，"), ("。", "．"))'
+new = 'PAIRS = (("。", "．"),)'

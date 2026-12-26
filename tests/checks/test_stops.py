@@ -1,8 +1,8 @@
 """A check that sets `STOPS = False` is told in the report and does not end a `build` or a `check` with 1.
 
-`untoned_cards`, `near_alignment` and `broken_words` are for a person to look at: forgetting a colour's name is a
-matter of taste, a small miss is theirs to decide on, and whether to widen a column or shorten a word that breaks in
-the middle is theirs too. Every other check still ends the run with 1.
+The checks in `QUIET` are for a person to look at: forgetting a colour's name is a matter of taste, a small miss
+is theirs to decide on, and so is whether words, figures or an order want to be changed. Every other check still
+ends the run with 1.
 """
 
 from __future__ import annotations
@@ -20,12 +20,16 @@ sys.path.insert(0, str(REPO / "tests"))
 
 from pptx_agent_maker.__main__ import main  # noqa: E402
 from pptx_agent_maker.checks import CHECKS, DECLARED, Finding, report, stopping  # noqa: E402
-from pptx_agent_maker.checks.declared import untoned_cards  # noqa: E402
-from pptx_agent_maker.checks.rules import broken_words, near_alignment  # noqa: E402
+from pptx_agent_maker.checks.declared import (agenda_match, compared_order, long_card, loose_picture,  # noqa: E402
+                                              many_notes, numbering_way, other_scales, reading_order, shade_order,
+                                              unnamed_pictures, untitled_chart, untoned_cards)
+from pptx_agent_maker.checks.rules import broken_words, mixed_marks, near_alignment  # noqa: E402
 from pptx_agent_maker.project import create  # noqa: E402
 from support.templates import a_template  # noqa: E402
 
-QUIET = (near_alignment, untoned_cards, broken_words)
+QUIET = (near_alignment, untoned_cards, broken_words, long_card, loose_picture, agenda_match, many_notes,
+         other_scales, untitled_chart, reading_order, numbering_way, unnamed_pictures, shade_order, compared_order,
+         mixed_marks)
 AGENDA = ('[[pages]]\nkind = "declare"\ntype = "agenda"\ntitle = "Agenda"\nlook = "cards"\n'
           'buckets = [["First", ["a"]], ["Second", ["b"]]]\nhighlight = 1\n')
 UNTONED = ('[[pages]]\nkind = "declare"\ntype = "cards"\ntitle = "Cards"\nno_figure = "a test of the report"\n'

@@ -291,7 +291,8 @@ class ChecksFireTest(unittest.TestCase):
         proven = {off_page.NAME, overlap.NAME, type_floor.NAME, empty_cells.NAME,
                   internal_names.NAME, unreplaced.NAME, avoided_words.NAME, untyped_parts.NAME, long_title.NAME,
                   contrast.NAME, stretched.NAME, low_resolution.NAME, near_alignment.NAME,
-                  broken_words.NAME}  # its fixtures: tests/checks/test_broken_words.py
+                  broken_words.NAME,  # its fixtures: tests/checks/test_broken_words.py
+                  "mixed_marks"}  # its fixtures: tests/checks/test_page_words.py
         self.assertEqual({check.NAME for check in CHECKS}, proven,
                          "a check exists with no fixture proving it fires")
 

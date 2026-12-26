@@ -5,8 +5,14 @@
 番号と同じ (= 1 つの宣言が 1 頁)。
 """
 
-from . import long_title, section_agenda, unnamed_axis, unsourced, untoned_cards
+from . import (agenda_match, compared_order, long_card, long_title, loose_picture, many_notes, numbering_way,
+               other_scales, reading_order, section_agenda, shade_order, unnamed_axis, unnamed_pictures,
+               unsourced, untitled_chart, untoned_cards)
 
 ALL = (long_title, unsourced, unnamed_axis, section_agenda, untoned_cards)
+ALL += (long_card, loose_picture, agenda_match, many_notes, other_scales, untitled_chart, reading_order,
+        numbering_way, unnamed_pictures, shade_order, compared_order)
 
-__all__ = ["ALL", "long_title", "section_agenda", "unnamed_axis", "unsourced", "untoned_cards"]
+__all__ = ["ALL", "agenda_match", "compared_order", "long_card", "long_title", "loose_picture", "many_notes",
+           "numbering_way", "other_scales", "reading_order", "section_agenda", "shade_order", "unnamed_axis",
+           "unnamed_pictures", "unsourced", "untitled_chart", "untoned_cards"]
