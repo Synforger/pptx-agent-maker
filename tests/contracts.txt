@@ -32,6 +32,7 @@ src/pptx_agent_maker/checks   | tests/checks/test_unnamed_axis.py              |
 src/pptx_agent_maker/checks   | tests/checks/test_untoned_cards.py             | A card with no `tone`, in a project that names its own grounds (= `untoned_cards`).
 
 # --- compare ---
+src/pptx_agent_maker/compare  | tests/compare/test_asked_pages.py              | The pages a person asked to change, laid against the pages that changed.
 src/pptx_agent_maker/compare  | tests/compare/test_bake.py                     | Both decks of a comparison are drawn by one LibreOffice process, so they get the same stand-in face.
 src/pptx_agent_maker/compare  | tests/compare/test_decks.py                    | `compare` on real decks, drawn by LibreOffice: the pages that did not change count zero pixels.
 src/pptx_agent_maker/compare  | tests/compare/test_fonts.py                    | Telling a person that a deck names a typeface this machine does not have.

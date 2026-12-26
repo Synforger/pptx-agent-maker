@@ -415,6 +415,9 @@ def main(argv: list[str] | None = None) -> int:
     compared = sub.add_parser("compare", help="compare two versions of a deck page by page, by the pixels that differ")
     compared.add_argument("before", help="the deck as it was")
     compared.add_argument("after", help="the deck as it is now")
+    compared.add_argument("--asked", metavar="PAGES",
+                          help="the pages that were asked to change, by the numbers printed on them (e.g. 3,5-7): say "
+                               "which other pages changed and which of these did not, and end with 0 when there is neither")
 
     args = parser.parse_args(argv)
     try:
@@ -448,12 +451,16 @@ def main(argv: list[str] | None = None) -> int:
             from pptx_live_preview.render import RenderError
 
             from ._common.slide import first_slide_number
-            from .compare import changed_count, compare_decks, fonts_named, missing_fonts, render_font_note, render_report
+            from .compare import (changed_count, compare_decks, fonts_named, missing_fonts, parse_page_numbers,
+                                  render_asked, render_font_note, render_report, sort_by_asked)
 
             before, after = Path(args.before).expanduser(), Path(args.after).expanduser()
             try:
+                asked_numbers = None if args.asked is None else parse_page_numbers(args.asked)
                 differences = compare_decks(before, after)
-            except (RenderError, FileNotFoundError) as error:
+                first_number = first_slide_number(after)
+                asked = None if asked_numbers is None else sort_by_asked(differences, asked_numbers, first_number)
+            except (RenderError, FileNotFoundError, ValueError) as error:
                 # 終わりの code 1 は「違う頁がある」の印なので、比べられなかった回は 2 で分ける
                 print(f"error: {error}", file=sys.stderr)
                 return 2
@@ -461,7 +468,10 @@ def main(argv: list[str] | None = None) -> int:
             note = render_font_note(missing_fonts(fonts_named(before) | fonts_named(after)))
             if note:
                 print(note, file=sys.stderr)
-            print(render_report(differences, first_slide_number(after)))
+            print(render_report(differences, first_number))
+            if asked is not None:
+                print(render_asked(asked, first_number))
+                return 0 if asked.is_met else 1
             return 1 if changed_count(differences) else 0
 
         if args.command == "move":
