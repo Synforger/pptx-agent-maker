@@ -10,6 +10,8 @@ tests = [
     "tests/compare/test_decks.py",
     "tests/compare/test_bake.py",
     "tests/compare/test_fonts.py",
+    "tests/compare/test_contents.py",
+    "tests/review/test_pages.py",
 ]
 
 [[mutant]]
@@ -203,3 +205,123 @@ name = "the pages asked for do not reach the exit code"
 file = "src/pptx_agent_maker/__main__.py"
 old = "return 0 if asked.is_met else 1"
 new = "return 0"
+
+[[mutant]]
+name = "another number of pages is not said"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''lines = [] if before_count == after_count else [f"pages {before_count} -> {after_count}"]'''
+new = '''lines = []'''
+
+[[mutant]]
+name = "a removed page is not said"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''lines.append(f"removed {page_label(pair.built.number, first_before)}: {holdings_of(pair.built).title}")'''
+new = '''pass'''
+
+[[mutant]]
+name = "an added page is not said"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''lines.append(f"added {label}: {after.title}")'''
+new = '''pass'''
+
+[[mutant]]
+name = "a moved page is not said"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''if pair.moved:'''
+new = '''if False:'''
+
+[[mutant]]
+name = "pictures are not compared"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''(("pictures", before.pictures, after.pictures),'''
+new = '''(("pictures", 0, 0),'''
+
+[[mutant]]
+name = "charts are not compared"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''("charts", before.charts, after.charts),'''
+new = '''("charts", 0, 0),'''
+
+[[mutant]]
+name = "tables are not compared"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''("tables", before.tables, after.tables))'''
+new = '''("tables", 0, 0))'''
+
+[[mutant]]
+name = "another kind of chart is not said"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''if old_kinds and new_kinds:'''
+new = '''if False:'''
+
+[[mutant]]
+name = "bars lying down are read as upright ones"
+file = "src/pptx_agent_maker/compare/holdings.py"
+old = '''name = "bar" if direction is not None and direction.get("val") == "bar" else "column"'''
+new = '''name = "column"'''
+
+[[mutant]]
+name = "a series that went is not named"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''lines.extend(_named("chart series", len(before.series), len(after.series), before.series, after.series))'''
+new = '''pass'''
+
+[[mutant]]
+name = "a category that went is not named"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''before.categories, after.categories))'''
+new = '''before.categories, before.categories))'''
+
+[[mutant]]
+name = "rows of a table are not counted"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''if before.table_rows != after.table_rows:'''
+new = '''if False:'''
+
+[[mutant]]
+name = "columns of a table are not named"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''before.table_headers, after.table_headers))'''
+new = '''(), ()))'''
+
+[[mutant]]
+name = "any word a page lost is said"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''TEXT_LOSS_SHARE = 0.3'''
+new = '''TEXT_LOSS_SHARE = 0.0'''
+
+[[mutant]]
+name = "words a page lost are never said"
+file = "src/pptx_agent_maker/compare/contents.py"
+old = '''TEXT_LOSS_SHARE = 0.3'''
+new = '''TEXT_LOSS_SHARE = 1.0'''
+
+[[mutant]]
+name = "nothing to say is written as no line"
+file = "src/pptx_agent_maker/compare/report.py"
+old = '''return "contents: nothing added, removed or moved"'''
+new = '''return ""'''
+
+[[mutant]]
+name = "two builds are paired by ids that are only places"
+file = "src/pptx_agent_maker/compare/decks.py"
+old = '''pair_pages(before, after, ids_kept=False)'''
+new = '''pair_pages(before, after)'''
+
+[[mutant]]
+name = "ids are read though the caller says they are not kept"
+file = "src/pptx_agent_maker/review/diff/pages.py"
+old = '''found = _by_id(Path(built), Path(edited), ours, theirs) if ids_kept else {}'''
+new = '''found = _by_id(Path(built), Path(edited), ours, theirs)'''
+
+[[mutant]]
+name = "ids a hand edit keeps are not read"
+file = "src/pptx_agent_maker/review/diff/pages.py"
+old = '''found = _by_id(Path(built), Path(edited), ours, theirs) if ids_kept else {}'''
+new = '''found = {}'''
+
+[[mutant]]
+name = "a page rewritten whole between the same two is read as removed and added"
+file = "src/pptx_agent_maker/review/diff/pages.py"
+old = '''found.update(_alone_between(ours, len(theirs), found))'''
+new = '''pass'''

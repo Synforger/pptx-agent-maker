@@ -168,7 +168,8 @@ class TheCommandAndTheNote(unittest.TestCase):
     def test_a_deck_naming_a_missing_typeface_is_told_on_the_error_stream_and_the_report_is_as_it_was(self) -> None:
         code, said, complained = self._run(self.unchanged, str(self.missing), str(self.missing))
         self.assertEqual(code, 0, "the note changed the end code")
-        self.assertEqual(said.splitlines(), ["page 1: 0 px differ (0.0000%)", "changed 0 of 1 pages"])
+        self.assertEqual(said.splitlines(), ["page 1: 0 px differ (0.0000%)", "changed 0 of 1 pages",
+                                             "contents: nothing added, removed or moved"])
         self.assertEqual(complained.splitlines(), [render_font_note(["Meiryo"])])
 
     def test_the_end_code_for_a_changed_page_stays_1_with_the_note(self) -> None:
