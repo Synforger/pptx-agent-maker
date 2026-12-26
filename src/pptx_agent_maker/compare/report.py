@@ -1,6 +1,6 @@
-"""Print what comparing two decks found: one line per page, then how many pages changed.
+"""Print what comparing two decks found: one line per page, how many pages changed, then what was added, removed or moved.
 
-Takes the `PageDifference`s `pictures.py` made; touches no file.
+Takes the `PageDifference`s `pictures.py` made and the lines `contents.py` made; touches no file.
 """
 
 from __future__ import annotations
@@ -23,6 +23,13 @@ def render_report(differences: list[PageDifference], first_number: int = 1) -> s
     lines = [_line(difference, first_number) for difference in differences]
     lines.append(f"changed {changed_count(differences)} of {len(differences)} pages")
     return "\n".join(lines)
+
+
+def render_contents(changes: list[str]) -> str:
+    """The lines on what the pages hold, under the report of the pixels: one a change, or one saying there is none."""
+    if not changes:
+        return "contents: nothing added, removed or moved"
+    return "\n".join(f"contents: {change}" for change in changes)
 
 
 def render_font_note(missing: list[str] | None) -> str | None:

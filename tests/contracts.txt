@@ -34,6 +34,7 @@ src/pptx_agent_maker/checks   | tests/checks/test_untoned_cards.py             |
 # --- compare ---
 src/pptx_agent_maker/compare  | tests/compare/test_asked_pages.py              | The pages a person asked to change, laid against the pages that changed.
 src/pptx_agent_maker/compare  | tests/compare/test_bake.py                     | Both decks of a comparison are drawn by one LibreOffice process, so they get the same stand-in face.
+src/pptx_agent_maker/compare  | tests/compare/test_contents.py                 | `compare` says the pages, pictures, charts, tables, names and words a deck built again lost, gained or moved, and nothing of a page that kept them.
 src/pptx_agent_maker/compare  | tests/compare/test_decks.py                    | `compare` on real decks, drawn by LibreOffice: the pages that did not change count zero pixels.
 src/pptx_agent_maker/compare  | tests/compare/test_fonts.py                    | Telling a person that a deck names a typeface this machine does not have.
 src/pptx_agent_maker/compare  | tests/compare/test_pictures.py                 | Counting the pixels that differ between the pictures of two decks' pages.
@@ -164,6 +165,7 @@ src/pptx_agent_maker/review   | tests/review/test_apply.py                     |
 src/pptx_agent_maker/review   | tests/review/test_apply_placed.py              | An edit of a nested `compose` page goes into the cell that drew the shape (words, a swapped picture, chart numbers, the place of a layer); what the declaration has no word for keeps the page as edited.
 src/pptx_agent_maker/review   | tests/review/test_every_edit.py                | Every edit made in PowerPoint is told: a table cell with its page, row and column, a page moved as one line, a picture moved or resized as one line, and slide files named again are not a difference of a page.
 src/pptx_agent_maker/review   | tests/review/test_ledger.py                    | The ledger of what the toolkit last wrote matches a deck by name in one Unicode form.
+src/pptx_agent_maker/review   | tests/review/test_pages.py                     | Pages of a hand-edited deck are paired by their ids; pages of two builds, whose ids are places, by their words.
 src/pptx_agent_maker/review   | tests/review/test_parts.py                     | The part-level comparison: it must not drop anything it was not told to drop.
 src/pptx_agent_maker/review   | tests/review/test_review.py                    | A person's edit must survive, be visible, and be foldable back in.
 

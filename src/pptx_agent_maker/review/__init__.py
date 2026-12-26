@@ -18,11 +18,12 @@ from __future__ import annotations
 
 from .diff.compare import Change, changes
 from .diff.frames import FrameChange, frame_changes
-from .diff.pages import Move, moves
+from .diff.pages import Move, PagePair, moves, pair_pages
 from .diff.parts import Inventory, Part, compare as compare_parts, render as render_parts
 from .take.fold import as_manifest_entries, fold, keep_safe
 from .ledger import last_machine_build, remember, touched_by_hand
 
-__all__ = ["Change", "changes", "FrameChange", "frame_changes", "Move", "moves", "fold", "as_manifest_entries", "keep_safe",
+__all__ = ["Change", "changes", "FrameChange", "frame_changes", "Move", "moves", "PagePair", "pair_pages",
+           "fold", "as_manifest_entries", "keep_safe",
            "remember", "touched_by_hand", "last_machine_build",
            "Inventory", "Part", "compare_parts", "render_parts"]

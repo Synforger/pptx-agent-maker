@@ -2184,6 +2184,25 @@ changed 2 of 3 pages
 - 頁は位置の番号で呼ぶ (= 表紙に番号を付けない資料は、刷られる番号も添える)
 - **片方に頁が無い時は「無い」と書く** (= 0 画素と書かない)。頁の寸法が違う頁も数えず、そう書く。どちらも「変わった頁」に数える
 - 終わりの code は、変わった頁が無ければ 0、在れば 1。**比べられなかった時 (= 資料が無い・絵にできない) は 2**
+- **画素の行の後ろに、足した物・消えた物・動いた物を `contents:` の行で言う** (= 言っていない所が落ちていないかは、
+  ここで読む)。何も無ければ `contents: nothing added, removed or moved` の 1 行。終わりの code には効かない
+
+  ```text
+  contents: pages 12 -> 11
+  contents: moved page 9 -> page 2: What we do next
+  contents: removed page 4: Orders by month
+  contents: page 5: pictures 2 -> 1
+  contents: page 6: chart kind column -> bar
+  contents: page 6: chart series 3 -> 2, removed: Cost
+  contents: page 8: table columns 4 -> 3, removed: Margin
+  contents: page 8: text 220 -> 90 characters
+  ```
+
+  - 頁は並び順でなく字の近さで組にする。消えた頁は前の版の番号、ほかは後の版の番号で呼ぶ。字をほぼ全部書き直した
+    頁は、前後の頁の組のあいだに 1 枚ずつしか無ければ同じ頁と読み、ほかは消えた頁と足した頁になる
+  - 組にした頁で言うのは、絵・グラフ・表の数、グラフの系列と項目 (= 消えた名前と増えた名前)、グラフの種類
+    (= `column` は縦棒、`bar` は横棒)、表の行と列の数 (= 列は頭の行の字で名指す)、頁の字が 3 割以上減った時の字数
+  - 数も名前も同じままの直し (= 絵の差し替え・グラフの値・言い回し) は言わない。画素の行で見る
 - **頼まれた頁を `--asked 3,5-7` で渡すと、頼まれた頁と変わった頁を突き合わせる** (= 番号は頁に刷られる番号)。
   終わりの code は、頼まれた頁が全部変わり、ほかの頁が 1 つも変わっていなければ 0、どちらかが欠ければ 1
 

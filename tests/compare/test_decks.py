@@ -94,7 +94,7 @@ class ComparingRealDecks(unittest.TestCase):
         code, said, _ = self._run("compare", str(self.before), str(self.before))
         self.assertEqual(code, 0, said)
         self.assertEqual(said.splitlines(), [f"page {number}: 0 px differ (0.0000%)" for number in (1, 2, 3)]
-                         + ["changed 0 of 3 pages"])
+                         + ["changed 0 of 3 pages", "contents: nothing added, removed or moved"])
 
     @pytest.mark.timeout(COMPARE_LIMIT)
     def test_only_the_page_that_was_changed_has_differing_pixels_and_the_command_ends_with_1(self) -> None:
@@ -104,7 +104,7 @@ class ComparingRealDecks(unittest.TestCase):
         self.assertEqual(lines[0], "page 1: 0 px differ (0.0000%)")
         self.assertFalse(lines[1].startswith("page 2: 0 px"), said)
         self.assertEqual(lines[2], "page 3: 0 px differ (0.0000%)")
-        self.assertEqual(lines[-1], "changed 1 of 3 pages")
+        self.assertEqual(lines[3:], ["changed 1 of 3 pages", "contents: nothing added, removed or moved"])
 
     @pytest.mark.timeout(COMPARE_LIMIT)
     def test_the_pages_asked_for_decide_the_end_of_the_command(self) -> None:
