@@ -37,6 +37,7 @@ title = "…"
 ```
 
 ⚠ **`why` は 1 行の覚え書き** (= 200 字、日付を書くと拒まれる)。改訂の履歴は git log が持つ。
+人が PowerPoint で直した頁を取り込んで `import` になっても、書いてあった `why` は残る。
 
 ## recipe (= `recipes.toml`)
 
