@@ -30,7 +30,7 @@ sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "tests"))
 
 from pptx_agent_maker.__main__ import main  # noqa: E402
-from pptx_agent_maker.checks import declared, report, run_declared  # noqa: E402
+from pptx_agent_maker.checks import declared, report, run_declared, stopping  # noqa: E402
 from pptx_agent_maker.layout.tokens import DEFAULT  # noqa: E402
 from pptx_agent_maker.project import create  # noqa: E402
 from pptx_agent_maker.project.files.manifest import Manifest  # noqa: E402
@@ -82,7 +82,8 @@ class _Project(unittest.TestCase):
         return code, said.getvalue()
 
     def found(self, manifest: Manifest, config: dict | None = None) -> list[tuple[str, int]]:
-        return [(finding.check, finding.page) for finding in run_declared(manifest, DEFAULT, config or {})]
+        # 題と出所の検査 (= 止める方) だけを見る。知らせるだけの検査は、同じ頁の絵や並びを別に言う
+        return [(finding.check, finding.page) for finding in stopping(run_declared(manifest, DEFAULT, config or {}))]
 
 
 class TheTitlesInOrder(_Project):

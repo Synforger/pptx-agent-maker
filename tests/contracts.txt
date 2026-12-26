@@ -31,6 +31,9 @@ src/pptx_agent_maker/checks   | tests/checks/test_stale_properties.py         | 
 src/pptx_agent_maker/checks   | tests/checks/test_story.py                     | Reading a deck as a story: its titles in order, a title that runs too long, data with no source.
 src/pptx_agent_maker/checks   | tests/checks/test_unnamed_axis.py              | A declared chart of categories whose value axis has no name is said, wherever on the page it stands.
 src/pptx_agent_maker/checks   | tests/checks/test_untoned_cards.py             | A card with no `tone`, in a project that names its own grounds (= `untoned_cards`).
+src/pptx_agent_maker/checks   | tests/checks/test_page_figures.py             | Told without stopping: a picture loose in its frame, one axis in two ranges, bars cut off from 0, charts and pictures with no name, figures with no reading order, numbering that turns.
+src/pptx_agent_maker/checks   | tests/checks/test_page_order.py               | Told without stopping: an agenda and its pages that disagree, a shade against its number, compared names whose order changes between pages.
+src/pptx_agent_maker/checks   | tests/checks/test_page_words.py               | Told without stopping: a card's body over 4 lines, small notes piled on a page, two kinds of comma or full stop in a deck.
 
 # --- compare ---
 src/pptx_agent_maker/compare  | tests/compare/test_asked_pages.py              | The pages a person asked to change, laid against the pages that changed.
