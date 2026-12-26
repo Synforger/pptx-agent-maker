@@ -13,6 +13,7 @@ from __future__ import annotations
 FIGURE_RULE_LIFTED = True
 
 
+import colorsys
 import importlib.util
 import re
 import shutil
@@ -93,6 +94,16 @@ class ReadingAThemeTest(unittest.TestCase):
                 # 白から離れているぶんの順 (= 色あい) は変わらない
                 self.assertEqual(sorted(range(3), key=lambda i: pairs[i][0]),
                                  sorted(range(3), key=lambda i: pairs[i][1]))
+
+    def test_the_edge_of_a_ground_of_middling_lightness_keeps_its_hue(self) -> None:
+        """A ground whose channels would pass zero at `EDGE_DEPTH` (= light blue got a navy edge, green a black one)."""
+        for ground in ("C4E1F2", "7AB8DC", "BDD7EE", "F4B183", "A9D18E"):
+            with self.subTest(ground):
+                edge = Palette().edge(ground)
+                hues = [colorsys.rgb_to_hls(*(int(colour[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+                        for colour in (ground, edge)]
+                self.assertAlmostEqual(hues[0][0] * 360, hues[1][0] * 360, delta=2)
+                self.assertLess(hues[1][1], hues[0][1], "the edge is darker than its ground")
 
     def test_the_edge_of_white_is_white_and_no_channel_goes_below_zero(self) -> None:
         self.assertEqual("FFFFFF", Palette().edge("FFFFFF"))
