@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import io
 import sys
+import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
+
+from pptx import Presentation
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "preview" / "src"))
 
+from pptx_agent_maker.__main__ import main  # noqa: E402
 from pptx_agent_maker.compare import PageDifference, parse_page_numbers, render_asked, sort_by_asked  # noqa: E402
 
 SIZE = (100, 50)
@@ -63,6 +70,30 @@ class SayingWhatWasFound(unittest.TestCase):
         asked = sort_by_asked([compared(1), compared(2, 9), PageDifference(3, None, SIZE)], (2,))
         self.assertIn("do not have the same number of pages", render_asked(asked))
         self.assertEqual(asked.changed_unasked, (3,))
+
+
+class EndingTheCommand(unittest.TestCase):
+    """`compare --asked` with the drawing left out (= the pages found to differ are given)."""
+
+    def _run(self, *argv: str) -> tuple[int, str]:
+        found = [compared(1), compared(2, 9), compared(3)]
+        with tempfile.TemporaryDirectory() as folder:
+            deck = Path(folder) / "deck.pptx"
+            Presentation().save(deck)
+            out = io.StringIO()
+            with (mock.patch("pptx_agent_maker.compare.compare_decks", return_value=found),
+                  redirect_stdout(out), redirect_stderr(io.StringIO())):
+                code = main(["compare", str(deck), str(deck), *argv])
+        return code, out.getvalue()
+
+    def test_it_ends_with_0_only_when_the_pages_asked_for_and_no_other_changed(self) -> None:
+        self.assertEqual(self._run("--asked", "2")[0], 0)
+        self.assertEqual(self._run("--asked", "3")[0], 1)
+        self.assertEqual(self._run("--asked", "2,3")[0], 1)
+        self.assertEqual(self._run()[0], 1, "without --asked a changed page still ends with 1")
+
+    def test_a_number_no_page_prints_ends_with_2(self) -> None:
+        self.assertEqual(self._run("--asked", "9"), (2, ""))
 
 
 if __name__ == "__main__":
