@@ -16,6 +16,7 @@ FIGURE_RULE_LIFTED = True
 
 import copy
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -184,13 +185,32 @@ def broken(found, key=None):
     return found
 
 
+CORPUS = REPO / "tests" / "corpus"
+#: 本線の manifest を何本の試験に分けて焼くか (= 1 本で全部を焼くと、混んだ機械で 1 本ごとの上限に近づく)
+SHARES = 4
+#: 前の manifest が焼いた資料から頁を引く manifest と、その相手 (= 同じ組で焼く)
+DRAWS_FROM = {"types.toml": "frame.toml"}
+
+
+def shares() -> list[list[Path]]:
+    """The manifests of the corpus in `SHARES` groups, each manifest in one of them."""
+    found = sorted((CORPUS / "manifests").glob("*.toml"))
+    leaders = [path for path in found if path.name not in DRAWS_FROM]
+    groups = [leaders[start::SHARES] for start in range(SHARES)]
+    for path in found:
+        if path.name in DRAWS_FROM:
+            next(group for group in groups if DRAWS_FROM[path.name] in {each.name for each in group}).append(path)
+    return groups
+
+
 class ABreakInEveryNameOfTheCorpus(unittest.TestCase):
     """Every page of the corpus, built with a second line in each of its names.
 
     ⚠ **拒む頁は書かれたままで組む** (= 「1 行で書く」札などは、改行を拒むのが決まり。拒みは文で言う)。
     """
 
-    def test_no_box_is_shorter_than_its_lines_and_no_run_holds_a_break(self):
+    def bake_with_breaks(self, manifests: list[Path], *, decks: bool = False) -> None:
+        """Bake these manifests (= and the decks with a look of their own) with the breaks in, and see every box hold its lines."""
         real, found = types.build, []
 
         def with_breaks(spec, asset, aspect, theme):
@@ -206,17 +226,46 @@ class ABreakInEveryNameOfTheCorpus(unittest.TestCase):
                         found.append(f"{spec.get('type')}: {element.text!r} is {element.rect.height} tall, needs {need}")
             return real(broken(copy.deepcopy(spec)), asset, aspect, theme)
 
-        types.build = with_breaks
-        try:
-            with tempfile.TemporaryDirectory() as out:
-                baked_pages = snapshot.bake(REPO / "tests" / "corpus", Path(out))
-                for path in baked_pages:
-                    if path.name.startswith("page-") and path.suffix == ".xml":
-                        for words in re.findall(r"<a:t>([^<]*\n[^<]*)</a:t>", path.read_text(encoding="utf-8")):
-                            found.append(f"{path.parent.name}/{path.name}: a break inside one run: {words!r}")
-        finally:
-            types.build = real
+        with tempfile.TemporaryDirectory() as scratch:
+            corpus, out = Path(scratch) / "corpus", Path(scratch) / "out"
+            (corpus / "manifests").mkdir(parents=True)
+            for name in ("workspace.toml", "recipes.toml"):
+                shutil.copy2(CORPUS / name, corpus / name)
+            shutil.copytree(CORPUS / "assets", corpus / "assets")
+            for manifest in manifests:
+                shutil.copy2(manifest, corpus / "manifests" / manifest.name)
+            if decks:
+                shutil.copytree(CORPUS / "decks", corpus / "decks")
+            types.build = with_breaks
+            try:
+                baked_pages = snapshot.bake(corpus, out)
+            finally:
+                types.build = real
+            for path in baked_pages:
+                if path.name.startswith("page-") and path.suffix == ".xml":
+                    for words in re.findall(r"<a:t>([^<]*\n[^<]*)</a:t>", path.read_text(encoding="utf-8")):
+                        found.append(f"{path.parent.name}/{path.name}: a break inside one run: {words!r}")
         self.assertEqual([], sorted(set(found)))
+
+    def test_the_first_share_of_the_manifests(self):
+        self.bake_with_breaks(shares()[0])
+
+    def test_the_second_share_of_the_manifests(self):
+        self.bake_with_breaks(shares()[1])
+
+    def test_the_third_share_of_the_manifests(self):
+        self.bake_with_breaks(shares()[2])
+
+    def test_the_fourth_share_of_the_manifests(self):
+        self.bake_with_breaks(shares()[3])
+
+    def test_the_decks_with_a_look_of_their_own(self):
+        self.bake_with_breaks([CORPUS / "manifests" / "frame.toml"], decks=True)
+
+    def test_the_shares_leave_no_manifest_out(self):
+        every = sorted((CORPUS / "manifests").glob("*.toml"))
+        self.assertEqual(every, sorted(path for share in shares() for path in share))
+        self.assertEqual(4, SHARES, "a share without a test of its own is not baked")
 
 
 if __name__ == "__main__":
