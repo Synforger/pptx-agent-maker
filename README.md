@@ -191,7 +191,7 @@ python3 -m pptx_agent_maker preview <folder>         # every project under it, c
 python3 -m pptx_agent_maker preview                  # what ~/.config/pptx-agent-maker/preview.toml offers
 #   …/?only=<label> shows that one project with no chooser, whatever other pages pick
 python3 -m pptx_agent_maker review <project-dir> w1 --apply  # take a PowerPoint edit back in
-python3 -m pptx_agent_maker compare before.pptx after.pptx   # which pages differ, by the pixels (= ends with 1 when one does)
+python3 -m pptx_agent_maker compare before.pptx after.pptx   # which pages differ, by the pixels (= ends with 1 when one does; --asked 3,5-7 tells the pages asked for from the rest)
 ```
 
 A `workspace.toml` that points inside this repository is refused, and a missing asset stops the

@@ -73,7 +73,7 @@ tasks:
       - '{{.MAKER}} review . {{.CLI_ARGS}}'
 
   compare:
-    desc: Say which pages differ between two versions of a deck, by the pixels (= task compare -- w1-before.pptx w1.pptx)
+    desc: Say which pages differ between two versions of a deck, by the pixels (= task compare -- w1-before.pptx w1.pptx --asked 3,5-7)
     deps: [_tool]
     cmds:
       - '{{.MAKER}} compare {{.CLI_ARGS}}'

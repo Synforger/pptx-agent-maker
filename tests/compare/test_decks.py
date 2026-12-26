@@ -107,6 +107,21 @@ class ComparingRealDecks(unittest.TestCase):
         self.assertEqual(lines[-1], "changed 1 of 3 pages")
 
     @pytest.mark.timeout(COMPARE_LIMIT)
+    def test_the_pages_asked_for_decide_the_end_of_the_command(self) -> None:
+        code, said, _ = self._run("compare", str(self.before), str(self.after), "--asked", "2")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(said.splitlines()[-3:], ["asked for and changed: 2", "asked for but not changed: none",
+                                                  "changed without being asked for: none"])
+        code, said, _ = self._run("compare", str(self.before), str(self.after), "--asked", "3")
+        self.assertEqual(code, 1, said)
+        self.assertEqual(said.splitlines()[-2:], ["asked for but not changed: 3", "changed without being asked for: 2"])
+
+    def test_a_list_of_pages_that_cannot_be_read_is_not_a_difference(self) -> None:
+        code, _, complained = self._run("compare", str(self.before), str(self.after), "--asked", "p2")
+        self.assertEqual(code, 2)
+        self.assertIn("cannot read 'p2' as a page", complained)
+
+    @pytest.mark.timeout(COMPARE_LIMIT)
     def test_words_in_a_typeface_this_machine_lacks_differ_only_on_the_page_that_was_changed(self) -> None:
         code, said, _ = self._run("compare", str(self.worded_before), str(self.worded_after))
         self.assertEqual(code, 1, said)

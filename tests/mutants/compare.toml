@@ -4,6 +4,7 @@
 # (= run it with `task mutate -- tests/mutants/compare.toml`)
 
 tests = [
+    "tests/compare/test_asked_pages.py",
     "tests/compare/test_pictures.py",
     "tests/compare/test_report.py",
     "tests/compare/test_decks.py",
@@ -178,3 +179,27 @@ name = "only the before deck's typefaces are looked at"
 file = "src/pptx_agent_maker/__main__.py"
 old = "fonts_named(before) | fonts_named(after)"
 new = "fonts_named(before)"
+
+[[mutant]]
+name = "a page that changed without being asked for is let through"
+file = "src/pptx_agent_maker/compare/asked_pages.py"
+old = "return not self.asked_but_unchanged and not self.changed_unasked"
+new = "return not self.asked_but_unchanged"
+
+[[mutant]]
+name = "a page asked for that did not change is let through"
+file = "src/pptx_agent_maker/compare/asked_pages.py"
+old = "return not self.asked_but_unchanged and not self.changed_unasked"
+new = "return not self.changed_unasked"
+
+[[mutant]]
+name = "the numbers asked for are read as places in the file"
+file = "src/pptx_agent_maker/compare/asked_pages.py"
+old = "places = {number - first_number + 1 for number in printed}"
+new = "places = set(printed)"
+
+[[mutant]]
+name = "the pages asked for do not reach the exit code"
+file = "src/pptx_agent_maker/__main__.py"
+old = "return 0 if asked.is_met else 1"
+new = "return 0"
