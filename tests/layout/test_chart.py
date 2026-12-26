@@ -34,7 +34,7 @@ from pptx_agent_maker.layout import types  # noqa: E402
 from pptx_agent_maker.layout.tokens import theme_from  # noqa: E402
 from pptx_agent_maker.layout.parts.elements import Chart  # noqa: E402
 from pptx_agent_maker.layout.types.bodies import chart as chart_body  # noqa: E402
-from pptx_agent_maker.write import add_page, aspect, new_deck, save  # noqa: E402
+from pptx_agent_maker.write import add_page, aspect, new_deck, save, write_properties  # noqa: E402
 from support.pages import build  # noqa: E402
 from deck.test_deck import a_specimen, make_dot  # noqa: E402
 
@@ -808,6 +808,7 @@ class TheChartTravelsWithItsPage(unittest.TestCase):
         self.assertEqual([["1", "2", "3", "4"], ["12", "15", "21", "18"]], [values for _c, values, _b in found])
         self.assertEqual(2, len({chart for chart, _v, _b in found}), "two pages point at one chart")
         self.assertEqual(2, len({book for _c, _v, book in found}), "two charts keep their numbers in one book")
+        write_properties(out)  # build の最後の 1 手。Deck.open だけでは見本の題の一覧が残る
         self.assertEqual([], checks.run_all(out))
 
     def test_the_package_says_what_the_chart_and_its_numbers_are(self) -> None:
@@ -857,6 +858,7 @@ class TheChartTravelsWithItsPage(unittest.TestCase):
         self.assertEqual([["9", "9", "9", "9"]], [values for _c, values, _b in self.charts_of(out)])
         self.assertEqual(1, parts["[Content_Types].xml"].decode("utf-8").count("/ppt/charts/"))
         self.assertNotIn(b"<c:v>7</c:v>", b"".join(parts[name] for name in kept if name.endswith(".xml")))
+        write_properties(out)  # build の最後の 1 手。Deck.open だけでは見本の題の一覧が残る
         self.assertEqual([], checks.run_all(out))
 
     def test_a_chart_that_keeps_something_this_toolkit_cannot_carry_stops_the_import(self) -> None:
@@ -890,6 +892,7 @@ class TheChartTravelsWithItsPage(unittest.TestCase):
         slide = self.parts(out)["ppt/slides/" + read_pages(out)[1].name].decode("utf-8")
         self.assertIn("<p:grpSp>", slide)
         self.assertIn("<a:t>up</a:t>", slide)
+        write_properties(out)  # build の最後の 1 手。Deck.open だけでは見本の題の一覧が残る
         self.assertEqual([], checks.run_all(out))
 
     @unittest.skipUnless(shutil.which("soffice"), "converts a deck for real: needs LibreOffice (soffice), which the machine that runs `task ci` before a commit has")

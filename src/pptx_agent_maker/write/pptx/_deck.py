@@ -17,6 +17,7 @@ from ...layout.parts.elements import (Bar, Chart, Diamond, Element, Ellipse, Fig
                                       Table, Text, Tick)
 from ...layout.tokens import DEFAULT, Theme
 from ..lines import write_line
+from ..properties import write_properties
 from ._shapes import _bar, _diamond, _ellipse, _figure, _fill, _polygon, _tick
 from ._words import _text
 from ._chart import _chart
@@ -103,8 +104,9 @@ def _number(slide, theme: Theme) -> None:
 
 
 def save(deck: Presentation, path: Path | str) -> Path:
-    """Write the deck out and hand back where it landed."""
+    """Write the deck out, with the properties of its own pages, and hand back where it landed."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     deck.save(str(path))
+    write_properties(path)
     return path

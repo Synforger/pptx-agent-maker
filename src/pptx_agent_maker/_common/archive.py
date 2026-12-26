@@ -8,11 +8,17 @@ python-pptx では頁を複製できず、別の pptx から頁を持ってく�
 
 from __future__ import annotations
 
+import os
 import posixpath
 import re
 import shutil
 import zipfile
+from collections.abc import Callable, Iterable
 from pathlib import Path
+
+from lxml import etree
+
+from .xml_part import load_part_text
 
 #: rels が絵を指す書き方 (= `Target="../media/image3.png"`)
 MEDIA_TARGET = re.compile(r'Target="[^"]*?media/([^"]+)"')
@@ -29,6 +35,46 @@ FIRST_NUMBER = re.compile(r'\bfirstSlideNum="(-?\d+)"')
 
 SLIDE_TYPE = ("application/vnd.openxmlformats-officedocument.presentationml.slide+xml")
 SLIDE_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide"
+
+CONTENT_TYPES = "[Content_Types].xml"
+
+
+def read_package(path: Path) -> tuple[dict[str, zipfile.ZipInfo], dict[str, bytes]]:
+    """Every entry of a packed deck: how the zip lists it, and its bytes (= both by part name, in the zip's order)."""
+    with zipfile.ZipFile(path) as archive:
+        infos = {info.filename: info for info in archive.infolist()}
+        return infos, {name: archive.read(info) for name, info in infos.items()}
+
+
+def write_package(path: Path, entries: Iterable[tuple[zipfile.ZipInfo, bytes]]) -> None:
+    """Replace the deck at `path` with these entries in one go (= a write that stops halfway leaves it as it was)."""
+    scratch = path.with_name(path.name + ".rewrite")
+    try:
+        with zipfile.ZipFile(scratch, "w") as rewritten:
+            for info, data in entries:
+                rewritten.writestr(info, data)
+        os.replace(scratch, path)
+    finally:
+        scratch.unlink(missing_ok=True)
+
+
+def part_bytes(root: etree._Element) -> bytes:
+    """An XML part as the bytes to put in the package."""
+    return etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+
+
+def edit_part(parts: dict[str, bytes], name: str, change: Callable[[etree._Element], None]) -> None:
+    """Change a part the deck has as XML, and put it back."""
+    root = load_part_text(parts[name])
+    change(root)
+    parts[name] = part_bytes(root)
+
+
+def drop_children(root: etree._Element, tag: str, attribute: str, value: str) -> None:
+    """Remove the children `tag` of `root` whose `attribute` is `value`."""
+    for node in list(root):
+        if etree.QName(node).localname == tag and node.get(attribute) == value:
+            root.remove(node)
 
 
 class Archive:
